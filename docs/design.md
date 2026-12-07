@@ -79,7 +79,7 @@ dsh-company：一次任务 → 员工**各自认单** → 单人执行 → 回�
 - 存储：`kv.open({name:'content_company',version:1,layout:'per-record',tables:[works,seats,handoffs,stage_log,knowledge_index]})`
   + 落盘镜像 `<work>/.dsh-content-company/`（与既有插件的 dot 目录同级共存，见「文件契约」）。
 - 工具面（MVP 只 4 个，刻意少）：
-  `company_next`（现在该谁做什么）、`company_dispatch`（产出 handoff 并唤醒席位）、
+  `company_next`（现在该谁做什么）、`company_assign`（产出 handoff 并唤醒席位）、
   `company_status`（作品/阶段/闸的总状态）、`company_knowledge`（检索仓库内知识）。
 - UI：`ctx.slots.inject('sidebar.panellist')` + 主面板（作品看板 / 阶段进度 / 交接队列 / 人工闸待办）。
 - **不含** 3D 办公室、不含群聊、不含量化模块（dsh-company 的这三块是噪声）。

@@ -59,7 +59,7 @@
 画布十态是 `brief,bible,assets,script,storyboard,…`（`production.js:27`）——参考图先于剧本，因为一致性靠参考图资产（`gateShotNodeName` 的注释正是这个逻辑，`production.js:405-416`）。公司 design.md 九段把 `assets` 排在 `verify/qc` 之后（`docs/design.md:36-38`），是网文插图口径。两套顺序不可能同时成立：视频线必须按画布顺序镜像（否则 `canvas_production_status` 永远显示落后），网文插图时机另立一列，不要塞进同一张十态镜像。
 
 > **已定（2026-12-07，落进代码）**：不存在「全公司统一阶段序」——一条线一条序。
-> `lib/tools.js` 里 `LINE_STAGES.video` = 画布十态镜像（`assets` 在 `script` 之前，画布 `delivered` 对应本插件 `publish`）；`LINE_STAGES.novel` 保留 design.md 九段序，插图时机单列在 `ILLUSTRATION = { line:'novel', stage:'assets', afterStage:'qc' }`。`STAGES` 只是两线的并集，仅用于枚举校验；前置判定一律走 `stagesOf(line)` + `checkInputs(…, line)`。作品属于哪条线记在 works 行的 `line` 字段（首次 `company_dispatch` 带 `line:"novel"|"video"` 落库），未声明的作品按 `novel` 判定并如实返回 `lineKnown:false`，不静默猜。
+> `lib/tools.js` 里 `LINE_STAGES.video` = 画布十态镜像（`assets` 在 `script` 之前，画布 `delivered` 对应本插件 `publish`）；`LINE_STAGES.novel` 保留 design.md 九段序，插图时机单列在 `ILLUSTRATION = { line:'novel', stage:'assets', afterStage:'qc' }`。`STAGES` 只是两线的并集，仅用于枚举校验；前置判定一律走 `stagesOf(line)` + `checkInputs(…, line)`。作品属于哪条线记在 works 行的 `line` 字段（首次 `company_assign` 带 `line:"novel"|"video"` 落库），未声明的作品按 `novel` 判定并如实返回 `lineKnown:false`，不静默猜。
 
 **C3 公司 `draft(章)` 与画布 `storyboard/shots_ready` 不是同一层东西。**
 网文 `draft` = 章节正文（beat `writing→segment_committed`，段落级提交，可 revert/fork/stale）；画布 `storyboard` = 分镜表（shots 数组），`shots_ready` = 分镜定稿，`generating` = 视频生成中。段落（prose segment）与分镜（shot）粒度不同、回退语义不同（beat 有 `revert`/`fork`，画布只有节点级 `update_node` 重生成），只能近似对齐，不能等同。

@@ -321,7 +321,7 @@ export function apply(ctx, config = {}) {
 
   const impls = {
     company_status: companyStatus, company_next: companyNext,
-    company_dispatch: companyDispatch, company_knowledge: companyKnowledge,
+    company_assign: companyDispatch, company_knowledge: companyKnowledge,
   };
   if (TOOL_NAMES.length !== 4 || TOOL_NAMES.some((n) => !impls[n])) {
     ctx.logger?.error?.('content-company: tool surface must be exactly the 4 declared tools');

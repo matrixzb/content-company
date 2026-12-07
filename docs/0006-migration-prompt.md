@@ -25,7 +25,7 @@
 当前实况（已完成，不要重做）：
 - docs/ 11 份齐全，含 stage-map.md（83 行）。
 - 插件骨架壳已在仓里，共 1034 行：plugin.json / index.js(334) / lib/store.js(78) / lib/tools.js(303) / client/panel.js(130) / seats/ 10 个席位 json（各 16 行）。
-  四个 JS 已过 node --check。工具面恰好 4 个：company_status / company_next / company_dispatch / company_knowledge
+  四个 JS 已过 node --check。工具面恰好 4 个：company_status / company_next / company_assign / company_knowledge
   （lib/tools.js:249 定义，index.js:285 断言数量；FORBIDDEN_INTENTS 在 lib/tools.js:45-47 拦 confirmText、mode:"publish"、awaiting_author、批准令牌、generate_video）。
   kv 五表：lib/store.js:36 openStore → kv.open({name:'content_company',version:1,layout:'per-record',tables:['works','seats','handoffs','stage_log','knowledge_index']})。
 - 全程零生成调用：没有触碰任何生成类工具。

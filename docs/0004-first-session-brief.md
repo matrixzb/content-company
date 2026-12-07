@@ -30,7 +30,7 @@
    - 明确哪些阶段是**自动推进**、哪些必须**人工闸**
 2. 插件壳：`plugin.json` + `index.js`，单 Cordis insert
    - `kv.open({ name: 'content_company', version: 1, layout: 'per-record', tables: ['works','seats','handoffs','stage_log','knowledge_index'] })`
-   - 只暴露 **4 个工具**：`company_next` / `company_dispatch` / `company_status` / `company_knowledge`
+   - 只暴露 **4 个工具**：`company_next` / `company_assign` / `company_status` / `company_knowledge`
    - UI：`ctx.slots.inject('sidebar.panellist')` 挂一个面板（看板，不是 3D 办公室）
 3. `seats/*.json` 席位表：直接引用 expert-orchestrator 已落地的 8 席 slug（总编/主笔/设定圣经/运营/读者模拟/连续性校对/审稿人/去味改写）
 4. `Handoff` 落盘：`handoff/<work>/<stage>.json`，字段 `from,to,work,stage,inputs,outputs,gate,humanRequired,notes`
