@@ -73,6 +73,26 @@ dsh-company：一次任务 → 员工**各自认单** → 单人执行 → 回�
 2. 给 fade/beat 加 remote/HTTP 入口（要改别人的插件，本案不做）。
 3. 每个员工自己开 session 直调（会丢见证与记忆 ⇒ 不用）。
 
+### 4.1 C7 定案（2026-12-07 实测，路径 ① 已由「推测」升为「机制上唯一」）
+
+原设想里还留着一线侥幸：**跨会话派单，用 `send_message` 的返回值当工具收据**让 conductor 见证。
+实测这条路**机制上不成立**，比「按 agent 过滤」更硬：
+
+- `dsh-novel-conductor/index.js:22` → `const TOOL_PREFIXES = ['beat_','memo_','voice_','fic_']`；
+  `onToolResult(exec, result)`（`index.js:368-377`）第一行就是按前缀过滤，不匹配直接 `return`
+  ⇒ **`send_message` 的返回值压根进不了收据队列**，谈不上被谁 drain。
+- 捕获之后走 `enqueueRaw(exec, result)`（`lib/receipt-bus.js:19`）；队列挂在
+  `globalThis[Symbol.for('dsh-novel-conductor.receipt-queue')]`，`drainRaw(agentId)` 只取
+  `item.exec.agent.id === agentId` 的项并 splice 出队（`lib/receipt-bus.js:1-52`）
+  ⇒ 即使前缀对上，别的 session 也取不走自己 session 的收据。
+- 探针（导入真实 `lib/receipt-bus.js`）逐字输出：
+  `capture gate: beat_verify -> true | send_message -> false` ／
+  `drainRaw(session-A) got 1 receipt(s); still pending for B: 1`。
+
+**结论**：网文线的见证只能落在**常驻 conductor session**——由它驱动会话跑
+`beat_ / memo_ / voice_ / fic_`，收据天然归它；公司 session 只做排期、派单与只读状态镜像。
+「公司派单 + `send_message` 回执」这条兜底路已从设计里删除，不再尝试。
+
 ## 5 插件形态（借 dsh-company 的形）
 
 - `cordis.patch.yml` 单 insert `connection.command`；manifest `dsh.plugin.json`（title 「内容创作公司」，**故意不叫 CEO**）。

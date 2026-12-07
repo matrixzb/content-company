@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Content company",
-    "description": "A shift board for the nine production stages shared by the novel line and the video line: company_status reads the persisted state back, company_next names the next seat and the missing prerequisites, and company_assign only writes state — it never presses a human gate (generation confirmations, paid approvals, publish submission stay with the user)."
+    "description": "A shift board for the nine production stages shared by the novel line and the video line: company_status reads the persisted state back, company_next names the next seat and the missing prerequisites, and company_assign only writes state — it never presses a human gate (generation confirmations, paid approvals, publish submission stay with the user).",
+    "detail": "docs/DETAIL.md"
   }
 }
