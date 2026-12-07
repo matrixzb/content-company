@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" fill="none">
-  <path d="M64 78h512" stroke="currentColor" stroke-width="1.4" opacity=".22"/>
-  <path d="M64 158h512" stroke="currentColor" stroke-width="1.4" opacity=".22"/>
+  <path d="M64 78h512" stroke="#7C8AA5" stroke-width="1.4" opacity=".45"/>
+  <path d="M64 158h512" stroke="#7C8AA5" stroke-width="1.4" opacity=".45"/>
 
-  <g stroke="currentColor" stroke-width="1.6" opacity=".7">
+  <g stroke="#7C8AA5" stroke-width="1.6">
     <rect x="64" y="64" width="46" height="28" rx="8"/>
     <rect x="128" y="64" width="46" height="28" rx="8"/>
     <rect x="256" y="64" width="46" height="28" rx="8"/>
@@ -10,33 +10,33 @@
     <rect x="448" y="64" width="46" height="28" rx="8"/>
     <rect x="512" y="64" width="46" height="28" rx="8"/>
   </g>
-  <rect x="192" y="60" width="52" height="36" rx="10" fill="currentColor" opacity=".9"/>
+  <rect x="192" y="60" width="52" height="36" rx="10" fill="#3E7BFA"/>
 
-  <path d="M248 78h6M440 78h6" stroke="currentColor" stroke-width="1.6" opacity=".4"/>
+  <path d="M248 78h6M440 78h6" stroke="#7C8AA5" stroke-width="1.6"/>
 
-  <g stroke="currentColor" stroke-width="1.8">
-    <path d="M432 60l9 9-9 9-9-9 9-9z" opacity=".85"/>
-    <path d="M240 144l9 9-9 9-9-9 9-9z" opacity=".55"/>
+  <g stroke="#3E7BFA" stroke-width="1.8">
+    <path d="M432 60l9 9-9 9-9-9 9-9z"/>
+    <path d="M240 144l9 9-9 9-9-9 9-9z" opacity=".6"/>
   </g>
 
-  <g stroke="currentColor" stroke-width="1.6" opacity=".55">
+  <g stroke="#7C8AA5" stroke-width="1.6" opacity=".8">
     <rect x="64" y="144" width="46" height="28" rx="8"/>
     <rect x="192" y="144" width="46" height="28" rx="8"/>
     <rect x="320" y="144" width="46" height="28" rx="8"/>
     <rect x="384" y="144" width="46" height="28" rx="8"/>
     <rect x="512" y="144" width="46" height="28" rx="8"/>
   </g>
-  <rect x="128" y="141" width="50" height="34" rx="10" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 4"/>
-  <rect x="448" y="144" width="46" height="28" rx="8" stroke="currentColor" stroke-width="1.6" opacity=".28"/>
+  <rect x="128" y="141" width="50" height="34" rx="10" stroke="#3E7BFA" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <rect x="448" y="144" width="46" height="28" rx="8" stroke="#7C8AA5" stroke-width="1.6" opacity=".45"/>
 
-  <rect x="64" y="222" width="512" height="44" rx="12" stroke="currentColor" stroke-width="1.6" opacity=".45"/>
-  <g fill="currentColor">
-    <circle cx="96" cy="244" r="3.4" opacity=".8"/>
-    <circle cx="118" cy="244" r="3.4" opacity=".6"/>
-    <circle cx="140" cy="244" r="3.4" opacity=".4"/>
-    <circle cx="162" cy="244" r="3.4" opacity=".28"/>
+  <rect x="64" y="222" width="512" height="44" rx="12" stroke="#7C8AA5" stroke-width="1.6" opacity=".8"/>
+  <g fill="#3E7BFA">
+    <circle cx="96" cy="244" r="3.4"/>
+    <circle cx="118" cy="244" r="3.4" opacity=".75"/>
+    <circle cx="140" cy="244" r="3.4" opacity=".55"/>
+    <circle cx="162" cy="244" r="3.4" opacity=".35"/>
   </g>
-  <path d="M500 244h34M526 234l8 10-8 10" stroke="currentColor" stroke-width="1.6" opacity=".5"/>
-  <path d="M218 96v26M270 122v-4" stroke="currentColor" stroke-width="1.4" opacity=".3"/>
-  <path d="M218 122h108" stroke="currentColor" stroke-width="1.4" opacity=".3" stroke-dasharray="4 5"/>
+  <path d="M500 244h34M526 234l8 10-8 10" stroke="#3E7BFA" stroke-width="1.6"/>
+  <path d="M218 96v26M270 122v-4" stroke="#3E7BFA" stroke-width="1.4" opacity=".5"/>
+  <path d="M218 122h108" stroke="#3E7BFA" stroke-width="1.4" opacity=".5" stroke-dasharray="4 5"/>
 </svg>
