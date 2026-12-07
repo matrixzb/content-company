@@ -320,12 +320,12 @@ export function apply(ctx, config = {}) {
       errors = scanned.errors;
     }
     const hits = filterKnowledge(entries, args);
-    return {
-      ok: true, scanned: entries.length, hits,
-      knowledgeRoot: cfg.knowledgeRoot,
-      errors: errors.length ? errors : undefined,
-      hint: entries.length ? undefined : 'knowledge/ 目前无带 frontmatter 的 .md —— 先补方法论条目（kind/applies_to/tags）',
-    };
+    // 宿主对工具返回值做 lossless-JSON 校验：显式 undefined 会被判
+    // "value is not lossless JSON"（实测报错原文），所以缺省字段一律不写键。
+    const result = { ok: true, scanned: entries.length, hits, knowledgeRoot: cfg.knowledgeRoot };
+    if (errors.length) result.errors = errors;
+    if (!entries.length) result.hint = 'knowledge/ 目前无带 frontmatter 的 .md —— 先补方法论条目（kind/applies_to/tags）';
+    return result;
   }
 
   // ── 注册（白名单只有这 4 个；注册失败不静默）─────────────────────────────
