@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  openStore, loadAll, put, nextSeq,
+  openStore, releaseStore, loadAll, put, nextSeq,
   WORKS_TABLE, SEATS_TABLE, HANDOFFS_TABLE, STAGE_LOG_TABLE, KNOWLEDGE_TABLE,
 } from './lib/store.js';
 
@@ -48,6 +48,17 @@ export function apply(ctx, config = {}) {
   let store = null;
   let storeError = null;
   let seatCache = [];
+
+  // 存储 unit 一个 handle 只允许一个活跃持有者（实测报错：
+  // unit 'content_company' is already open; a unit has exactly one live handle）。
+  // ⇒ handle 由 lib/store.js 模块级共享 + 引用计数；激活释放时 releaseStore()，
+  //   计数归零才 close（不 close 会让之后的激活永远打不开；早于 boot 注册，
+  //   保证 open 失败时也有配对的 release）。写法借 dsh-company/index.js:2640。
+  ctx.effect(() => async () => {
+    store = null;
+    await releaseStore();
+  });
+
   const initialized = boot();
 
   async function boot() {
