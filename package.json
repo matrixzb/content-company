@@ -1,0 +1,54 @@
+{
+  "name": "content-company",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "内容公司：Work ── Stage ── Seat ── Handoff 的排期与席位调度壳。只排阶段、管门禁、派单、记账；不做内容生产，不触发任何生成或人工确认闸。",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "content-pipeline",
+    "stage-gate",
+    "seat-dispatch",
+    "novel",
+    "short-video"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client/panel.js",
+    "./locale/*.json": "./locale/*.json",
+    "./seats/*.json": "./seats/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib/",
+    "client/",
+    "seats/",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/",
+    "knowledge/",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check lib/store.js && node --check lib/tools.js && node --check client/panel.js"
+  }
+}

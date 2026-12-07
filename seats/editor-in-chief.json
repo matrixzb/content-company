@@ -1,0 +1,16 @@
+{
+  "slug": "editor-in-chief",
+  "name": "网文总编",
+  "kind": "expert",
+  "expert_source": "custom-043401b3",
+  "stage": "brief",
+  "gate": "G0-brief",
+  "human_required": false,
+  "tools_allow": ["read", "glob", "grep", "web_search", "web_fetch", "present"],
+  "output_contract": {
+    "kind": "file",
+    "paths": ["brief.md"],
+    "must_answer": ["写给谁看", "情绪落点", "题材与压力机制", "为什么现在做这个"]
+  },
+  "notes": "选题与立项。只在内容仓 dot 目录落 brief.md；不触发任何人工闸。home=brief。"
+}

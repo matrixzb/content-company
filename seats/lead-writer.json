@@ -1,0 +1,16 @@
+{
+  "slug": "lead-writer",
+  "name": "网文主笔",
+  "kind": "expert",
+  "expert_source": "custom-0283c4ae",
+  "stage": "draft",
+  "gate": "G2-draft",
+  "human_required": false,
+  "tools_allow": ["read", "glob", "grep", "write", "edit", "web_search", "web_fetch", "present"],
+  "output_contract": {
+    "kind": "file",
+    "paths": ["draft/ch-*.md"],
+    "must_answer": ["本场目标与冲突", "场景/角色引用与 bible 一致", "章末钩子"]
+  },
+  "notes": "长期主笔（排期制，非认单制）：一部作品长期归一席。home=draft；script 拆纲同样由本席接，company_dispatch 可跨 home 指派。正文只写内容仓 works/<作品>/draft/。"
+}

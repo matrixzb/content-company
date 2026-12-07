@@ -1,0 +1,16 @@
+{
+  "slug": "reviewer",
+  "name": "网文审稿人",
+  "kind": "expert",
+  "expert_source": "custom-d6f01ef4",
+  "stage": "qc",
+  "gate": "G4-review",
+  "human_required": false,
+  "tools_allow": ["read", "glob", "grep", "write", "edit", "present"],
+  "output_contract": {
+    "kind": "file",
+    "paths": ["qc/review.md"],
+    "must_answer": ["结构问题", "人物动机是否成立", "是否可进 post（pass/rewrite）"]
+  },
+  "notes": "qc 闸门席位：给 pass/rewrite 判定与理由；不代替作者改稿。"
+}

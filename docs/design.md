@@ -36,6 +36,7 @@ dsh-company：一次任务 → 员工**各自认单** → 单人执行 → 回�
 - **Stage**：复用既有插件的阶段机，不另造一套。MVP 阶段表：
   `brief → bible → script → draft(章) → verify → qc → assets → post → publish`
   与画布 `production.js:27` 的十态做**映射表**（`docs/stage-map.md`，待写），公司侧只做状态镜像与门禁。
+  > 已修订（2026-12-07，见 `docs/stage-map.md` C2）：上面这条是**网文线**的序；视频线按画布十态镜像（`assets` 在 `script` 之前）。代码里是 `LINE_STAGES.novel` / `LINE_STAGES.video` 两套序，不存在全公司统一序。
 - **Seat**：8 席（已落地，见 `HANDOFF.md`）+ 视频线后扩。席位 = **专家库 slug + 它被允许调的工具白名单 + 它的产出契约**。
 - **Handoff**：一次交接口 = 一个结构化文件（`handoff/<work>/<stage>.json`），字段固定：
   `from, to, work, stage, inputs(绝对路径), outputs(期望绝对路径), gate(该过哪道闸), humanRequired(bool), notes`。

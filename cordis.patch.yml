@@ -1,0 +1,14 @@
+# content-company bundle patch.
+#
+# 一行 insert 挂上 Host 半身；浏览器半身由 package.json 的 dsh.client 声明，
+# 绑定在 name 为裸包名的这一行上。
+#
+# 可覆盖的 config（留空即用默认值；默认值见 index.js 的 DEFAULTS）：
+#   worksRoot: /Users/wingzb/deepseek-harness/works     # 作品目录根（插件只读，除非 mirrorHandoff）
+#   knowledgeRoot: /Users/wingzb/deepseek-harness/content-company/knowledge   # 方法论目录（带 frontmatter 的 .md）
+#   seatsRoot: ''                                       # 席位表目录，空 = 包内 seats/
+#   mirrorHandoff: false                                # true 才把 handoff 镜像写进作品目录
+- insert:
+    - id: content-company
+      name: 'content-company'
+      config: {}

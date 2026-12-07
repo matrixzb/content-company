@@ -1,0 +1,16 @@
+{
+  "slug": "bible-keeper",
+  "name": "设定圣经管理员",
+  "kind": "expert",
+  "expert_source": "custom-b41571e4",
+  "stage": "bible",
+  "gate": "G1-bible",
+  "human_required": false,
+  "tools_allow": ["read", "glob", "grep", "write", "edit", "web_search", "web_fetch", "present"],
+  "output_contract": {
+    "kind": "file",
+    "paths": ["bible.md", "characters/", "scenes/", "props/"],
+    "must_answer": ["世界观与核心规则", "风格锚(≤40字)", "角色/场景/道具条目完整且可引用"]
+  },
+  "notes": "维护设定集一致性；条目名即引用名。不写作品正文之外的东西，不改代码仓。"
+}

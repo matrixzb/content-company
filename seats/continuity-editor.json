@@ -1,0 +1,16 @@
+{
+  "slug": "continuity-editor",
+  "name": "连续性校对",
+  "kind": "expert",
+  "expert_source": "custom-1811a104",
+  "stage": "verify",
+  "gate": "G3-continuity",
+  "human_required": false,
+  "tools_allow": ["read", "glob", "grep", "write", "edit", "present"],
+  "output_contract": {
+    "kind": "file",
+    "paths": ["verify/continuity.md"],
+    "must_answer": ["时间线冲突", "人物状态与伏笔是否断裂", "与 bible 条目名不一致处"]
+  },
+  "notes": "只出校对报告（问题清单+定位），不直接改正文；改稿回到 lead-writer 席。"
+}

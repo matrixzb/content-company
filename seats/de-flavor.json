@@ -1,0 +1,16 @@
+{
+  "slug": "de-flavor",
+  "name": "去味改写",
+  "kind": "expert",
+  "expert_source": "custom-0a4e2aa7",
+  "stage": "qc",
+  "gate": "G4-deflash",
+  "human_required": false,
+  "tools_allow": ["read", "glob", "grep", "write", "edit", "present"],
+  "output_contract": {
+    "kind": "file",
+    "paths": ["qc/deflash.md", "qc/deflash/*.patch.md"],
+    "must_answer": ["模板化/空话具体句", "改法与保留的作者声音", "不改事实与确定程度"]
+  },
+  "notes": "只出改写建议与补丁片段，由主笔席落地；不触发任何人工闸。"
+}

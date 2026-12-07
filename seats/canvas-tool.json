@@ -1,0 +1,16 @@
+{
+  "slug": "canvas-tool",
+  "name": "无限画布",
+  "kind": "tool",
+  "expert_source": null,
+  "stage": "assets",
+  "gate": "G5-canvas-approve",
+  "human_required": true,
+  "tools_allow": ["canvas_inspect", "canvas_list_projects", "canvas_node_status", "canvas_layout_get"],
+  "output_contract": {
+    "kind": "canvas",
+    "paths": ["画布项目/分镜表节点", "画布项目/图片节点"],
+    "must_answer": ["分镜表镜头清单来自上游剧本连线", "设定集(G1)已过", "分镜质量(G2)已过"]
+  },
+  "notes": "外部能力型席位（工具席位，不是员工）。只读工具在白名单内；写/生成类(canvas_generate/canvas_patch/canvas_workflow/canvas_run_node/canvas_auto_generate)不进白名单——画布批准令牌与按秒计费由执行会话在画布 UI 侧走人工确认，公司侧一律不触发。"
+}

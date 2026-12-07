@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "内容公司",
+    "description": "把网文线与视频线的九段阶段、闸门与席位排成一张排班表：company_status 读回落盘实况，company_next 告诉你下一席与缺的前置，company_dispatch 只写状态不代按任何人工闸（生成确认、付费批准、发布投稿一律由人按）。"
+  }
+}

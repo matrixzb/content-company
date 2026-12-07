@@ -1,0 +1,16 @@
+{
+  "slug": "reader-sim",
+  "name": "AI 读者模拟组",
+  "kind": "expert",
+  "expert_source": "custom-eee03f72",
+  "stage": "verify",
+  "gate": "G3-reader",
+  "human_required": false,
+  "tools_allow": ["read", "glob", "grep", "web_search", "web_fetch", "present"],
+  "output_contract": {
+    "kind": "file",
+    "paths": ["verify/reader.md"],
+    "must_answer": ["弃读点在哪一章/哪一段", "期待落空处", "情绪回报是否兑现"]
+  },
+  "notes": "以目标读者视角读稿并给可执行的抱怨清单；不写正文、不做生成。"
+}

@@ -1,0 +1,16 @@
+{
+  "slug": "doubao-video-tool",
+  "name": "豆包视频",
+  "kind": "tool",
+  "expert_source": null,
+  "stage": "post",
+  "gate": "G6-doubao-confirm",
+  "human_required": true,
+  "tools_allow": ["doubao_status", "doubao_ffmpeg_status", "doubao_selfcheck"],
+  "output_contract": {
+    "kind": "clip",
+    "paths": ["post/clips/", "post/成片.mp4"],
+    "must_answer": ["风格锁已定", "脚本闸已过", "音频方案已人工确认", "每段 10 秒 + 尾帧已登记"]
+  },
+  "notes": "外部能力型席位（工具席位，不是员工）。白名单只放只读/自检类。生成与发送类工具（doubao_generate_confirm / doubao_browser_send / doubao_batch_authorize / doubao_script_submit 等）不进白名单——豆包的 confirmText 人工闸与按秒计费一律由执行会话自己走，公司侧绝不代填、绝不触发。"
+}

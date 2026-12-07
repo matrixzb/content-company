@@ -1,0 +1,375 @@
+/**
+ * content-company — 插件入口（Host 侧）。
+ *
+ * 形态借 dsh-company（kv.open per-record + restore 归位 + ctx.slots 挂载 + 本地 HTTP 供看板），
+ * 语义自定：席位制 + 派单只写状态，不做内容生产、不触发任何生成/人工闸。
+ */
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  openStore, loadAll, put, nextSeq,
+  WORKS_TABLE, SEATS_TABLE, HANDOFFS_TABLE, STAGE_LOG_TABLE, KNOWLEDGE_TABLE,
+} from './lib/store.js';
+
+import {
+  STAGES, STAGE_REQUIREMENTS, LINE_STAGES, stagesOf, TOOL_DEFINITIONS, TOOL_NAMES,
+  loadSeats, validateSeat, resolveWorkDir, checkInputs,
+  makeHandoff, handoffPath, scanKnowledge, filterKnowledge, readDotState,
+} from './lib/tools.js';
+
+const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
+
+export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
+
+/** 派单/配置里绝不允许出现的闸意图（fail closed，运行期第二道闸）。 */
+const GATED_MARKERS = ['confirmText', 'mode:"publish"', 'mode: "publish"', 'awaiting_author', '批准令牌'];
+
+// 刻意不导出 Config：宿主把导出的 Config 当 schemastery/zod schema 处理，
+// 普通对象会让 entry 激活失败（实测：TypeError: Cannot read properties of
+// undefined (reading 'validate')）。本插件的四个配置项走 cordis.patch.yml 的
+// config 覆盖 + apply(ctx, config) 的 DEFAULTS 合并，不需要设置页。
+// 要设置页时再按 dsh-doubao-video 的写法导出 z.object({...})，每个字段
+// 必须 .extra('volatile', true)，否则 settings.update() 会抛
+// "Plugin entry … has no volatile fields"。
+
+const DEFAULTS = {
+  worksRoot: '/Users/wingzb/deepseek-harness/works',
+  knowledgeRoot: '/Users/wingzb/deepseek-harness/content-company/knowledge',
+  seatsRoot: '',
+  mirrorHandoff: false,
+};
+
+export function apply(ctx, config = {}) {
+  const cfg = { ...DEFAULTS, ...(config || {}) };
+  const seatsRoot = cfg.seatsRoot ? path.resolve(cfg.seatsRoot) : path.join(PKG_DIR, 'seats');
+
+  let store = null;
+  let storeError = null;
+  let seatCache = [];
+  const initialized = boot();
+
+  async function boot() {
+    const opened = await openStore(ctx);
+    store = opened.store;
+    storeError = opened.error;
+    if (!store) {
+      ctx.logger?.warn?.(`content-company: storage unavailable (${storeError}); running read-only degraded`);
+    }
+    const loaded = loadSeats(seatsRoot);
+    seatCache = loaded.seats;
+    for (const err of loaded.errors) ctx.logger?.warn?.(`content-company: seat file rejected: ${err}`);
+    if (store) {
+      await restore();
+      await refreshKnowledgeIndex();
+    }
+  }
+
+  /** 归位：席位表回填 seats 表；works/handoffs/stage_log 原样留在表里，只修被打断的状态。 */
+  async function restore() {
+    const snap = await loadAll(store);
+    for (const seat of seatCache) {
+      const prior = snap.seats.find((s) => s.slug === seat.slug) || {};
+      await put(store, SEATS_TABLE, seat.slug, {
+        ...seat,
+        currentWork: prior.currentWork || null,
+        stuckAtGate: prior.stuckAtGate || null,
+        status: prior.status === 'busy' ? 'interrupted' : (prior.status || 'idle'),
+        updatedAt: prior.updatedAt || null,
+      });
+    }
+    for (const handoff of snap.handoffs) {
+      if (handoff.status === 'running' && !handoff.completedAt) {
+        await put(store, HANDOFFS_TABLE, handoff.id, { ...handoff, status: 'interrupted' });
+      }
+    }
+  }
+
+  async function refreshKnowledgeIndex() {
+    const { entries, errors } = scanKnowledge(cfg.knowledgeRoot);
+    for (const err of errors) ctx.logger?.warn?.(`content-company: knowledge: ${err}`);
+    const snap = await loadAll(store);
+    const seen = new Set();
+    for (const entry of entries) {
+      seen.add(entry.id);
+      const prior = snap.knowledge_index.find((k) => k.id === entry.id);
+      if (!prior || prior.updatedAt !== entry.updatedAt) await put(store, KNOWLEDGE_TABLE, entry.id, entry);
+    }
+    for (const stale of snap.knowledge_index) {
+      if (!seen.has(stale.id)) await put(store, KNOWLEDGE_TABLE, stale.id, { ...stale, removed: true });
+    }
+    return entries;
+  }
+
+  function seatsOfStage(stage) {
+    return seatCache.filter((s) => s.stage === stage);
+  }
+
+  async function currentStage(snap, workId) {
+    const work = snap.works.find((w) => w.id === workId);
+    if (work && work.stage && STAGES.includes(work.stage)) return work.stage;
+    const logs = snap.stage_log.filter((l) => l.work === workId).sort((a, b) => (a.seq || 0) - (b.seq || 0));
+    const last = logs[logs.length - 1];
+    return last && last.stage ? last.stage : 'brief';
+  }
+
+  /**
+   * 作品属于哪条制作线（novel|video）：works 表的 line 字段为准（C4 两维口径），
+   * 没登记 line 的旧行按 novel 判定并在返回里如实标 lineKnown:false，
+   * 让上层能看出「这条作品没声明线，前置按网文序算」而不是静默猜。
+   */
+  function lineOf(snap, workId) {
+    const work = snap.works.find((w) => w.id === workId);
+    const line = work && work.line ? work.line : null;
+    return { line: line || 'novel', lineKnown: Boolean(line && LINE_STAGES[line]) };
+  }
+
+  // ── 工具实现 ───────────────────────────────────────────────────────────────
+
+  async function companyStatus(args = {}) {
+    if (!store) return { ok: false, error: `storage unavailable: ${storeError}` };
+    const snap = await loadAll(store);
+    const worksFilter = args.work ? snap.works.filter((w) => w.id === args.work) : snap.works;
+    const works = [];
+    for (const work of worksFilter) {
+      const stage = await currentStage(snap, work.id);
+      let dir = null;
+      try { dir = resolveWorkDir(cfg.worksRoot, work.id); } catch { /* 未登记的作品允许缺目录 */ }
+      const { line, lineKnown } = lineOf(snap, work.id);
+      const order = stagesOf(line);
+      const stageIndex = order.indexOf(stage);
+      const upcoming = stageIndex >= 0 ? order.slice(stageIndex) : [stage];
+      const missingInputs = [];
+      const pendingGates = [];
+      for (const s of upcoming) {
+        const chk = dir ? checkInputs(dir, s, snap.handoffs, line) : { missing: ['<work dir not found>'], missingStages: [], humanRequired: STAGE_REQUIREMENTS[s].humanRequired };
+        if (chk.missing.length) missingInputs.push({ stage: s, files: chk.missing });
+        if (chk.humanRequired) pendingGates.push(s);
+      }
+      works.push({
+        work: work.id, stage, dir, line, lineKnown,
+        seatsInStage: seatsOfStage(stage).map((s) => s.slug),
+        missingInputs, pendingHumanGates: pendingGates,
+        handoffs: snap.handoffs.filter((h) => h.work === work.id).length,
+      });
+    }
+    const handoffCounts = { open: 0, interrupted: 0, completed: 0 };
+    for (const h of snap.handoffs) {
+      if (h.completedAt) handoffCounts.completed += 1;
+      else if (h.status === 'interrupted') handoffCounts.interrupted += 1;
+      else handoffCounts.open += 1;
+    }
+    return {
+      ok: true,
+      storage: { unit: 'content_company', tables: ['works', 'seats', 'handoffs', 'stage_log', 'knowledge_index'] },
+      counts: {
+        works: snap.works.length, seats: snap.seats.length,
+        handoffs: snap.handoffs.length, stageLog: snap.stage_log.length,
+        knowledge: snap.knowledge_index.filter((k) => !k.removed).length,
+      },
+      handoffCounts,
+      seats: snap.seats.map((s) => ({
+        slug: s.slug, name: s.name, kind: s.kind, stage: s.stage,
+        status: s.status || 'idle', currentWork: s.currentWork || null, stuckAtGate: s.stuckAtGate || null,
+      })),
+      works,
+      externalStateMirror: readDotState(cfg),
+      config: { worksRoot: cfg.worksRoot, knowledgeRoot: cfg.knowledgeRoot, seatsRoot, mirrorHandoff: cfg.mirrorHandoff },
+      seatLoadErrors: loadSeats(seatsRoot).errors,
+    };
+  }
+
+  async function companyNext(args = {}) {
+    if (!store) return { ok: false, error: `storage unavailable: ${storeError}` };
+    const workId = String(args.work || '');
+    const snap = await loadAll(store);
+    let dir = null;
+    try { dir = resolveWorkDir(cfg.worksRoot, workId); } catch (error) { return { ok: false, error: error.message }; }
+    const stage = await currentStage(snap, workId);
+    const { line, lineKnown } = lineOf(snap, workId);
+    const order = stagesOf(line);
+    const stageIndex = order.indexOf(stage);
+    const nextStage = stageIndex >= 0 && stageIndex < order.length - 1 ? order[stageIndex + 1] : stage;
+    const chk = checkInputs(dir, nextStage, snap.handoffs, line);
+    const seats = seatsOfStage(nextStage).map((s) => ({
+      slug: s.slug, name: s.name, kind: s.kind, gate: s.gate,
+      humanRequired: s.human_required, outputContract: s.output_contract,
+      whitelistProblems: validateSeat(s),
+    }));
+    return {
+      ok: true, work: workId, workDir: dir, currentStage: stage, nextStage, line, lineKnown,
+      stageOrder: order,
+      seats, missingInputs: chk.missing, missingStages: chk.missingStages,
+      humanRequired: chk.humanRequired, note: chk.note,
+    };
+  }
+
+  async function companyDispatch(args = {}) {
+    if (!store) return { ok: false, error: `storage unavailable: ${storeError}` };
+    const workId = String(args.work || '');
+    const stage = String(args.stage || '');
+    const seatSlug = String(args.seat || '');
+    const brief = String(args.brief || '');
+    if (!STAGES.includes(stage)) return { ok: false, error: `stage must be one of: ${STAGES.join(', ')}` };
+
+    const seat = seatCache.find((s) => s.slug === seatSlug);
+    if (!seat) return { ok: false, error: `unknown seat: ${seatSlug} (see seats/*.json)` };
+    const problems = validateSeat(seat);
+    if (problems.length) return { ok: false, error: `seat whitelist rejected (fail closed): ${problems.join('; ')}` };
+    for (const marker of GATED_MARKERS) {
+      if (brief.includes(marker)) {
+        return { ok: false, error: `dispatch refused: brief contains gated intent "${marker}" — 生成/发布闸由执行会话自己走人工确认` };
+      }
+    }
+
+    let dir = null;
+    try { dir = resolveWorkDir(cfg.worksRoot, workId); } catch (error) { return { ok: false, error: error.message }; }
+    const snap = await loadAll(store);
+    // 制作线（C2/C4）：显式 args.line 优先并写回 works 行；否则读已登记的 line。
+    let { line, lineKnown } = lineOf(snap, workId);
+    if (args.line !== undefined && args.line !== null && args.line !== '') {
+      const want = String(args.line);
+      if (!LINE_STAGES[want]) {
+        return { ok: false, error: `line must be one of: ${Object.keys(LINE_STAGES).join(', ')}` };
+      }
+      line = want;
+      lineKnown = true;
+    }
+    if (!LINE_STAGES[line].includes(stage)) {
+      return {
+        ok: false,
+        error: `stage "${stage}" 不在作品 ${workId} 的制作线 ${line} 的阶段序里（该线：${LINE_STAGES[line].join(' → ')}）。派单时带 line:"novel" 或 line:"video" 给作品定线。`,
+      };
+    }
+    const chk = checkInputs(dir, stage, snap.handoffs, line);
+    if (chk.missing.length || chk.missingStages.length) {
+      await put(store, STAGE_LOG_TABLE, `${workId}-blocked-${Date.now()}`, {
+        work: workId, line, unit: args.unit || null,
+        stage, seq: nextSeq(snap.stage_log), at: new Date().toISOString(),
+        event: 'blocked', seat: seatSlug, missingInputs: chk.missing, missingStages: chk.missingStages,
+      });
+      return {
+        ok: false, error: 'missing prerequisites', missingInputs: chk.missing,
+        missingStages: chk.missingStages, humanRequired: chk.humanRequired,
+      };
+    }
+
+    const seq = nextSeq(snap.stage_log);
+    const handoffId = `${workId}-${stage}-${seq}`;
+    const inputs = Array.isArray(args.inputs) ? args.inputs : [];
+    const outputs = Array.isArray(args.outputs) ? args.outputs : [];
+    const handoff = {
+      ...makeHandoff({
+        from: 'company', to: seatSlug, work: workId, stage, inputs, outputs,
+        gate: seat.gate, humanRequired: seat.human_required,
+        notes: brief,
+      }),
+      id: handoffId, seq, status: 'assigned',
+      line, unit: args.unit || null,
+      // C10：断点续跑要能读回「停在哪个状态、能不能续」——公司侧只存状态，不存内容。
+      state: 'assigned', resumable: true,
+      assignee: args.assignee ? String(args.assignee) : null,
+      handoffFile: cfg.mirrorHandoff ? handoffPath(cfg.worksRoot, workId, stage) : null,
+    };
+    await put(store, HANDOFFS_TABLE, handoffId, handoff);
+    await put(store, STAGE_LOG_TABLE, `${workId}-${stage}-${seq}`, {
+      work: workId, line, unit: args.unit || null,
+      stage, seq, at: new Date().toISOString(),
+      event: 'dispatched', seat: seatSlug, gate: seat.gate,
+      state: 'assigned', resumable: true,
+      assignee: handoff.assignee, humanRequired: seat.human_required,
+    });
+    await put(store, SEATS_TABLE, seat.slug, {
+      ...seat, status: 'busy', currentWork: workId,
+      stuckAtGate: seat.human_required ? seat.gate : null,
+      updatedAt: new Date().toISOString(),
+    });
+    const prior = snap.works.find((w) => w.id === workId) || { id: workId };
+    await put(store, WORKS_TABLE, workId, {
+      ...prior, stage, line, updatedAt: new Date().toISOString(),
+    });
+
+    return {
+      ok: true, dispatched: handoff, line, lineKnown,
+      executorNote: '公司只写状态；正文/生成由常驻执行会话按其自身人工闸执行。',
+    };
+  }
+
+  async function companyKnowledge(args = {}) {
+    let entries = [];
+    let errors = [];
+    if (store) {
+      entries = await refreshKnowledgeIndex();
+      const snap = await loadAll(store);
+      entries = entries.length ? entries : snap.knowledge_index.filter((k) => !k.removed);
+    } else {
+      const scanned = scanKnowledge(cfg.knowledgeRoot);
+      entries = scanned.entries;
+      errors = scanned.errors;
+    }
+    const hits = filterKnowledge(entries, args);
+    return {
+      ok: true, scanned: entries.length, hits,
+      knowledgeRoot: cfg.knowledgeRoot,
+      errors: errors.length ? errors : undefined,
+      hint: entries.length ? undefined : 'knowledge/ 目前无带 frontmatter 的 .md —— 先补方法论条目（kind/applies_to/tags）',
+    };
+  }
+
+  // ── 注册（白名单只有这 4 个；注册失败不静默）─────────────────────────────
+
+  const impls = {
+    company_status: companyStatus, company_next: companyNext,
+    company_dispatch: companyDispatch, company_knowledge: companyKnowledge,
+  };
+  if (TOOL_NAMES.length !== 4 || TOOL_NAMES.some((n) => !impls[n])) {
+    ctx.logger?.error?.('content-company: tool surface must be exactly the 4 declared tools');
+  }
+
+  for (const def of TOOL_DEFINITIONS) {
+    try {
+      const off = ctx.tools.register({
+        ...def,
+        execute(args, exec) {
+          const handler = impls[def.name];
+          if (!handler) return Promise.resolve({ ok: false, error: `handler missing: ${def.name}` });
+          return initialized.then(() => handler(args || {}, exec));
+        },
+      });
+      ctx.effect(() => off);
+    } catch (error) {
+      ctx.logger?.warn?.(`content-company: tool register failed (${def.name}): ${error.message}`);
+    }
+  }
+
+  // ── 看板数据接口（形态借 dsh-company 的 connection.fetch）─────────────────
+
+  const route = (routePath, handler) => {
+    ctx.effect(() => ctx.connection.fetch.register({
+      path: routePath,
+      methods: ['POST'],
+      requestBody: 'buffered',
+      async fetch(request) {
+        let body = {};
+        try { body = await request.json(); } catch { body = {}; }
+        try {
+          await initialized;
+          const value = await handler(body || {});
+          return new Response(JSON.stringify({ ok: true, value }), {
+            status: 200, headers: { 'content-type': 'application/json' },
+          });
+        } catch (error) {
+          return new Response(JSON.stringify({ ok: false, error: { message: error.message } }), {
+            status: 400, headers: { 'content-type': 'application/json' },
+          });
+        }
+      },
+    }));
+  };
+  route('/api/content-company/state', () => companyStatus({}));
+  route('/api/content-company/next', (body) => companyNext({ work: body.work }));
+  route('/api/content-company/knowledge', (body) => companyKnowledge(body || {}));
+
+  return () => { store = null; };
+}
