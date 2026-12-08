@@ -378,6 +378,20 @@ export function apply(ctx, config = {}) {
       },
     }));
   };
+  // 客户端自诊断通道：看板空白时，client 侧的异常由 client 自己 POST 回来，
+  // 落到包目录 client-diag.log（这样无需 DevTools 也能定位挂载失败）。
+  route('/api/content-company/diag', (body) => {
+    const line = JSON.stringify({
+      at: new Date().toISOString(),
+      kind: String(body.kind || '?').slice(0, 60),
+      detail: String(body.detail || '').slice(0, 4000),
+    });
+    ctx.logger?.info?.(`content-company: client diag ${line}`);
+    try {
+      import('node:fs').then((fs) => fs.appendFileSync(path.join(PKG_DIR, 'client-diag.log'), `${line}\n`));
+    } catch { /* 诊断通道本身不能制造新故障 */ }
+    return { logged: true };
+  });
   route('/api/content-company/state', () => companyStatus({}));
   route('/api/content-company/next', (body) => companyNext({ work: body.work }));
   route('/api/content-company/knowledge', (body) => companyKnowledge(body || {}));

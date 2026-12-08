@@ -14,6 +14,19 @@ window.__ModuleLoader__.load({
     const NS = 'content-company';
     const API = new URL('api/content-company', document.baseURI).pathname;
 
+    // 自诊断：宿主里看不到 DevTools 时，把本模块的异常回传到 Host 落盘
+    // （Host 侧写到包目录 client-diag.log）。诊断通道自身绝不抛。
+    const report = (kind, detail) => {
+      try {
+        fetch(`${API}/diag`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ kind, detail: String(detail && detail.stack || detail || '') }),
+        }).catch(() => {});
+      } catch { /* ignore */ }
+    };
+    report('boot', 'factory evaluated');
+
     const DICT = {
       zh: {
         title: '内容创作公司',
@@ -115,14 +128,18 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
+      report('apply', `enter; slotNames=${JSON.stringify(Object.keys(ctx.slots || {}))}`);
       ctx.effect(() => ctx.locale.register(NS, { zh: DICT.zh, en: DICT.en }), `${NS}: dictionaries`);
       const t = ctx.locale.bind(NS);
       ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
         name: 'sidebar.panellist', id: NS, order: 30, label: () => t('title'), locale: NS,
       }, SeatIcon));
+      // 对齐 dsh-guizang-design 的可用写法：register(描述符, 组件)，
+      // 描述符只留 name/key；翻译用闭包里的 t，不靠宿主传 props。
       ctx.slots.inject('main', () => ctx.slots.register({
-        name: 'main', key: NS, locale: NS, inject: () => ({ t }),
-      }, Panel));
+        name: 'main', key: NS,
+      }, () => Panel(ctx)));
+      report('apply', 'both injections registered');
     }
 
     return { name: 'content-company', inject: ['slots', 'locale'], apply };
