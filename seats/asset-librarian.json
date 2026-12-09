@@ -1,0 +1,29 @@
+{
+  "slug": "asset-librarian",
+  "name": "素材管理员",
+  "kind": "expert",
+  "expert_source": "custom-b41571e4",
+  "stage": "assets",
+  "gate": "G5-canvas-approve",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "library/assets/index.md",
+      "library/assets/refs/*/",
+      "library/assets/audit/*.md"
+    ],
+    "must_answer": [
+      "这份素材叫什么、归谁、在哪个目录",
+      "占位图/尺寸过小的体检结论"
+    ]
+  },
+  "notes": "编成：常驻。写权严格限 library/assets/**。§10.5 点名的 doubao_reuse_assets、image_import_asset、canvas_import_asset、canvas_list_assets 尚未登记进 lib/tools.js:67 的 KNOWN_TOOLS（fail closed，未登记会被 validateSeat 拒），故本席 tools_allow 只给白名单内名字，四个外部工具待 lib 侧登记后再加。与 doubao-video-tool 的移交：素材卡（角色三视图/场景空镜）落 library/assets/refs/，片段与成片仍归 post/clips/。"
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "trend-scout",
+  "name": "热点哨兵",
+  "kind": "expert",
+  "expert_source": "custom-1811a104",
+  "stage": "brief",
+  "gate": "G0-brief",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "web_search",
+    "web_fetch"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "research/trend-*.md"
+    ],
+    "must_answer": [
+      "本周可蹭的热点与衰减速度",
+      "与本作品设定的匹配度"
+    ]
+  },
+  "notes": "编成：常驻。只做只读侦察与落盘，不触发发布、不触发任何人工闸。"
+}

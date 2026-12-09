@@ -34,6 +34,23 @@ window.__ModuleLoader__.load({
         stage: '当前阶段', humanGates: '人工闸待办', missing: '缺失前置',
         noWorks: '尚未登记作品（works 表为空）', loading: '读取中…',
         error: '读取失败', retry: '重试', busy: '在席', idle: '闲置', interrupted: '被打断',
+        // 页签 + 本次三项交付（闸面板 / 席位状态列 / 花费占位）
+        tabWorks: '作品', tabSeats: '席位', tabGates: '人工闸', tabCosts: '花费',
+        reload: '刷新',
+        claimedAt: '认领于', lastHandoffAt: '最近派单', stuckSince: '卡闸于',
+        session: '会话', openSession: '打开', noSession: '无会话引用',
+        seatWork: '当前作品', seatKind: '类型', seatStatus: '状态',
+        gatesTitle: '待人工闸', noGates: '没有待处理的人工闸',
+        approve: '批准', approveSelected: '批量批准（{n}）',
+        gateWork: '作品', gateStage: '阶段', gateReason: '原因', gateAt: '登记于',
+        gateRoute: '路由', gateBusy: '提交中…',
+        gateHint: '单条与批量同走 POST gates/approve；路由未上线时只提示，不落盘、不假成功。',
+        costsTitle: '花费', costsUnavailable: '暂无花费流水',
+        costsUnavailableDetail: '花费流水未实现（costs 路由返回 available:false）',
+        costsTokens: 'tokens', costsUsd: 'USD', costsAt: '时间', costsScope: '范围',
+        costsUnavailableNote: '说明',
+        pendingRoute: '路由未上线', missingRouteLabel: '缺失路由',
+        viewUnavailable: '该视图不可用',
       },
       en: {
         title: 'Content Company',
@@ -41,6 +58,29 @@ window.__ModuleLoader__.load({
         stage: 'Stage', humanGates: 'Human gates', missing: 'Missing inputs',
         noWorks: 'No works registered (works table empty)', loading: 'Loading…',
         error: 'Load failed', retry: 'Retry', busy: 'busy', idle: 'idle', interrupted: 'interrupted',
+        tabWorks: 'Works', tabSeats: 'Seats', tabGates: 'Gates', tabCosts: 'Costs',
+        reload: 'Reload',
+        claimedAt: 'Claimed', lastHandoffAt: 'Last dispatch', stuckSince: 'Stuck since',
+        session: 'Session', openSession: 'Open', noSession: 'No session ref',
+        seatWork: 'Work', seatKind: 'Kind', seatStatus: 'Status',
+        gatesTitle: 'Pending human gates', noGates: 'No pending human gates',
+        approve: 'Approve', approveSelected: 'Approve selected ({n})',
+        gateWork: 'Work', gateStage: 'Stage', gateReason: 'Reason', gateAt: 'Logged',
+        gateRoute: 'Route', gateBusy: 'Submitting…',
+        gateHint: 'Single and batch both go through POST gates/approve; a missing route is only reported, never persisted locally, never faked as success.',
+        costsTitle: 'Costs', costsUnavailable: 'No cost records yet',
+        costsUnavailableDetail: 'Cost ledger not implemented (costs route returns available:false)',
+        costsTokens: 'tokens', costsUsd: 'USD', costsAt: 'Time', costsScope: 'Scope',
+        costsUnavailableNote: 'Note',
+        pendingRoute: 'Route not live', missingRouteLabel: 'Missing route',
+        viewUnavailable: 'This view is unavailable',
+        // views/seats.js 用到的键（原先缺注册，t() 会退回键名）
+        viewSeats: 'Seats', noSeats: 'No seats', source: 'Source',
+        since: 'since', currentWork: 'Work', stuckAtGate: 'Stuck at gate',
+        sessionMissing: 'No session ref', release: 'Release', reclaim: 'Reclaim',
+        releaseReason: 'released by board', reclaimReason: 'reclaimed by board',
+        noReclaimBasis: 'busy without claimedAt: on-seat duration cannot be computed (backend field missing)',
+        reclaimGap: 'Seats stuck busy without a reclaim basis are flagged; no new status semantics invented here.',
       },
     };
 
@@ -74,11 +114,127 @@ window.__ModuleLoader__.load({
         }, s)));
     }
 
+    // 后端的三个闸位字段可能回 null：null 一律渲染成「—」，不能渲染成空或 0。
+    // 只判 nullish —— 0 是合法值（例如计数 0），不该被吞成「—」。
+    const DASH = '—';
+    function dash(v) {
+      if (v === null || v === undefined || v === '') return DASH;
+      return String(v);
+    }
+    function age(iso) {
+      if (!iso) return null;
+      const ms = Date.now() - Date.parse(iso);
+      if (!Number.isFinite(ms) || ms < 0) return null;
+      const m = Math.round(ms / 60000);
+      if (m < 60) return `${m}m`;
+      const hr = Math.round(m / 60);
+      if (hr < 48) return `${hr}h`;
+      return `${Math.round(hr / 24)}d`;
+    }
+    // GET 优先（契约里 gates 是 GET）；宿主 route() 助手只注册 POST
+    // （index.js:359 `methods:['POST']`），所以 GET 拿不到 2xx 时回退 POST，
+    // 两条都失败才报 missing-route:<路由名>。
+    async function callGet(op) {
+      let getMessage = '';
+      try {
+        const res = await fetch(`${API}/${op}`, { method: 'GET', headers: { accept: 'application/json' } });
+        if (res.ok) {
+          const payload = await res.json().catch(() => ({}));
+          if (payload && payload.ok === true) return payload.value;
+          getMessage = (payload && payload.error && payload.error.message) || 'ok:false';
+        } else {
+          getMessage = `GET ${res.status}`;
+        }
+      } catch (e) { getMessage = e.message; }
+      try {
+        const res = await fetch(`${API}/${op}`, {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({}),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (payload && payload.ok === true) return payload.value;
+        throw new Error(`missing-route:${op} (GET ${getMessage}; POST ${(payload && payload.error && payload.error.message) || 'request failed'})`);
+      } catch (e) {
+        if (String(e.message).startsWith('missing-route:')) throw e;
+        throw new Error(`missing-route:${op} (GET ${getMessage}; POST ${e.message})`);
+      }
+    }
+
+    function chip(label, value) {
+      return h('span', { className: `${NS}-chip`, key: label },
+        h('b', null, value), h('span', null, label));
+    }
+
+    // toast：视图（views/*.js）与 Panel 共用的轻量提示通道。
+    // 面板是唯一持有状态的地方，视图只调用 toast()，订阅在 Panel 里注册。
+    const noteListeners = new Set();
+    function toast(message, kind) {
+      noteListeners.forEach((fn) => { try { fn(message, kind || 'info'); } catch { /* 提示通道不制造新故障 */ } });
+    }
+
+    // 闸 id 用 lib/tools.js 的字面值，不改名（契约名不许改）。
+    const GATE_LABELS = {
+      'G0-brief': '创意闸', 'G1-bible': '设定集闸', 'G-script': '剧本闸',
+      'G2-draft': '初稿闸', 'G3-continuity': '连续性闸', 'G3-reader': '读者闸',
+      'G4-review': '审稿闸', 'G4-deflash': '去闪光闸', 'G5-canvas-approve': '画布批准闸',
+      'G6-doubao-confirm': '生成确认闸', 'G7-publish-confirm': '发布确认闸', 'G-list': '清单闸',
+    };
+
+    // 视图装载：宿主只装载单个 client 产物（package.json exports "./client" →
+    // client/panel.js），没有任何插件把 client 拆成多文件目录。
+    // 所以首选 require 相对路径把 views 拉进同一个产物；
+    // __DSH_CC_VIEWS__ 全局是兜底——将来若 views 被宿主单独注入（inject 或独立产物），
+    // 视图会先注册到全局，这里就优先用全局的那份，避免同名实现重复。
+    function loadView(name) {
+      const reg = (typeof window !== 'undefined' && window.__DSH_CC_VIEWS__) || null;
+      if (reg && typeof reg[name] === 'function') return reg[name];
+      try {
+        const mod = require(`./views/${name}.js`);
+        const create = typeof mod === 'function' ? mod : (mod && (mod.default || mod.create));
+        if (typeof create === 'function') return create;
+      } catch { /* 相对 require 不被打包器支持时走下一步 */ }
+      if (reg && typeof reg[name] === 'function') return reg[name];
+      return null;
+    }
+
+    // create(ui) 内部会调 useState，所以必须在组件体内执行——
+    // 直接在外层调用会让 Panel 的 hook 数量随页签切换而变化（React 报错）。
+    // ViewHost 把 hook 状态装在自己身上，切页签 = 重挂载，互不污染。
+    function ViewHost(props) {
+      const view = props.create(props.ui);
+      return h('div', { className: `${NS}-view ${NS}-view-${view.id || props.name}` }, view.render(props));
+    }
+
+    // 席位状态列表格：claimedAt / lastHandoffAt / stuckSince / sessionRef
+    // 四列都由 dash() 兜底，后端回 null 时显示「—」（不显示空、也不显示 0）。
+    // views/seats.js 装载不到时的兜底渲染；两处的列定义一致。
+    function SeatsTable(props) {
+      const { state, t } = props;
+      const seats = state.seats || [];
+      if (seats.length === 0) return h('p', { className: `${NS}-empty` }, t('noSeats'));
+      return h('table', { className: `${NS}-seat-table` },
+        h('thead', null, h('tr', null,
+          h('th', null, t('seats')), h('th', null, t('seatStatus')), h('th', null, t('seatWork')),
+          h('th', null, t('claimedAt')), h('th', null, t('lastHandoffAt')),
+          h('th', null, t('stuckSince')), h('th', null, t('session'))))),
+        h('tbody', null, seats.map((s) => h('tr', { key: s.slug },
+          h('td', null, `${s.name} · ${s.kind}`),
+          h('td', null, `${t(s.status || 'idle')}${s.stage ? ` · ${s.stage}` : ''}`),
+          h('td', null, dash(s.currentWork)),
+          h('td', { title: dash(s.claimedAt) }, s.claimedAt ? `${age(s.claimedAt) || DASH}` : DASH),
+          h('td', { title: dash(s.lastHandoffAt) }, s.lastHandoffAt ? `${age(s.lastHandoffAt) || DASH}` : DASH),
+          h('td', { title: dash(s.stuckSince) }, s.stuckSince ? `${age(s.stuckSince) || DASH}${s.stuckAtGate ? ` · ${s.stuckAtGate}` : ''}` : DASH),
+          h('td', null, s.sessionRef
+            ? h('a', { href: `#/session/${s.sessionRef}` }, t('openSession'))
+            : t('noSession')))));
+    }
+
     function Panel(ctx) {
       const t = ctx.locale.bind(NS);
       const [state, setState] = React.useState(null);
       const [error, setError] = React.useState(null);
       const [tick, setTick] = React.useState(0);
+      const [tab, setTab] = React.useState('works');
+      const [notes, setNotes] = React.useState([]);
 
       React.useEffect(() => {
         let alive = true;
@@ -88,28 +244,38 @@ window.__ModuleLoader__.load({
         return () => { alive = false; };
       }, [tick]);
 
-      const chip = (label, value) => h('div', { className: `${NS}-chip`, key: label },
-        h('b', null, String(value ?? 0)), h('span', null, label));
+      // 视图只通过 ui.toast 说话，状态集中在这里（最多留 4 条）
+      React.useEffect(() => {
+        const fn = (message, kind) => setNotes((prev) => [...prev.slice(-3), { key: `${Date.now()}-${prev.length}`, message, kind }]);
+        noteListeners.add(fn);
+        return () => { noteListeners.delete(fn); };
+      }, []);
+
+      const refresh = () => setTick((n) => n + 1);
+      // 喂给 views/*.js 的共享工厂：视图里不许各自复制一份这些助手
+      const ui = {
+        React, h, NS, t, call, callGet, report, chip, dash, age, toast, refresh,
+        StageBar, SeatsTable, GATE_LABELS, DASH,
+      };
 
       if (error) {
         return h('section', { className: NS },
           h('h2', null, t('title')),
           h('p', { className: `${NS}-error` }, `${t('error')}: ${error}`),
-          h('button', { onClick: () => setTick((n) => n + 1) }, t('retry')));
+          h('button', { onClick: refresh }, t('retry')));
       }
       if (!state) return h('section', { className: NS }, h('h2', null, t('title')), h('p', null, t('loading')));
 
       const gateCount = (state.works || []).reduce((n, w) => n + ((w.pendingHumanGates || []).length ? 1 : 0), 0);
 
-      return h('section', { className: NS },
-        h('h2', null, t('title')),
-        h('div', { className: `${NS}-chips` },
-          chip(t('works'), state.counts && state.counts.works),
-          chip(t('seats'), state.counts && state.counts.seats),
-          chip(t('handoffs'), state.counts && state.counts.handoffs),
-          chip(t('knowledge'), state.counts && state.counts.knowledge),
-          chip(t('humanGates'), gateCount)),
-        (state.works || []).length === 0
+      const TABS = [
+        ['works', t('tabWorks')], ['seats', t('tabSeats')],
+        ['gates', `${t('tabGates')}${gateCount ? ` (${gateCount})` : ''}`], ['costs', t('tabCosts')],
+      ];
+      const props = { state, ui, refresh };
+      let body;
+      if (tab === 'works') {
+        body = (state.works || []).length === 0
           ? h('p', { className: `${NS}-empty` }, t('noWorks'))
           : h('ul', { className: `${NS}-works` }, (state.works || []).map((w) => h('li', { key: w.work },
             h('div', { className: `${NS}-work-head` }, h('b', null, w.work), h('span', null, `${t('stage')}: ${w.stage}`)),
@@ -119,12 +285,39 @@ window.__ModuleLoader__.load({
               : null,
             (w.pendingHumanGates || []).length
               ? h('p', { className: `${NS}-gates` }, `${t('humanGates')}: ${w.pendingHumanGates.join(', ')}`)
-              : null))),
-        h('details', { className: `${NS}-seats` },
-          h('summary', null, `${t('seats')} (${(state.seats || []).length})`),
-          h('ul', null, (state.seats || []).map((s) => h('li', { key: s.slug },
-            `${s.name} · ${s.kind} · ${s.stage} · ${t(s.status || 'idle')}${s.currentWork ? ` · ${s.currentWork}` : ''}${s.stuckAtGate ? ` · gate ${s.stuckAtGate}` : ''}`)))),
-        h('p', { className: `${NS}-foot` }, `worksRoot: ${(state.config && state.config.worksRoot) || '—'}`));
+              : null)));
+      } else if (tab === 'seats') {
+        const create = loadView('seats');
+        body = create
+          ? h(ViewHost, { key: `seats-${tick}`, name: 'seats', create, ui, ...props })
+          : SeatsTable({ state, t });
+      } else {
+        const name = tab; // gates | costs
+        const create = loadView(name);
+        body = create
+          ? h(ViewHost, { key: `${name}-${tick}`, name, create, ui, ...props })
+          : h('p', { className: `${NS}-empty` }, `${t('viewUnavailable')}: missing-view:${name}`);
+      }
+
+      return h('section', { className: NS },
+        h('h2', null, t('title')),
+        h('div', { className: `${NS}-chips` },
+          chip(t('works'), state.counts && state.counts.works),
+          chip(t('seats'), state.counts && state.counts.seats),
+          chip(t('handoffs'), state.counts && state.counts.handoffs),
+          chip(t('knowledge'), state.counts && state.counts.knowledge),
+          chip(t('humanGates'), gateCount)),
+        h('div', { className: `${NS}-tabs` }, TABS.map(([id, label]) => h('button', {
+          key: id, className: `${NS}-tab${tab === id ? ' is-now' : ''}`,
+          onClick: () => setTab(id),
+        }, label))),
+        h('div', { className: `${NS}-tab-body` }, body),
+        notes.length
+          ? h('ul', { className: `${NS}-notes` }, notes.map((n) => h('li', { key: n.key, className: `${NS}-note is-${n.kind}` }, n.message)))
+          : null,
+        h('p', { className: `${NS}-foot` },
+          `worksRoot: ${(state.config && state.config.worksRoot) || '—'} `,
+          h('button', { className: `${NS}-reload`, onClick: refresh }, t('reload'))));
     }
 
     function apply(ctx) {

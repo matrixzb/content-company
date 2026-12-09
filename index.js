@@ -17,6 +17,8 @@ import {
   STAGES, STAGE_REQUIREMENTS, LINE_STAGES, stagesOf, TOOL_DEFINITIONS, TOOL_NAMES,
   loadSeats, validateSeat, resolveWorkDir, checkInputs,
   makeHandoff, handoffPath, scanKnowledge, filterKnowledge, readDotState,
+  guardDispatch, guardAcceptance, GATES, GATE_IDS, gatesForStage, contractPaths,
+  onDemandForStage, isOnDemandSeat, RESERVED_WORK_NAMES,
 } from './lib/tools.js';
 
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -136,6 +138,30 @@ export function apply(ctx, config = {}) {
     return { line: line || 'novel', lineKnown: Boolean(line && LINE_STAGES[line]) };
   }
 
+  /**
+   * 闸记录（§十二 人工闸表落盘处）：闸的批准/打回写进 stage_log，
+   * event:'gate' + gate + decision:'approved'|'rejected' + actor + reason。
+   * checkInputs / guardDispatch 读这些行来判断某阶段的闸是否已过。
+   */
+  async function gateRows(storeRef, workId = null) {
+    if (!storeRef) return [];
+    const rows = await loadAll(storeRef).then((s) => s.stage_log.filter((l) => l.event === 'gate'));
+    return workId ? rows.filter((r) => !r.work || r.work === workId) : rows;
+  }
+
+  async function appendGateRow(storeRef, { gate, work, line = null, unit = null, actor, reason, decision, batchId = null, humanRequired = true }) {
+    const snap = await loadAll(storeRef);
+    const seq = nextSeq(snap.stage_log);
+    const id = `${work || 'global'}-gate-${gate}-${seq}`;
+    await put(storeRef, STAGE_LOG_TABLE, id, {
+      work: work || null, line, unit: unit || null,
+      stage: GATES[gate]?.stage || null, seq, at: new Date().toISOString(),
+      event: 'gate', gate, decision, actor: actor || 'human', reason: reason || '',
+      batchId, humanRequired,
+    });
+    return { id, seq, gate, decision };
+  }
+
   // ── 工具实现 ───────────────────────────────────────────────────────────────
 
   async function companyStatus(args = {}) {
@@ -153,10 +179,11 @@ export function apply(ctx, config = {}) {
       const upcoming = stageIndex >= 0 ? order.slice(stageIndex) : [stage];
       const missingInputs = [];
       const pendingGates = [];
+      const gRows = snap.stage_log.filter((l) => l.event === 'gate' && (!l.work || l.work === work.id));
       for (const s of upcoming) {
-        const chk = dir ? checkInputs(dir, s, snap.handoffs, line) : { missing: ['<work dir not found>'], missingStages: [], humanRequired: STAGE_REQUIREMENTS[s].humanRequired };
+        const chk = dir ? checkInputs(dir, s, snap.handoffs, line, gRows) : { missing: ['<work dir not found>'], missingStages: [], humanRequired: STAGE_REQUIREMENTS[s].humanRequired };
         if (chk.missing.length) missingInputs.push({ stage: s, files: chk.missing });
-        if (chk.humanRequired) pendingGates.push(s);
+        if (chk.humanRequired && (chk.gateBlocked ?? true)) pendingGates.push(s);
       }
       works.push({
         work: work.id, stage, dir, line, lineKnown,
@@ -180,10 +207,26 @@ export function apply(ctx, config = {}) {
         knowledge: snap.knowledge_index.filter((k) => !k.removed).length,
       },
       handoffCounts,
-      seats: snap.seats.map((s) => ({
-        slug: s.slug, name: s.name, kind: s.kind, stage: s.stage,
-        status: s.status || 'idle', currentWork: s.currentWork || null, stuckAtGate: s.stuckAtGate || null,
-      })),
+      seats: snap.seats.map((s) => {
+        // 计时字段全部有据可依：认领时间取该席位最新一条未完成 handoff 的 assignedAt，
+        // 最后交接取已完成 handoff 的 completedAt，卡在闸取最近一次闸/派单行的时间。
+        // 没有任何依据的字段（如 sessionRef）留 null，绝不编造。
+        const mine = snap.handoffs.filter((h) => h.to === s.slug);
+        const open = mine.filter((h) => !h.completedAt).sort((a, b) => String(a.assignedAt || '').localeCompare(String(b.assignedAt || '')));
+        const done = mine.filter((h) => h.completedAt).sort((a, b) => String(a.completedAt || '').localeCompare(String(b.completedAt || '')));
+        const logs = snap.stage_log.filter((l) => l.seat === s.slug).sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+        const stuckLog = s.stuckAtGate ? logs.filter((l) => l.gate === s.stuckAtGate || l.event === 'dispatched').pop() : null;
+        return {
+          slug: s.slug, name: s.name, kind: s.kind, stage: s.stage,
+          status: s.status || 'idle', currentWork: s.currentWork || null, stuckAtGate: s.stuckAtGate || null,
+          onDemand: isOnDemandSeat(s),
+          claimedAt: open.length ? open[open.length - 1].assignedAt || null : null,
+          lastHandoffAt: done.length ? done[done.length - 1].completedAt || null : null,
+          lastActivityAt: logs.length ? logs[logs.length - 1].at || null : null,
+          stuckSince: stuckLog ? stuckLog.at || null : null,
+          sessionRef: null,
+        };
+      }),
       works,
       externalStateMirror: readDotState(cfg),
       config: { worksRoot: cfg.worksRoot, knowledgeRoot: cfg.knowledgeRoot, seatsRoot, mirrorHandoff: cfg.mirrorHandoff },
@@ -253,16 +296,38 @@ export function apply(ctx, config = {}) {
         error: `stage "${stage}" 不在作品 ${workId} 的制作线 ${line} 的阶段序里（该线：${LINE_STAGES[line].join(' → ')}）。派单时带 line:"novel" 或 line:"video" 给作品定线。`,
       };
     }
-    const chk = checkInputs(dir, stage, snap.handoffs, line);
+    const chk = checkInputs(dir, stage, snap.handoffs, line, await gateRows(store, workId));
     if (chk.missing.length || chk.missingStages.length) {
       await put(store, STAGE_LOG_TABLE, `${workId}-blocked-${Date.now()}`, {
         work: workId, line, unit: args.unit || null,
         stage, seq: nextSeq(snap.stage_log), at: new Date().toISOString(),
         event: 'blocked', seat: seatSlug, missingInputs: chk.missing, missingStages: chk.missingStages,
+        actor: 'company', reason: `前置缺失：${[...chk.missing, ...chk.missingStages].join(', ')}`,
       });
       return {
         ok: false, error: 'missing prerequisites', missingInputs: chk.missing,
         missingStages: chk.missingStages, humanRequired: chk.humanRequired,
+      };
+    }
+
+    // 写权边界两件套之一（§十一 P0）：派单前按席位 output_contract.paths 校验期望产出，
+    // 落在授权目录之外 / 席位没有契约 / 该阶段的闸未过 ⇒ 打回，不写 handoff。
+    const guard = guardDispatch({
+      seat, stage, outputs: Array.isArray(args.outputs) ? args.outputs : [],
+      gateRows: await gateRows(store, workId), work: workId,
+    });
+    if (!guard.ok) {
+      await put(store, STAGE_LOG_TABLE, `${workId}-rejected-${Date.now()}`, {
+        work: workId, line, unit: args.unit || null,
+        stage, seq: nextSeq(snap.stage_log), at: new Date().toISOString(),
+        event: 'rejected', seat: seatSlug, gate: seat.gate,
+        actor: 'company', reason: guard.blocked.join('；'),
+        blocked: guard.blocked, violations: guard.contract?.violations || [],
+      });
+      return {
+        ok: false, error: 'dispatch rejected by write-permission guard',
+        blocked: guard.blocked, gates: guard.gates,
+        violations: guard.contract?.violations || [], unverified: guard.contract?.unverified || [],
       };
     }
 
@@ -395,6 +460,150 @@ export function apply(ctx, config = {}) {
   route('/api/content-company/state', () => companyStatus({}));
   route('/api/content-company/next', (body) => companyNext({ work: body.work }));
   route('/api/content-company/knowledge', (body) => companyKnowledge(body || {}));
+
+  // ── 闸 / 席位 / 日志 / 成本（§十二 人工闸表 + §十一 P0 写权边界的公司侧接缝）──
+  // 刻意只走 connection.fetch 路由，不加第 5 个 company_* 工具：工具面仍是 4 个。
+
+  /** 闸清单 + 该作品已发生的闸记录（谁批的、为什么、何时）。 */
+  route('/api/content-company/gates', (body) => {
+    const work = body.work ? String(body.work) : null;
+    return {
+      gates: GATE_IDS.map((id) => ({
+        id, stage: GATES[id].stage, humanRequired: GATES[id].humanRequired !== false,
+        batchable: GATES[id].batchable === true, note: GATES[id].note || '',
+      })),
+      lines: Object.fromEntries(Object.entries(LINE_STAGES).map(([k, v]) => [k, v])),
+      records: gateRows(store, work),
+      reservedWorkNames: [...RESERVED_WORK_NAMES],
+      onDemandSeats: onDemandForStage(seatCache, body.stage ? String(body.stage) : '').map((s) => s.slug),
+    };
+  });
+
+  /** 批准/打回一个闸：单条 {gate,work,actor,reason} 或批量 items[]（batchable 的闸可整批过）。 */
+  route('/api/content-company/gates/approve', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const items = Array.isArray(body.items) ? body.items : [body];
+    const done = [];
+    const refused = [];
+    for (const item of items) {
+      const gate = String(item.gate || '');
+      if (!GATES[gate]) { refused.push({ gate, reason: 'unknown gate id' }); continue; }
+      const decision = item.decision === 'rejected' ? 'rejected' : 'approved';
+      const actor = String(item.actor || '');
+      const reason = String(item.reason || '');
+      // 人工闸：必须留下人名与理由，否则这条批准不可审计 ⇒ 拒绝写入。
+      if (GATES[gate].humanRequired !== false && (!actor || !reason)) {
+        refused.push({ gate, reason: 'human gate needs actor + reason（人工闸要有署名和理由）' });
+        continue;
+      }
+      if (items.length > 1 && GATES[gate].batchable !== true && decision === 'approved') {
+        refused.push({ gate, reason: 'gate is not batchable（不可整批批准）' });
+        continue;
+      }
+      done.push(await appendGateRow(store, {
+        gate, work: item.work ? String(item.work) : null,
+        line: item.line ? String(item.line) : null, unit: item.unit || null,
+        actor, reason, decision, batchId: items.length > 1 ? String(body.batchId || 'batch') : null,
+      }));
+    }
+    return { ok: refused.length === 0, approved: done, refused };
+  });
+
+  /** 验收侧写权闸（两件套之二）：产物落在契约外 ⇒ verdict:'reject'。 */
+  route('/api/content-company/accept', (body) => {
+    const seat = seatCache.find((s) => s.slug === String(body.seat || ''));
+    const workId = String(body.work || '');
+    let dir = null;
+    try { dir = resolveWorkDir(cfg.worksRoot, workId); } catch (error) { return { ok: false, error: error.message }; }
+    const verdict = guardAcceptance({
+      seat, workDir: dir, outputs: Array.isArray(body.outputs) ? body.outputs : [],
+    });
+    return { ...verdict, work: workId, workDir: dir, contractPaths: contractPaths(seat || {}) };
+  });
+
+  /** 席位收单/归位：busy → idle，清掉 currentWork 与 stuckAtGate。 */
+  route('/api/content-company/seats/release', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const slug = String(body.seat || '');
+    const seat = seatCache.find((s) => s.slug === slug);
+    if (!seat) throw new Error(`unknown seat: ${slug}`);
+    const snap = await loadAll(store);
+    const prior = snap.seats.find((s) => s.slug === slug) || { slug, ...seat };
+    await put(store, SEATS_TABLE, slug, {
+      ...prior, status: 'idle', currentWork: null, stuckAtGate: null,
+      releasedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      releaseReason: body.reason ? String(body.reason) : null,
+    });
+    await put(store, STAGE_LOG_TABLE, `${slug}-released-${Date.now()}`, {
+      work: prior.currentWork || null, line: prior.line || null, unit: body.unit || null,
+      stage: prior.stage || null, seq: nextSeq(snap.stage_log), at: new Date().toISOString(),
+      event: 'released', seat: slug, actor: String(body.actor || 'company'),
+      reason: body.reason ? String(body.reason) : '收单归位',
+    });
+    return { ok: true, seat: slug, status: 'idle' };
+  });
+
+  /** 阶段日志回读（只读）：log?work=&event=&limit= */
+  route('/api/content-company/log', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const snap = await loadAll(store);
+    let rows = snap.stage_log;
+    if (body.work) rows = rows.filter((l) => l.work === String(body.work));
+    if (body.event) rows = rows.filter((l) => l.event === String(body.event));
+    if (body.seat) rows = rows.filter((l) => l.seat === String(body.seat));
+    rows = rows.sort((a, b) => (a.seq || 0) - (b.seq || 0));
+    const limit = Number.isFinite(Number(body.limit)) ? Number(body.limit) : 200;
+    return { total: rows.length, rows: rows.slice(-limit) };
+  });
+
+  /** 派单口径（claim=席位自认 / assign=总监指派）：只改配置里的 dispatchMode。 */
+  route('/api/content-company/config', async (body) => {
+    if (body.dispatchMode !== undefined) {
+      const mode = String(body.dispatchMode);
+      if (mode !== 'claim' && mode !== 'assign') throw new Error('dispatchMode must be "claim" | "assign"');
+      cfg.dispatchMode = mode;
+    }
+    return {
+      dispatchMode: cfg.dispatchMode || 'assign',
+      worksRoot: cfg.worksRoot, seatsRoot, mirrorHandoff: cfg.mirrorHandoff,
+    };
+  });
+
+  /** 作品树（C4 两维口径）：按 (work, unit) 归组，给出各 unit 当前阶段。 */
+  route('/api/content-company/tree', async () => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const snap = await loadAll(store);
+    const nodes = new Map();
+    for (const work of snap.works) {
+      const { line } = lineOf(snap, work.id);
+      for (const log of snap.stage_log.filter((l) => l.work === work.id)) {
+        const key = `${work.id}::${log.unit || '-'}`;
+        const node = nodes.get(key) || { work: work.id, unit: log.unit || null, line, stages: [] };
+        if (log.stage && !node.stages.includes(log.stage)) node.stages.push(log.stage);
+        nodes.set(key, node);
+      }
+      const key = `${work.id}::-`;
+      if (!nodes.has(key)) nodes.set(key, { work: work.id, unit: null, line, stages: [work.stage || 'brief'] });
+    }
+    return { works: snap.works.length, nodes: [...nodes.values()] };
+  });
+
+  /** 成本读数（最小可用版）：无数据就 available:false，绝不报 0。 */
+  route('/api/content-company/costs', async () => {
+    try {
+      const fs = await import('node:fs');
+      const dir = process.env.DSH_COSTS_DIR || path.join(process.env.HOME || '', '.dsh', 'storages', 'content_company', 'costs');
+      if (!fs.existsSync(dir)) return { available: false, note: `no cost ledger at ${dir}（还没产生过按秒计费的生成）` };
+      const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
+      if (!files.length) return { available: false, note: `cost ledger dir ${dir} is empty` };
+      const rows = files.map((f) => {
+        try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { return null; }
+      }).filter(Boolean);
+      return { available: rows.length > 0, source: dir, rows };
+    } catch (error) {
+      return { available: false, note: `cost read failed open: ${error.message}` };
+    }
+  });
 
   return () => { store = null; };
 }

@@ -1,0 +1,28 @@
+{
+  "slug": "hook-optimizer",
+  "name": "追读优化师",
+  "kind": "expert",
+  "expert_source": "custom-eee03f72",
+  "stage": "draft",
+  "gate": "G2-draft",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "hooks/read-through-*.md",
+      "hooks/openings.md"
+    ],
+    "must_answer": [
+      "哪一章开头掉读者",
+      "钩子该往前挪到哪一段"
+    ]
+  },
+  "notes": "编成：常驻。建议以补丁式说明写进 hooks/，不直接改 draft/ch-*.md 正文（改稿由 lead-writer 执行）。"
+}

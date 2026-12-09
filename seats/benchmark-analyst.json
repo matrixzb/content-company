@@ -1,0 +1,27 @@
+{
+  "slug": "benchmark-analyst",
+  "name": "对标分析师",
+  "kind": "expert",
+  "expert_source": "custom-1811a104",
+  "stage": "brief",
+  "gate": "G0-brief",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "web_search",
+    "web_fetch"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "benchmarks/*.md"
+    ],
+    "must_answer": [
+      "它的前三章做对了什么",
+      "我们差在哪一环"
+    ]
+  },
+  "notes": "编成：按需。触发条件：立项前需要对标、或数据回流后要重看同类时。"
+}

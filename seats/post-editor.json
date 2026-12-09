@@ -1,0 +1,30 @@
+{
+  "slug": "post-editor",
+  "name": "后期剪辑",
+  "kind": "expert",
+  "expert_source": "custom-0a4e2aa7",
+  "stage": "post",
+  "gate": "G6-doubao-confirm",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit",
+    "doubao_ffmpeg_status",
+    "doubao_delivery"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "post/subtitles/*.srt",
+      "post/edl-*.md"
+    ],
+    "must_answer": [
+      "字幕是否按原声实测",
+      "切点是否卡拍"
+    ]
+  },
+  "notes": "编成：常驻。与 doubao-video-tool 的移交规则：post/clips/ 与 post/成片.mp4 归 doubao-video-tool，本岗只写 post/subtitles/ 与 post/edl-*.md，接缝与归因不覆盖对方产物。"
+}

@@ -1,0 +1,29 @@
+{
+  "slug": "prompt-curator",
+  "name": "提示词策展",
+  "kind": "expert",
+  "expert_source": "custom-b41571e4",
+  "stage": "bible",
+  "gate": "G-list",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "library/prompts/*.md",
+      "library/prompts/changelog.md",
+      "library/prompts/ledger/*.md"
+    ],
+    "must_answer": [
+      "当前生效的是哪版模板",
+      "这次改动为什么改、回滚点在哪"
+    ]
+  },
+  "notes": "编成：常驻。改模板版本属 G-list 人工闸，本岗只登记变更、不自批。§10.5 点名的 canvas_skill_pack、image_compile_prompt、doubao_style_lock 未在 KNOWN_TOOLS 白名单内，待 lib 侧登记；现 tools_allow 只给白名单内名字。风格锁本体在设定集，由 bible-keeper 写。"
+}

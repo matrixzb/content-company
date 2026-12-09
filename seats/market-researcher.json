@@ -1,0 +1,28 @@
+{
+  "slug": "market-researcher",
+  "name": "选题调研员",
+  "kind": "expert",
+  "expert_source": "custom-1811a104",
+  "stage": "brief",
+  "gate": "G0-brief",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "web_search",
+    "web_fetch"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "research/market-*.md",
+      "research/candidates.md"
+    ],
+    "must_answer": [
+      "这个题材现在还有人看吗",
+      "同类最近 30 天跑出来的是哪几本"
+    ]
+  },
+  "notes": "编成：常驻。产出给出品人立项参考，绝不写 brief.md（brief.md 归 editor-in-chief）。"
+}

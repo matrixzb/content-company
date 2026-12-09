@@ -1,0 +1,27 @@
+{
+  "slug": "subject-reviewer",
+  "name": "学科审校",
+  "kind": "expert",
+  "expert_source": "custom-d6f01ef4",
+  "stage": "qc",
+  "gate": "G4-review",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "subject/review-*.md"
+    ],
+    "must_answer": [
+      "专业表述哪一处不成立",
+      "改法是什么"
+    ]
+  },
+  "notes": "编成：按需。触发条件：稿件涉及医学/法律/工程等专业表述时上一轮；只出审校意见，不直接改 draft/ch-*.md。"
+}

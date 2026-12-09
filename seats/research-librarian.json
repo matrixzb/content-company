@@ -1,0 +1,28 @@
+{
+  "slug": "research-librarian",
+  "name": "资料研究员",
+  "kind": "expert",
+  "expert_source": "custom-0a4e2aa7",
+  "stage": "bible",
+  "gate": "G1-bible",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "web_search",
+    "web_fetch"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "research/notes/*.md",
+      "research/sources.md"
+    ],
+    "must_answer": [
+      "这条设定的事实依据是什么",
+      "出处与可信度"
+    ]
+  },
+  "notes": "编成：常驻。资料落 research/，设定正文仍由 bible-keeper 写 bible.md，不越权改设定。"
+}

@@ -1,0 +1,25 @@
+{
+  "slug": "retro-lead",
+  "name": "复盘官",
+  "kind": "expert",
+  "expert_source": "custom-d6f01ef4",
+  "stage": "publish",
+  "gate": "G7-publish-confirm",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "retro/*.md"
+    ],
+    "must_answer": [
+      "这一话哪几个环节失守",
+      "下一话要改的三条动作"
+    ]
+  },
+  "notes": "编成：按需。触发条件：一话完结或出现明显事故（掉点/打回/返工）时。只读，不改他人产出。"
+}

@@ -1,0 +1,27 @@
+{
+  "slug": "compliance-reader",
+  "name": "合规审读",
+  "kind": "expert",
+  "expert_source": "custom-d6f01ef4",
+  "stage": "publish",
+  "gate": "G7-publish-confirm",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "compliance/review-*.md"
+    ],
+    "must_answer": [
+      "哪些段落有平台风控风险",
+      "素材版权来源是否可查"
+    ]
+  },
+  "notes": "编成：按需。触发条件：§10.3 标注\"发布前必上\"——发布前必上一轮。只出风险清单，不触发发布人工闸。"
+}

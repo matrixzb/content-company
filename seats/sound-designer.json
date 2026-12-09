@@ -1,0 +1,29 @@
+{
+  "slug": "sound-designer",
+  "name": "声音设计",
+  "kind": "expert",
+  "expert_source": "custom-0a4e2aa7",
+  "stage": "post",
+  "gate": "G6-doubao-confirm",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit",
+    "doubao_ffmpeg_status"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "sound/cue-sheet-*.md",
+      "sound/bgm-index.md"
+    ],
+    "must_answer": [
+      "哪一段用原声哪一段配音",
+      "BGM 来源是否用户自有（版权）"
+    ]
+  },
+  "notes": "编成：常驻。按需里的按需：声音引擎需用户配讯飞凭据，未配置时报缺前置不硬试；BGM 一律由用户提供，本岗只做归档与cue表。"
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "audience-listener",
+  "name": "读者反馈官",
+  "kind": "expert",
+  "expert_source": "custom-eee03f72",
+  "stage": "publish",
+  "gate": "G7-publish-confirm",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "web_search",
+    "web_fetch"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "audience/feedback-*.md",
+      "audience/drop-points.md"
+    ],
+    "must_answer": [
+      "哪一秒/哪一章掉点",
+      "读者原话的高频抱怨是什么"
+    ]
+  },
+  "notes": "编成：按需。触发条件：发布后有评论/完播数据回流，或出品人要求回灌 B6/A6 时。"
+}

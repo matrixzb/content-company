@@ -1,0 +1,27 @@
+{
+  "slug": "subject-expert",
+  "name": "领域顾问",
+  "kind": "tool",
+  "expert_source": null,
+  "stage": "qc",
+  "gate": "G4-review",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "web_search",
+    "web_fetch"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "subject/notes-*.md"
+    ],
+    "must_answer": [
+      "这个设定的行业真实链条是什么",
+      "可引用的公开出处"
+    ]
+  },
+  "notes": "编成：外聘（按单挂）。外聘按单挂：触发条件 = 领域问题超出 subject-reviewer 范围。产物 subject-expert 是工具岗（kind=tool），结论由 subject-reviewer/编辑采纳后才进正文。"
+}

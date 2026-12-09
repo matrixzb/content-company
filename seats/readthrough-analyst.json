@@ -1,0 +1,25 @@
+{
+  "slug": "readthrough-analyst",
+  "name": "数据分析师",
+  "kind": "expert",
+  "expert_source": "custom-0283c4ae",
+  "stage": "publish",
+  "gate": "G7-publish-confirm",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "analytics/perf-*.md"
+    ],
+    "must_answer": [
+      "完播/3 秒留存/点赞转粉的拐点在哪",
+      "回灌给哪一个岗"
+    ]
+  },
+  "notes": "编成：常驻。只读数据落 analytics/，不发布、不触发 G6 发布闸（发布仍由 publisher-tool 走人工闸）。"
+}

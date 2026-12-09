@@ -1,0 +1,27 @@
+{
+  "slug": "illustrator",
+  "name": "插画生成",
+  "kind": "expert",
+  "expert_source": "custom-b41571e4",
+  "stage": "assets",
+  "gate": "G5-canvas-approve",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "illustrations/index.md"
+    ],
+    "must_answer": [
+      "这一章插图画哪个瞬间",
+      "用的是哪版提示词与参考图"
+    ]
+  },
+  "notes": "编成：常驻。novel 线插图在 qc 之后（lib/tools.js ILLUSTRATION）。图片实体走 library/assets/（asset-librarian），本岗只落 illustrations/index.md 的账目。"
+}

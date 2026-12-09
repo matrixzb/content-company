@@ -1,0 +1,28 @@
+{
+  "slug": "growth-operator",
+  "name": "投放运营",
+  "kind": "expert",
+  "expert_source": "custom-0283c4ae",
+  "stage": "publish",
+  "gate": "G7-publish-confirm",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "web_search",
+    "web_fetch"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "growth/plan-*.md",
+      "growth/titles.md"
+    ],
+    "must_answer": [
+      "这一话的投放角度与标题候选",
+      "预算与回报怎么算"
+    ]
+  },
+  "notes": "编成：按需。触发条件：某一话要推流或做封面标题 A/B 时。绝不写 publish/record.md（归 publisher-tool），绝不触发发布人工闸。"
+}

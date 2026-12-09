@@ -1,0 +1,31 @@
+{
+  "slug": "dop",
+  "name": "摄影指导",
+  "kind": "expert",
+  "expert_source": "custom-b41571e4",
+  "stage": "storyboard",
+  "gate": "G5-canvas-approve",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit",
+    "canvas_list_projects",
+    "canvas_node_status",
+    "canvas_production_status",
+    "canvas_layout_get"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "camera/lens-plan-*.md"
+    ],
+    "must_answer": [
+      "机位与镜头焦段的选择",
+      "这一场的光线与曝光口径"
+    ]
+  },
+  "notes": "编成：常驻。输出机位/镜头语言建议（camera/），供 3D-BOX 与画布参考；不改分镜表内容。"
+}

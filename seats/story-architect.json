@@ -1,0 +1,28 @@
+{
+  "slug": "story-architect",
+  "name": "结构策划",
+  "kind": "expert",
+  "expert_source": "custom-043401b3",
+  "stage": "script",
+  "gate": "G-script",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "structure/outline.md",
+      "structure/beats-*.md"
+    ],
+    "must_answer": [
+      "三幕/爽点节奏卡在第几章",
+      "这一稿往下走会不会歪"
+    ]
+  },
+  "notes": "编成：常驻。只出结构稿，正文归 lead-writer（draft/ch-*.md）。G-script 是方向闸，不替代 G2/G3/G4 质量复核。"
+}

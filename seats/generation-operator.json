@@ -1,0 +1,31 @@
+{
+  "slug": "generation-operator",
+  "name": "生成操作员",
+  "kind": "expert",
+  "expert_source": "custom-0a4e2aa7",
+  "stage": "generating",
+  "gate": "G6-doubao-confirm",
+  "human_required": true,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "canvas_list_projects",
+    "canvas_node_status",
+    "canvas_production_status",
+    "doubao_status",
+    "doubao_selfcheck",
+    "doubao_ffmpeg_status"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "generation/log-*.md"
+    ],
+    "must_answer": [
+      "这一条生成用了哪版提示词与哪些参考",
+      "结果是否可收，失败原因是什么"
+    ]
+  },
+  "notes": "编成：常驻。按秒付费岗：human_required=true，批准令牌只在画布 UI，公司侧绝不代按、绝不触发 confirmText/批准令牌类意图；本岗只登记与体检生成结果。"
+}

@@ -1,0 +1,31 @@
+{
+  "slug": "storyboard-artist",
+  "name": "分镜师",
+  "kind": "expert",
+  "expert_source": "custom-0a4e2aa7",
+  "stage": "storyboard",
+  "gate": "G5-canvas-approve",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit",
+    "canvas_list_projects",
+    "canvas_node_status",
+    "canvas_production_status",
+    "canvas_layout_get"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "storyboard/shots-*.md"
+    ],
+    "must_answer": [
+      "每镜的景别/运镜/时长",
+      "镜与镜怎么衔接"
+    ]
+  },
+  "notes": "编成：常驻。分镜内容走画布分镜表节点（连线取上游剧本，不复制剧本全文），storyboard/ 只落人类可读的镜表副本；批准走 G5，本岗绝不按生成。"
+}
