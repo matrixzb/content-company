@@ -19,6 +19,8 @@ import {
   makeHandoff, handoffPath, scanKnowledge, filterKnowledge, readDotState,
   guardDispatch, guardAcceptance, GATES, GATE_IDS, gatesForStage, contractPaths,
   onDemandForStage, isOnDemandSeat, RESERVED_WORK_NAMES,
+  claimEligibility, declineHandoff, forceAssignOnAllDecline,
+  seatStageOf, isOpenHandoff, unpassedGates,
 } from './lib/tools.js';
 
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -113,6 +115,12 @@ export function apply(ctx, config = {}) {
       if (!seen.has(stale.id)) await put(store, KNOWLEDGE_TABLE, stale.id, { ...stale, removed: true });
     }
     return entries;
+  }
+
+  // 认单制默认开（§十一 P0）：派单口径的唯一读取点。
+  // 'claim'（缺省）= 席位先自证有资格才落 handoff；'assign' = 只保留总监指派语义。
+  function currentDispatchMode() {
+    return cfg.dispatchMode === 'assign' ? 'assign' : 'claim';
   }
 
   function seatsOfStage(stage) {
@@ -225,6 +233,8 @@ export function apply(ctx, config = {}) {
           lastActivityAt: logs.length ? logs[logs.length - 1].at || null : null,
           stuckSince: stuckLog ? stuckLog.at || null : null,
           sessionRef: null,
+          // 前端要显示当前派单口径（认单制默认开）；除此之外不加新字段。
+          dispatchMode: currentDispatchMode(),
         };
       }),
       works,
@@ -330,9 +340,10 @@ export function apply(ctx, config = {}) {
 
     // 写权边界两件套之一（§十一 P0）：派单前按席位 output_contract.paths 校验期望产出，
     // 落在授权目录之外 / 席位没有契约 / 该阶段的闸未过 ⇒ 打回，不写 handoff。
+    const gRows = await gateRows(store, workId);
     const guard = guardDispatch({
       seat, stage, outputs: Array.isArray(args.outputs) ? args.outputs : [],
-      gateRows: await gateRows(store, workId), work: workId,
+      gateRows: gRows, work: workId,
     });
     if (!guard.ok) {
       await put(store, STAGE_LOG_TABLE, `${workId}-rejected-${Date.now()}`, {
@@ -349,6 +360,29 @@ export function apply(ctx, config = {}) {
         violations: guard.contract?.violations || [], unverified: guard.contract?.unverified || [],
         zeroWrite: guard.zeroWrite === true,
       };
+    }
+
+    // 认单制（§十一 P0「认单制默认开」）：claim 模式下 company_assign 仍是总监指派语义，
+    // 但先过 claimEligibility —— 席位接不了这单就不落 handoff，避免两席同时干同一单。
+    if (currentDispatchMode() === 'claim') {
+      const elig = claimEligibility({
+        seat, stage, work: workId, unit: args.unit || null,
+        openHandoffs: snap.handoffs, gateRows: gRows, seats: seatCache,
+        prereq: chk, handoffs: snap.handoffs,
+      });
+      if (!elig.eligible) {
+        await put(store, STAGE_LOG_TABLE, `${workId}-claim-declined-${Date.now()}`, {
+          work: workId, line, unit: args.unit || null,
+          stage, seq: nextSeq(snap.stage_log), at: new Date().toISOString(),
+          event: 'claim-declined', seat: seatSlug, gate: seat.gate,
+          actor: 'company', reason: elig.reason, blocked: elig.blockers,
+          dispatchMode: 'claim',
+        });
+        return {
+          ok: false, error: 'dispatch rejected by claim guard',
+          blocked: elig.blockers, dispatchMode: 'claim',
+        };
+      }
     }
 
     const seq = nextSeq(snap.stage_log);
@@ -580,7 +614,163 @@ export function apply(ctx, config = {}) {
     return { total: rows.length, rows: rows.slice(-limit) };
   });
 
+  /**
+   * 认单入口（§十一 P0「认单制默认开」）：席位对 (work,stage,unit) 这一单接单或拒单。
+   * accept ⇒ 过 claimEligibility + guardDispatch 后落 handoff（status:'claimed'）；
+   * decline ⇒ 走 declineHandoff，拒单必须指归属，否则不落盘。
+   */
+  route('/api/content-company/dispatch/claim', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const stage = String(body.stage || '');
+    if (!STAGES.includes(stage)) throw new Error(`unknown stage: ${stage}`);
+    const seatSlug = String(body.seat || '');
+    const seat = seatCache.find((s) => s.slug === seatSlug);
+    if (!seat) throw new Error(`unknown seat: ${seatSlug}`);
+    const unit = body.unit == null ? null : String(body.unit);
+    const decision = String(body.decision || 'accept');
+    if (decision !== 'accept' && decision !== 'decline') throw new Error('decision must be "accept" | "decline"');
+
+    const snap = await loadAll(store);
+    // lineOf 返回 {line, lineKnown}：这里必须解构，否则 checkInputs 收到对象 ⇒ 按并集保守判定
+    const { line } = lineOf(snap, workId);
+    const mine = snap.handoffs.filter((h) => h.work === workId && h.stage === stage && (h.unit || null) === unit);
+    const gRows = await gateRows(store, workId);
+
+    if (decision === 'decline') {
+      const target = mine.find((h) => isOpenHandoff(h) && h.to === seatSlug) || mine.find(isOpenHandoff) || null;
+      const res = declineHandoff({
+        handoff: target, seat, seats: seatCache,
+        redirect_to: body.redirect_to, reason: body.reason,
+      });
+      if (!res.ok) return { ok: false, error: res.error, violations: res.violations || [] };
+      const seq = nextSeq(snap.stage_log);
+      await put(store, HANDOFFS_TABLE, target.id, {
+        ...target, ...res.patch, status: 'declined',
+        completedAt: null, // 拒单不是完成：单仍在路上，归属看 redirectTo
+      });
+      await put(store, STAGE_LOG_TABLE, `${workId}-${stage}-declined-${seq}`, {
+        work: workId, line, unit, stage, seq, at: new Date().toISOString(),
+        event: 'declined', seat: seatSlug, gate: seat.gate, actor: seatSlug,
+        handoff: target.id, redirect_to: res.patch.redirectTo,
+        reason: res.patch.declineReason, dispatchMode: currentDispatchMode(),
+      });
+      return { ok: true, declined: target.id, redirectTo: res.patch.redirectTo, seat: seatSlug };
+    }
+
+    // accept：先自证有资格（阶段匹配 / 没别人在干 / 前置 / 闸），再过写权闸。
+    const elig = claimEligibility({
+      seat, stage, work: workId, unit, openHandoffs: snap.handoffs,
+      gateRows: gRows, seats: seatCache, handoffs: snap.handoffs, worksRoot: cfg.worksRoot, line,
+    });
+    if (!elig.eligible) {
+      return { ok: false, error: 'claim refused', blocked: elig.blockers, dispatchMode: currentDispatchMode() };
+    }
+    const outputs = Array.isArray(body.outputs) && body.outputs.length
+      ? body.outputs
+      : (mine.find(isOpenHandoff)?.outputs || []);
+    const guard = guardDispatch({ seat, stage, outputs, gateRows: gRows, work: workId });
+    if (!guard.ok) {
+      return {
+        ok: false, error: 'claim rejected by write-permission guard',
+        blocked: guard.blocked, gates: guard.gates,
+        violations: guard.contract?.violations || [], unverified: guard.contract?.unverified || [],
+        zeroWrite: guard.zeroWrite === true,
+      };
+    }
+    const seq = nextSeq(snap.stage_log);
+    const handoffId = `${workId}-${stage}-${seq}`;
+    const inputs = Array.isArray(body.inputs) ? body.inputs : (mine.find(isOpenHandoff)?.inputs || []);
+    await put(store, HANDOFFS_TABLE, handoffId, {
+      ...makeHandoff({
+        from: seatSlug, to: seatSlug, work: workId, stage, inputs, outputs,
+        gate: seat.gate, humanRequired: seat.human_required,
+        notes: body.reason ? String(body.reason) : '认单制接单',
+      }),
+      id: handoffId, seq, status: 'claimed', claimedBy: seatSlug,
+      line, unit, state: 'claimed', resumable: true, forced: false,
+      handoffFile: cfg.mirrorHandoff ? handoffPath(cfg.worksRoot, workId, stage) : null,
+    });
+    await put(store, STAGE_LOG_TABLE, `${workId}-${stage}-claimed-${seq}`, {
+      work: workId, line, unit, stage, seq, at: new Date().toISOString(),
+      event: 'claimed', seat: seatSlug, gate: seat.gate, actor: seatSlug,
+      handoff: handoffId, dispatchMode: currentDispatchMode(),
+    });
+    const prior = snap.seats.find((s) => s.slug === seatSlug) || { slug: seatSlug, ...seat };
+    await put(store, SEATS_TABLE, seatSlug, {
+      ...prior, status: 'busy', currentWork: workId,
+      claimedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    });
+    return { ok: true, claimed: handoffId, seat: seatSlug, stage, work: workId, unit, forced: false };
+  });
+
+  /**
+   * 收单（全员拒单 ⇒ 总监强指派）：汇总该单的全部拒单，无人可接就拒绝硬塞。
+   */
+  route('/api/content-company/dispatch/resolve', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const stage = String(body.stage || '');
+    if (!STAGES.includes(stage)) throw new Error(`unknown stage: ${stage}`);
+    const unit = body.unit == null ? null : String(body.unit);
+
+    const snap = await loadAll(store);
+    const { line } = lineOf(snap, workId);
+    const mine = snap.handoffs.filter((h) => h.work === workId && h.stage === stage && (h.unit || null) === unit);
+    const held = mine.find(isOpenHandoff);
+    if (held) return { ok: true, resolved: 'already-assigned', handoff: held.id, seat: held.to };
+
+    const declines = mine.filter((h) => h.status === 'declined');
+    if (!declines.length) return { ok: false, error: `没有可收的拒单（work=${workId} stage=${stage} unit=${unit || '-'}）` };
+
+    const outputs = [...new Set(declines.flatMap((h) => h.outputs || []))];
+    const pick = forceAssignOnAllDecline({
+      seats: seatCache, stage, work: workId, unit, declines, openHandoffs: snap.handoffs, outputs,
+    });
+    if (!pick.seat) {
+      return { ok: false, error: pick.reason, forced: false, candidates: pick.candidates };
+    }
+    const seat = seatCache.find((s) => s.slug === pick.seat.slug);
+    const gRows = await gateRows(store, workId);
+    const guard = guardDispatch({ seat, stage, outputs, gateRows: gRows, work: workId });
+    if (!guard.ok) {
+      return {
+        ok: false, error: 'forced assign rejected by write-permission guard',
+        blocked: guard.blocked, gates: guard.gates, forced: false,
+        violations: guard.contract?.violations || [], unverified: guard.contract?.unverified || [],
+        zeroWrite: guard.zeroWrite === true,
+      };
+    }
+    const seq = nextSeq(snap.stage_log);
+    const handoffId = `${workId}-${stage}-${seq}`;
+    await put(store, HANDOFFS_TABLE, handoffId, {
+      ...makeHandoff({
+        from: 'director', to: seat.slug, work: workId, stage,
+        inputs: declines[0]?.inputs || [], outputs,
+        gate: seat.gate, humanRequired: seat.human_required,
+        notes: pick.reason,
+      }),
+      id: handoffId, seq, status: 'assigned', line, unit,
+      state: 'assigned', resumable: true, forced: true,
+      forcedBy: declines.map((h) => h.declinedBy || h.to).filter(Boolean),
+      handoffFile: cfg.mirrorHandoff ? handoffPath(cfg.worksRoot, workId, stage) : null,
+    });
+    await put(store, STAGE_LOG_TABLE, `${workId}-${stage}-forced-${seq}`, {
+      work: workId, line, unit, stage, seq, at: new Date().toISOString(),
+      event: 'forced-assign', seat: seat.slug, gate: seat.gate, actor: 'director',
+      handoff: handoffId, forced: true, reason: pick.reason,
+      // forceAssignOnAllDecline 不回传拒单名单，拒单方直接从拒单行取（不编造）
+      declinedBy: declines.map((h) => h.declinedBy || h.to).filter(Boolean),
+      dispatchMode: currentDispatchMode(),
+    });
+    return { ok: true, forced: true, seat: seat.slug, handoff: handoffId, reason: pick.reason, openCount: pick.openCount };
+  });
+
   /** 派单口径（claim=席位自认 / assign=总监指派）：只改配置里的 dispatchMode。 */
+  // 认单制默认开（§十一）：dispatchMode 不再是只写不读的配置项，
+  // 缺省即 'claim'；显式配 'assign' 才退回纯指派语义。
   route('/api/content-company/config', async (body) => {
     if (body.dispatchMode !== undefined) {
       const mode = String(body.dispatchMode);
@@ -588,7 +778,7 @@ export function apply(ctx, config = {}) {
       cfg.dispatchMode = mode;
     }
     return {
-      dispatchMode: cfg.dispatchMode || 'assign',
+      dispatchMode: currentDispatchMode(),
       worksRoot: cfg.worksRoot, seatsRoot, mirrorHandoff: cfg.mirrorHandoff,
     };
   });
