@@ -290,11 +290,49 @@
 3. **多项目组合调度** → 已建 `production-planner` 排产岗（常驻，建议权；决定权在出品人，属人工闸）。
 4. **剧本是否要人过闸** → **要**。新增人工闸 **G-script**：剧本/正文初稿在进分镜或进审稿之前，由出品人在拍板台过一道（可批量批准，见 §八-4）。与既有闸的边界见 §十二。
 
+### 10.5 三新岗的写权边界（2026-12-09 实测基线 + 定稿）
+
+先摆基线，别拍脑袋：`seats/*.json` 现有字段是 `slug/name/kind/expert_source/stage/gate/human_required/tools_allow/output_contract/notes`——**没有 `writeScopes` 字段**，写权只由 `output_contract.paths` + `tools_allow` 两处表达。各席现状（路径相对 `worksRoot/<作品>/`）：
+
+| 席 | 写 | `tools_allow` 含 write/edit |
+|---|---|---|
+| `editor-in-chief` | `brief.md` | 否（只读） |
+| `bible-keeper` | `bible.md`、`characters/`、`scenes/`、`props/` | 是 |
+| `lead-writer` | `draft/ch-*.md` | 是 |
+| `reviewer` / `de-flavor` | `qc/review.md` / `qc/deflash.md`、`qc/deflash/*.patch.md` | 是 |
+| `continuity-editor` / `reader-sim` | `verify/continuity.md` / `verify/reader.md` | 是 / 否 |
+| `canvas-tool` / `doubao-video-tool` / `publisher-tool` | 画布节点 / `post/clips/`、`post/成片.mp4` / `publish/record.md` | 走各自插件工具 |
+
+`lib/tools.js:9` 已写明「作品正文在 worksRoot/<作品名>，**插件只读，不写作品正文**」，插件在作品目录内只写 `handoff/<stage>.json`（`lib/tools.js:195-196`）。
+
+**定稿：三新岗一律不落在作品目录里**，与 `works/` 同级开一个共用层。理由是结构性的——三岗都是跨作品的（素材复用、模板版本、多项目排产），塞进 `worksRoot/<work>/` 会强迫每本书各存一份资产，且必与现有岗抢路径。
+
+| 新岗 | 唯一授权目录 | 明确禁止写 |
+|---|---|---|
+| `asset-librarian` | `library/assets/index.md`、`library/assets/refs/<角色>/`、`library/assets/audit/<日期>.md`（体积体检报告） | `post/clips/`、`post/成片.mp4`、`characters/`；任何素材二进制的**改名/移动** |
+| `prompt-curator` | `library/prompts/`（四类模板各一文件）、`library/prompts/changelog.md`、`library/prompts/ledger/<作品>.md`（"哪版有效"回灌） | `draft/`、`qc/`、`brief.md`；豆包风格锁（见规则 3） |
+| `production-planner` | `production/schedule.md`、`production/budget.md`、`production/seat-load.md` | `worksRoot/<work>/` 下任何文件，含 `brief.md` |
+
+`tools_allow` 配套：librarian 给 `read/glob/grep/write/edit` + `doubao_reuse_assets`/`image_import_asset`/`canvas_import_asset`/`canvas_list_assets`；curator 给 `read/glob/grep/write/edit` + `canvas_skill_pack`/`image_compile_prompt`；**planner 不给任何写权工具**，只给 `read/glob/grep` + `company_status`/`ledger_*`。
+
+**三条移交规则**（这三处是真会撞的，用移交而不是共享写权）：
+
+1. **`asset-librarian` ↔ `doubao-video-tool`**：`post/clips/` 里的文件被 `doubao_clip_register` 按路径登记、尾帧绑段序，归档改名会直接打断已登记片段。⇒ librarian 对 `post/` **只读**；复用一律拷进 `library/assets/` 再由 `doubao_reuse_assets` 拷回；要改名必须重新走登记。
+2. **`asset-librarian` ↔ `bible-keeper`**：参考图要绑角色，但角色条目归 bible-keeper。⇒ **单向请求**：librarian 在 `library/assets/index.md` 写「角色 X 需补参考图字段」，落笔由 bible-keeper 在 `characters/` 完成，librarian 永不写 `characters/`。
+3. **`prompt-curator` ↔ 画布 / 豆包**：节点 prompt 与分镜表是模板的**实例**，权威在画布（§八-5：ours 为准、画布为镜像）。⇒ curator 改模板**不回改已生成节点**；`doubao_style_lock` 的 `force:true` 会作废已通过脚本与片段，所以 curator 只能**提案**，改锁由出品人在豆包侧确认。
+
+`production-planner` 与现有岗只有一处语义重叠（A6 立项与预算）：切法是**预算归 planner、创意意图归 EIC**——planner 说"三个号谁先更、各占几席、这档花多少"，EIC 才写 `brief.md`。
+
+> ⚠️ 两个必须点破的坑：
+> ① **写权边界是软的**——DSH 文件沙箱是 mode 级，没有 per-目录 ACL，`tools_allow` 也管不到路径。上面这套靠 `output_contract.paths` + 闸门校验（产物落在非授权目录就打回）执行，别当硬隔离。
+> ② **`production/` 会与 workId 撞名**——`resolveWorkDir`（`lib/tools.js:147-155`）只要求 workId 是 worksRoot 下单层目录名，不保留下划线开头名。P0 须加**保留名清单**（`_production`、`library`、`handoff`）并在 `resolveWorkDir` 里拒掉，否则有人建同名作品就把排产表吞了。
+> ③ planner 的产出质量取决于**花费数据源**（§十 盲区清单第 2 条，尚未落地）。P0 花费中心之前它只能出"席位占用 + 更新节奏"建议，出不了真预算单——排期上别把它当 P0 能闭环的岗。
+
 ---
 
 ## 十一、修订后的分期（v1）
 
-- **P0（先把"看得见 + 岗位补齐"）**：工作台 A 的今日焦点/拆解树/岗位席/拍板台（支持批量批准）；认单制默认开；10 席 → **27 岗**的名单落地（含按需岗触发条件、三新岗的工具与写权限声明）；G-script 剧本闸；花费中心（token + 视频按秒 + 发布）。
+- **P0（先把"看得见 + 岗位补齐"）**：工作台 A 的今日焦点/拆解树/岗位席/拍板台（支持批量批准）；认单制默认开；10 席 → **27 岗**的名单落地（含按需岗触发条件、三新岗的工具与写权限声明）；G-script 剧本闸；花费中心（token + 视频按秒 + 发布）；**写权边界两件套**：`resolveWorkDir`（`lib/tools.js:147-155`）加**保留名清单**（`_production`、`library`、`handoff`）拒掉同名 workId；派单/验收时对**非授权目录的产物打回**（按 §10.5 的 `output_contract.paths` 校验，这是软边界唯一的执行手段）。
 - **P1**：工作台 B（影像）全套 + 共用层的调研/热点/资料/对标岗会话化；数据跟踪回流（A20/B15 → 拆解树）。
 - **P2（合体）**：小说工坊功能全量内收 + UI 整体重设计（§八-8），`dsh-novel-workbench` 的能力（章节看板、候选稿抽卡、成品书库、插图链）在本插件内原生实现，不再跳转。
 
