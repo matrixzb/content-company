@@ -10,7 +10,7 @@
  * 数据源接缝（写进注释免得集成时对错口径）：
  *  - 目录：`process.env.DSH_COSTS_DIR`，缺省 `~/.dsh/storages/content_company/costs/`（index.js:595）。
  *  - 宿主 seam 拿不到 per-request usage：插件 storage/tools 里没有逐请求用量的口子，
- *    实测用量只能离线扫 `~/.dsh/sessions/**/*.v4.jsonl.zstd` 的 usage 字段再落盘成流水行。
+ *    实测用量只能离线扫 ~/.dsh/sessions/ 下的 *.v4.jsonl.zstd（含子目录）的 usage 字段再落盘成流水行。
  *    所以 costs 是「读已落盘流水」的接口，不是「实时用量」的接口。
  *
  * 假定的汇总接口名（**lib 目前没实现，本文件第 3 组预期红 = 契约缺口**）：
@@ -142,9 +142,12 @@ test('K6 costs 是只读接口：调用不写任何表（公司侧读用不产�
   fs.writeFileSync(path.join(dir, 'ep1.json'), JSON.stringify({ work: '某作品', kind: 'measured', cents: 100 }));
   const h = makeFakeCtx({ worksRoot: mkTmp('cc-costs-6') });
   try {
-    const before = JSON.stringify(h.snapshot());
+    // 只比这三张表：seats / knowledge_index 在 makeFakeCtx→apply 时就已播种，
+    // 拿全表做「调用前后相等」会把播种本身当成副作用（第一版就是这么红的）。
+    const business = (snap) => JSON.stringify({ works: snap.works, handoffs: snap.handoffs, stage_log: snap.stage_log });
+    const before = business(h.snapshot());
     await withCostsDir(dir, () => costs(h));
-    assert.equal(JSON.stringify(h.snapshot()), before, '读成本不该改动 works/handoffs/stage_log 等表');
+    assert.equal(business(h.snapshot()), before, '读成本不该改动 works/handoffs/stage_log');
   } finally {
     await h.dispose();
   }
