@@ -11,7 +11,9 @@
     "glob",
     "grep",
     "web_search",
-    "web_fetch"
+    "web_fetch",
+    "write",
+    "edit"
   ],
   "output_contract": {
     "kind": "file",

@@ -9,7 +9,9 @@
   "tools_allow": [
     "read",
     "glob",
-    "grep"
+    "grep",
+    "write",
+    "edit"
   ],
   "output_contract": {
     "kind": "file",

@@ -15,7 +15,9 @@
     "canvas_production_status",
     "doubao_status",
     "doubao_selfcheck",
-    "doubao_ffmpeg_status"
+    "doubao_ffmpeg_status",
+    "write",
+    "edit"
   ],
   "output_contract": {
     "kind": "file",

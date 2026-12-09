@@ -11,7 +11,9 @@
     "glob",
     "grep",
     "write",
-    "edit"
+    "edit",
+    "canvas_skill_pack",
+    "image_compile_prompt"
   ],
   "output_contract": {
     "kind": "file",
@@ -25,5 +27,5 @@
       "这次改动为什么改、回滚点在哪"
     ]
   },
-  "notes": "编成：常驻。改模板版本属 G-list 人工闸，本岗只登记变更、不自批。§10.5 点名的 canvas_skill_pack、image_compile_prompt、doubao_style_lock 未在 KNOWN_TOOLS 白名单内，待 lib 侧登记；现 tools_allow 只给白名单内名字。风格锁本体在设定集，由 bible-keeper 写。"
+  "notes": "编成：常驻。改模板版本属 G-list 人工闸，本岗只登记变更、不自批。canvas_skill_pack / image_compile_prompt 已按 §10.5 配套说明加进 tools_allow。"
 }

@@ -11,7 +11,11 @@
     "glob",
     "grep",
     "write",
-    "edit"
+    "edit",
+    "doubao_reuse_assets",
+    "image_import_asset",
+    "canvas_import_asset",
+    "canvas_list_assets"
   ],
   "output_contract": {
     "kind": "file",
@@ -25,5 +29,5 @@
       "占位图/尺寸过小的体检结论"
     ]
   },
-  "notes": "编成：常驻。写权严格限 library/assets/**。§10.5 点名的 doubao_reuse_assets、image_import_asset、canvas_import_asset、canvas_list_assets 尚未登记进 lib/tools.js:67 的 KNOWN_TOOLS（fail closed，未登记会被 validateSeat 拒），故本席 tools_allow 只给白名单内名字，四个外部工具待 lib 侧登记后再加。与 doubao-video-tool 的移交：素材卡（角色三视图/场景空镜）落 library/assets/refs/，片段与成片仍归 post/clips/。"
+  "notes": "编成：常驻。写权严格限 library/assets/**（跨集复用资产从这里取）。doubao_reuse_assets / image_import_asset / canvas_import_asset / canvas_list_assets 已按 §10.5 配套说明加进 tools_allow。片段与成片仍归 post/clips/（doubao-video-tool 的写域），本岗不写。"
 }

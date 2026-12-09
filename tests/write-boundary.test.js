@@ -32,11 +32,22 @@ const ALL_SEATS = fs.readdirSync(SEATS_DIR).filter((f) => f.endsWith('.json'))
 const gateNamesFor = (stage) => gatesForStage(stage);
 const ALL_APPROVED = (gateNames) => gateNames.map((g) => ({ kind: 'gate', gate: g, decision: 'approved', work: '某作品' }));
 
-test('A1 三新岗的字面声明路径命中（library/assets/、library/prompts/、production/）', () => {
+/*
+ * A1（按 lead 裁决 m00490/m00559 改口径）：授权内通过用**有写权的岗**。
+ * 原来这里放 production-planner 是错的 —— 它的 paths=[] 是**刻意零写权**（只有建议权），
+ * 「有授权路径」与「零写权」互斥，不可能同时绿。写权岗改用 seats 里真实存在的
+ * story-architect（structure/）与 screen-writer（script/），glob 声明也顺带验一次命中。
+ * 同一文件里 production-planner 单独走 deny-all 断言（见 A1b 之后）。
+ */
+const ARCHITECT = seatOf('story-architect');
+const WRITER = seatOf('screen-writer');
+
+test('A1 有写权席位：字面路径与 glob 声明命中即放行（library/assets/、library/prompts/、structure/、script/）', () => {
   const cases = [
     [LIBRARIAN, ['library/assets/index.md']],
     [CURATOR, ['library/prompts/changelog.md']],
-    [PLANNER, ['production/schedule.md', 'production/budget.md', 'production/seat-load.md']],
+    [ARCHITECT, ['structure/outline.md', 'structure/beats-act1.md']],
+    [WRITER, ['script/screenplay-ep1.md']],
   ];
   for (const [seat, outs] of cases) {
     assert.ok(contractPaths(seat).length > 0, `${seat.slug} 应声明 output_contract.paths`);
@@ -45,6 +56,19 @@ test('A1 三新岗的字面声明路径命中（library/assets/、library/prompt
     assert.deepEqual(r.violations, [], `${seat.slug} 不应有 violations`);
     assert.equal(r.checked, outs.length);
   }
+});
+
+/*
+ * A1-zero 真实席位 production-planner 是「刻意零写权」（seats 里 paths=[] + write_authority="none"）：
+ * 任何产出逐条点名打回。夹具版是 A8，这条测的是 seats 原文经 lib 的实际行为（lead m00559）。
+ */
+test('A1-zero production-planner（真席）零写权：production/ 下的产出逐条打回', () => {
+  assert.equal(PLANNER.write_authority, 'none', 'production-planner 应显式声明 write_authority="none"');
+  assert.deepEqual(contractPaths(PLANNER), [], 'production-planner 的 paths 应为空数组');
+  const outs = ['production/schedule.md', 'production/budget.md'];
+  const r = checkOutputPaths(PLANNER, outs);
+  assert.equal(r.ok, false, '零写权席任何产出都该打回');
+  assert.deepEqual(r.violations.map((v) => v.path), outs, `violations 应逐条点名，实际 ${JSON.stringify(r.violations)}`);
 });
 
 /*
@@ -143,14 +167,26 @@ test('A5 guardDispatch fail-closed：席位缺失 / 未声明契约 ⇒ 不派',
   assert.equal(noSeat.ok, false);
   assert.ok(noSeat.blocked.some((b) => /fail closed|seat not found/i.test(b)));
 
-  const bare = guardDispatch({
-    seat: { slug: 'ghost', stage: 'assets', output_contract: { kind: 'file', paths: [] } },
+  // 「漏写契约」= 整个 output_contract 字段缺失（paths:[] 现在是合法的刻意零写权，走 deny-all，
+  // 见 A1-zero / A8；lead m00559 明确这条 fixture 要改成缺字段，否则测不到漏写契约那一路）。
+  const noContract = guardDispatch({
+    seat: { slug: 'ghost-no-contract', stage: 'assets' },
     stage: 'assets',
     outputs: ['anything.md'],
     gateRows: ALL_APPROVED(gateNamesFor('assets')),
   });
-  assert.equal(bare.ok, false);
-  assert.ok(bare.blocked.some((b) => /未声明 output_contract\.paths/.test(b)), `应点名缺契约：${bare.blocked.join(' | ')}`);
+  assert.equal(noContract.ok, false);
+  assert.ok(noContract.blocked.some((b) => /未声明 output_contract\.paths|no output_contract/i.test(b)),
+    `应点名缺契约：${noContract.blocked.join(' | ')}`);
+
+  // paths 写成字符串（非数组）= 契约声明坏了，同样 fail-closed
+  const badType = guardDispatch({
+    seat: { slug: 'ghost-bad-type', stage: 'assets', output_contract: { kind: 'file', paths: 'library/assets/' } },
+    stage: 'assets',
+    outputs: ['library/assets/x.md'],
+    gateRows: ALL_APPROVED(gateNamesFor('assets')),
+  });
+  assert.equal(badType.ok, false, 'paths 非数组应 fail-closed');
 });
 
 test('A6 guardAcceptance：落盘越界判 reject，缺文件判 incomplete（不假装完成）', () => {
@@ -210,8 +246,14 @@ test('B1 company_assign：brief 闸已过但产出越权 ⇒ 写权闸打回', a
   }
 });
 
-test('B1b company_assign：同一席位产出落在授权目录内 ⇒ 放行（对照组）', async () => {
-  const works = mkTmp('cc-assign-ok');
+/*
+ * B1b（按 lead 裁决 m00559 **翻向**）：production-planner 是刻意零写权席，
+ * company_assign 给它派 production/schedule.md 现在**应被拒**，且理由要说清是零写权
+ * （不是「无法判定契约」），violations 逐条点名、回执带 zeroWrite:true。
+ * 「授权目录内放行」的对照组换成有写权的 editor-in-chief（paths=['brief.md']，同 stage=brief）。
+ */
+test('B1b company_assign 给零写权席派活 ⇒ 打回并点名（翻向后的契约）', async () => {
+  const works = mkTmp('cc-assign-zerowrite');
   fs.mkdirSync(path.join(works, '某作品'), { recursive: true });
   const h = makeFakeCtx({ worksRoot: works });
   try {
@@ -219,6 +261,28 @@ test('B1b company_assign：同一席位产出落在授权目录内 ⇒ 放行（
     const r = await h.call('company_assign', {
       work: '某作品', stage: PLANNER.stage, seat: PLANNER.slug,
       outputs: ['production/schedule.md'],
+    });
+    assert.equal(r.ok, false, '零写权席派活应被拒');
+    const blob = JSON.stringify(r);
+    assert.ok(/零写权/.test(blob), `错误串应说明零写权，实际 ${blob}`);
+    assert.equal(r.zeroWrite, true, `回执应带 zeroWrite:true，实际 ${blob}`);
+    const named = (r.violations || []).map((v) => v.path || v);
+    assert.deepEqual(named, ['production/schedule.md'], `violations 应逐条点名，实际 ${JSON.stringify(r.violations)}`);
+  } finally {
+    await h.dispose();
+  }
+});
+
+test('B1c company_assign：有写权席位产出落在授权路径内 ⇒ 放行（对照组）', async () => {
+  const chief = seatOf('editor-in-chief');
+  const works = mkTmp('cc-assign-ok');
+  fs.mkdirSync(path.join(works, '某作品'), { recursive: true });
+  const h = makeFakeCtx({ worksRoot: works });
+  try {
+    seedApprovedGate(h, 'G0-brief', '某作品');
+    const r = await h.call('company_assign', {
+      work: '某作品', stage: chief.stage, seat: chief.slug,
+      outputs: ['brief.md'],
     });
     assert.equal(r.ok, true, `授权内应放行，实际 error=${r.error} blocked=${JSON.stringify(r.blocked)}`);
   } finally {
@@ -240,4 +304,52 @@ test('B2 accept 路由带越界 outputs 应判 reject（写权两件套之二）
   } finally {
     await h.dispose();
   }
+});
+
+/*
+ * A8 裁决落地断言（lead m00490）：`paths: []` 是**合法声明**，语义「本席零写权」，
+ * 与「漏写契约」必须区分开：
+ *   - `paths: []` ⇒ validateSeat 不报 problem；任何产出路径一律打回（deny-all，逐条点名 violation）。
+ *   - `output_contract` 缺失 / `paths` 不存在或非数组 ⇒ 仍 fail-closed（保持现状）。
+ * 现状（红）：lib 把两类混为一谈，`paths: []` 返回 `ok:false` 但 `violations: []`，
+ * note 写 "seat declares no output_contract.paths — cannot verify write scope" ⇒
+ * 调用方看不出「这席位本就不许写任何东西」还是「契约忘了填」。红因：契约缺口（已转 p0-lib）。
+ * 断言按裁决写，不改现有断言。
+ */
+test('A8 paths:[] 是合法声明（零写权 deny-all），与漏写契约分开', () => {
+  const zeroWrite = {
+    slug: 'production-planner', name: '排产', kind: 'tool', stage: 'brief', gate: 'G0-brief',
+    tools_allow: ['read'], output_contract: { kind: 'file', paths: [] },
+  };
+  // 注意（lead m00520）：normalizeSeat 是字段白名单构造，当前**不透传** write_authority，
+  // 所以这里对 lib 的 deny-all 断言一律用 **raw 对象**（不经过 normalizeSeat），
+  // 免得「现在靠 paths:[] 判绿、p0-lib 改成看 write_authority 后语义悄悄变」。
+  // normalizeSeat 只用于验「空数组不该被 validateSeat 报 problem」这一条。
+  const norm = normalizeSeat(zeroWrite, 'production-planner.json');
+  assert.deepEqual(validateSeat(norm), [], 'paths 为空数组是合法声明：validateSeat 不该报 problem');
+  const rawZero = { ...zeroWrite };
+
+  const targets = ['works/某作品/draft/ch-01.md', 'post/ep1.md', 'characters/陈拾.md', 'library/assets/x.png'];
+  const r = checkOutputPaths(rawZero, targets);
+  assert.equal(r.ok, false, '零写权席位任何产出都应打回');
+  assert.equal(r.violations.length, targets.length,
+    `每条产出都应逐条点名 violation（deny-all），实际 ${JSON.stringify(r.violations)}`);
+  for (const t of targets) {
+    assert.ok(r.violations.some((v) => v.path === t), `violations 应点名 ${t}`);
+  }
+  assert.ok(!/cannot verify/.test(String(r.note || '')),
+    `零写权的理由不该写成「无法判定契约」，实际 note=${JSON.stringify(r.note)}`);
+
+  // 对照：契约缺失 / paths 非数组 ⇒ 仍走 fail-closed（现状已实现，别被 deny-all 改动挤掉）
+  for (const bad of [
+    { slug: 'no-contract', name: '无契约', kind: 'tool', stage: 'brief', tools_allow: ['read'] },
+    { slug: 'bad-paths', name: 'paths 非数组', kind: 'tool', stage: 'brief', tools_allow: ['read'], output_contract: { paths: 'library/assets/' } },
+  ]) {
+    const rr = checkOutputPaths(bad, ['library/assets/x.png']);
+    assert.equal(rr.ok, false, `${bad.slug} 应 fail-closed`);
+  }
+
+  // 派单层同样要 deny-all：outputs 落在任何目录都被 guardDispatch 打回
+  const blocked = guardDispatch({ seat: rawZero, stage: 'brief', outputs: ['production/schedule.md'], gateRows: [], work: '某作品' });
+  assert.equal(blocked.ok, false, '零写权席位连 production/ 也不该放行（只有建议权）');
 });

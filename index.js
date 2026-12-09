@@ -309,6 +309,24 @@ export function apply(ctx, config = {}) {
         missingStages: chk.missingStages, humanRequired: chk.humanRequired,
       };
     }
+    // 闸未过与越权同级（口径统一：输入检查与写权守卫两处不能一个拦一个放）：
+    // 落 event:'rejected'、不写 handoff，回执带 missingGates。
+    if (chk.missingGates.length) {
+      await put(store, STAGE_LOG_TABLE, `${workId}-rejected-${Date.now()}`, {
+        work: workId, line, unit: args.unit || null,
+        stage, seq: nextSeq(snap.stage_log), at: new Date().toISOString(),
+        event: 'rejected', seat: seatSlug, gate: chk.missingGates[0],
+        actor: 'company', reason: `阶段 ${stage} 的闸未过：${chk.missingGates.join(', ')}`,
+        blocked: chk.missingGates.map((g) => `阶段 ${stage} 的闸未过：${g}`),
+        missingGates: chk.missingGates,
+      });
+      return {
+        ok: false, error: 'dispatch rejected by write-permission guard',
+        blocked: chk.missingGates.map((g) => `阶段 ${stage} 的闸未过：${g}`),
+        gates: chk.gates || [], missingGates: chk.missingGates,
+        humanRequired: chk.humanRequired,
+      };
+    }
 
     // 写权边界两件套之一（§十一 P0）：派单前按席位 output_contract.paths 校验期望产出，
     // 落在授权目录之外 / 席位没有契约 / 该阶段的闸未过 ⇒ 打回，不写 handoff。
@@ -323,11 +341,13 @@ export function apply(ctx, config = {}) {
         event: 'rejected', seat: seatSlug, gate: seat.gate,
         actor: 'company', reason: guard.blocked.join('；'),
         blocked: guard.blocked, violations: guard.contract?.violations || [],
+        zeroWrite: guard.zeroWrite === true,
       });
       return {
         ok: false, error: 'dispatch rejected by write-permission guard',
         blocked: guard.blocked, gates: guard.gates,
         violations: guard.contract?.violations || [], unverified: guard.contract?.unverified || [],
+        zeroWrite: guard.zeroWrite === true,
       };
     }
 
@@ -534,10 +554,14 @@ export function apply(ctx, config = {}) {
       releasedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       releaseReason: body.reason ? String(body.reason) : null,
     });
-    await put(store, STAGE_LOG_TABLE, `${slug}-released-${Date.now()}`, {
+    const releaseSeq = nextSeq(snap.stage_log);
+    await put(store, STAGE_LOG_TABLE, `${slug}-released-${releaseSeq}`, {
       work: prior.currentWork || null, line: prior.line || null, unit: body.unit || null,
-      stage: prior.stage || null, seq: nextSeq(snap.stage_log), at: new Date().toISOString(),
+      stage: prior.stage || null, seq: releaseSeq, at: new Date().toISOString(),
       event: 'released', seat: slug, actor: String(body.actor || 'company'),
+      // 归位前的闸要留在日志里：stuckAtGate 被清空后，这是唯一能按闸回溯
+      // 「哪张卡被收单清掉」的记录（缺了它，卡住原因就永久丢失）。
+      gate: prior.stuckAtGate || null,
       reason: body.reason ? String(body.reason) : '收单归位',
     });
     return { ok: true, seat: slug, status: 'idle' };
@@ -588,6 +612,58 @@ export function apply(ctx, config = {}) {
     return { works: snap.works.length, nodes: [...nodes.values()] };
   });
 
+  /**
+   * 流水行汇总（§十一 P0 成本口径）：按秒估算与 token 实测两类行分开计数，再相加出合计。
+   * 口径是刻意的：
+   *  - cents 缺失 / 非数字 / 未知 kind ⇒ **跳过该行并在 notes 里说明**，不按 0 计入
+   *    （按 0 计入会把「读不到」伪装成「没花钱」，与 K1 的绝不报 0 同源）。
+   *  - 汇总不猜单位价格：cents 缺了也不从 seconds × unitPricePerSecond 反推，
+   *    那是生成侧该写清的东西，读数侧不替它编。
+   * 返回 `{ rows, estimateCents, measuredCents, totalCents, byWork, counted, skipped, notes }`。
+   */
+  const summarizeCostRows = (rows) => {
+    const notes = [];
+    let estimateCents = 0;
+    let measuredCents = 0;
+    let counted = 0;
+    let skipped = 0;
+    const byWorkMap = new Map();
+    rows.forEach((row, i) => {
+      const kind = row?.kind === 'estimate' || row?.kind === 'measured' ? row.kind : null;
+      if (!kind) {
+        skipped += 1;
+        notes.push(`row ${i}: unknown kind ${JSON.stringify(row?.kind ?? null)} — 不计入合计`);
+        return;
+      }
+      const raw = row.cents ?? row.amount;
+      const cents = typeof raw === 'number' ? raw : Number(raw);
+      if (!Number.isFinite(cents)) {
+        skipped += 1;
+        notes.push(`row ${i}: cents missing or non-numeric — 跳过该行，不按 0 计入`);
+        return;
+      }
+      if (kind === 'estimate') estimateCents += cents;
+      else measuredCents += cents;
+      counted += 1;
+      const work = typeof row.work === 'string' && row.work ? row.work : '未署名作品';
+      const key = `${work}::${kind}`;
+      const agg = byWorkMap.get(key) || { work, cents: 0, kind };
+      agg.cents += cents;
+      byWorkMap.set(key, agg);
+    });
+    if (skipped) notes.push(`${skipped} 行未计入合计（cents 缺失/非数字/未知 kind）`);
+    return {
+      rows: rows.length,
+      estimateCents,
+      measuredCents,
+      totalCents: estimateCents + measuredCents,
+      byWork: [...byWorkMap.values()].sort((a, b) => b.cents - a.cents),
+      counted,
+      skipped,
+      notes,
+    };
+  };
+
   /** 成本读数（最小可用版）：无数据就 available:false，绝不报 0。 */
   route('/api/content-company/costs', async () => {
     try {
@@ -599,7 +675,7 @@ export function apply(ctx, config = {}) {
       const rows = files.map((f) => {
         try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { return null; }
       }).filter(Boolean);
-      return { available: rows.length > 0, source: dir, rows };
+      return { available: rows.length > 0, source: dir, rows, summary: summarizeCostRows(rows) };
     } catch (error) {
       return { available: false, note: `cost read failed open: ${error.message}` };
     }

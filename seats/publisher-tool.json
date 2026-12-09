@@ -9,8 +9,15 @@
   "tools_allow": [],
   "output_contract": {
     "kind": "publish",
-    "paths": ["post/成片.mp4", "publish/record.md"],
-    "must_answer": ["成片已验收", "标题/文案/话题已人工确认", "可见性由作者决定"]
+    "paths": [
+      "post/成片.mp4",
+      "publish/record.md"
+    ],
+    "must_answer": [
+      "成片已验收",
+      "标题/文案/话题已人工确认",
+      "可见性由作者决定"
+    ]
   },
-  "notes": "外部能力型席位（工具席位，不是员工）。白名单为空：douyin_upload 这类投递工具绝不进白名单，也不由公司工具面调用——发布模式 mode:\"publish\"、可见性 public 都是作者的人工闸（默认 draft + private 由插件自身守住），公司只记录投递结果与时间。"
+  "notes": "外部能力型席位（工具席位，不是员工）。白名单为空：douyin_upload 这类投递工具绝不进白名单，也不由公司工具面调用——发布模式 mode:\"publish\"、可见性 public 都是作者的人工闸（默认 draft + private 由插件自身守住），公司只记录投递结果与时间。 paths 描述画布/成片产物，本席不申请本地写权。"
 }

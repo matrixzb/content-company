@@ -2,6 +2,7 @@
   "slug": "production-planner",
   "name": "排产岗",
   "kind": "expert",
+  "write_authority": "none",
   "expert_source": "custom-043401b3",
   "stage": "brief",
   "gate": "G0-brief",
@@ -9,19 +10,18 @@
   "tools_allow": [
     "read",
     "glob",
-    "grep"
+    "grep",
+    "company_status",
+    "company_next",
+    "company_knowledge"
   ],
   "output_contract": {
     "kind": "file",
-    "paths": [
-      "production/schedule.md",
-      "production/budget.md",
-      "production/seat-load.md"
-    ],
+    "paths": [],
     "must_answer": [
       "同时开几个作品、谁先谁后",
       "每个档占几个活跃席位与预估花费"
     ]
   },
-  "notes": "编成：常驻。唯一不挂单作品阶段序的岗（§10.5）：stage=brief 只是落盘位置的载体，不代表它在作品序上。无任何写权工具之外的一切权限——只给 read/glob/grep，建议权；决定权在出品人（G0 人工闸）。§10.5 点名的 company_status、ledger_* 未在 KNOWN_TOOLS 白名单内，待 lib 侧登记后再加。"
+  "notes": "编成：常驻。唯一不挂单作品阶段序的岗（§10.5）：stage=brief 只是落盘位置的载体，不代表它在作品序上。无写权：建议由 production-planner 提出，产物由人/其它岗落盘；tools_allow 只给只读类（read/glob/grep + company_status/company_next/company_knowledge），不给任何写工具。决定权在出品人（G0 人工闸）。§10.5 提到的 ledger_* 目前不在 lib/tools.js 的 KNOWN_TOOLS 白名单内，故未加。"
 }

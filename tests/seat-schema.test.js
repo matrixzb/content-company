@@ -16,6 +16,7 @@ import { normalizeSeat, validateSeat, SEAT_KINDS, STAGES, GATE_IDS } from '../li
 import { SEATS_DIR } from './helpers/fake-ctx.js';
 
 const files = fs.readdirSync(SEATS_DIR).filter((f) => f.endsWith('.json')).sort();
+const rawSeats = files.map((f) => [f, JSON.parse(fs.readFileSync(path.join(SEATS_DIR, f), 'utf8'))]);
 
 test('seats/ 里确实有席位文件可校验', () => {
   assert.ok(files.length >= 3, `seats/*.json 太少（${files.length}）：${files.join(', ')}`);
@@ -35,10 +36,19 @@ for (const file of files) {
     assert.ok(SEAT_KINDS.includes(raw.kind), `${file}: kind "${raw.kind}" 不在 ${SEAT_KINDS.join('|')}`);
     assert.ok(STAGES.includes(raw.stage), `${file}: stage "${raw.stage}" 不在阶段序里`);
 
-    // output_contract：对象，且 paths 是非空字符串数组（写权边界测试依赖它）
+    // output_contract：对象，paths 必须是数组；元素是非空字符串。
+    // 空数组只允许由**显式字段** `write_authority: "none"` 授权（lead m00520）：
+    // 光放行空数组会让「刻意零写权」和「漏写 paths」在 schema 层不可区分 ——
+    // 将来谁漏填 paths 就静默变成一张零写权席。lib 层 A8 分了两条路，schema 层用同一字段对齐。
     assert.equal(typeof raw.output_contract, 'object', `${file}: output_contract 应是对象`);
-    assert.ok(Array.isArray(raw.output_contract.paths), `${file}: output_contract.paths 应是数组`);
-    assert.ok(raw.output_contract.paths.length > 0, `${file}: output_contract.paths 不能为空`);
+    assert.ok(Array.isArray(raw.output_contract.paths), `${file}: output_contract.paths 应是数组（零写权写空数组，不许缺字段）`);
+    if (raw.write_authority === 'none') {
+      assert.equal(raw.output_contract.paths.length, 0, `${file}: write_authority="none" 时 paths 必须是空数组，实际 ${JSON.stringify(raw.output_contract.paths)}`);
+      const writable = raw.tools_allow.filter((t) => t === 'write' || t === 'edit');
+      assert.deepEqual(writable, [], `${file}: write_authority="none" 的席位 tools_allow 不该含 write/edit，实际含 ${JSON.stringify(writable)}`);
+    } else {
+      assert.ok(raw.output_contract.paths.length > 0, `${file}: output_contract.paths 不能为空（零写权必须显式写 write_authority="none"）`);
+    }
     for (const p of raw.output_contract.paths) {
       assert.equal(typeof p, 'string', `${file}: output_contract.paths 元素应是字符串，实际 ${JSON.stringify(p)}`);
       assert.ok(p.trim().length > 0, `${file}: output_contract.paths 不能有空串`);
@@ -85,3 +95,25 @@ test('slug 在全部席位里唯一', () => {
   const dup = slugs.filter((s, i) => slugs.indexOf(s) !== i);
   assert.deepEqual([...new Set(dup)], [], `slug 重复: ${dup.join(', ')}`);
 });
+
+/*
+ * 防漂移（lead m00520）：`write_authority` 是「刻意零写权」的唯一语法。
+ * 它一旦能取值多样、或被大面积使用，就会变成第二套写权语法（例如有人写 "full"），
+ * 与 output_contract.paths 打架 ⇒ 这两条把它锁成一个只表示「无写权」的稀疏标记。
+ * 注：`normalizeSeat` 是字段白名单构造，当前**不透传** write_authority ⇒
+ * loadSeats() 的 seat 对象上看不到它；因此本文件一律用 raw JSON 断言（lead m00520 明确要求）。
+ */
+test('防漂移：带 write_authority 的席位全表不超过 1（当前恰好 1）', () => {
+  const carriers = rawSeats
+    .filter(([, raw]) => raw.write_authority !== undefined)
+    .map(([f, raw]) => `${raw.slug}:${f}`);
+  assert.ok(carriers.length <= 1, `write_authority 只该是稀疏标记，实际 ${carriers.length} 席带它：${carriers.join(', ')}`);
+});
+
+test('防漂移：write_authority 若存在只能是 "none"（不许造 "full" 之类第二套语法）', () => {
+  const offenders = rawSeats
+    .filter(([, raw]) => raw.write_authority !== undefined && raw.write_authority !== 'none')
+    .map(([f, raw]) => `${raw.slug}:${JSON.stringify(raw.write_authority)}`);
+  assert.deepEqual(offenders, [], `write_authority 只能是 "none"，实际：${offenders.join(', ')}`);
+});
+
