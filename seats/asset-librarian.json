@@ -15,7 +15,10 @@
     "doubao_reuse_assets",
     "image_import_asset",
     "canvas_import_asset",
-    "canvas_list_assets"
+    "canvas_list_assets",
+    "ledger_read",
+    "ledger_write",
+    "ledger_log"
   ],
   "output_contract": {
     "kind": "file",
@@ -29,5 +32,5 @@
       "占位图/尺寸过小的体检结论"
     ]
   },
-  "notes": "编成：常驻。写权严格限 library/assets/**（跨集复用资产从这里取）。doubao_reuse_assets / image_import_asset / canvas_import_asset / canvas_list_assets 已按 §10.5 配套说明加进 tools_allow。片段与成片仍归 post/clips/（doubao-video-tool 的写域），本岗不写。"
+  "notes": "编成：常驻。写权严格限 library/assets/**（跨集复用资产从这里取）。§10.5 配套已补齐：doubao_reuse_assets / image_import_asset / canvas_import_asset / canvas_list_assets + ledger_read / ledger_write / ledger_log（library/assets/ 与台账记录由本岗落盘）。片段与成片仍归 post/clips/（doubao-video-tool 的写域），本岗不写。"
 }

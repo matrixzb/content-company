@@ -13,7 +13,10 @@
     "grep",
     "company_status",
     "company_next",
-    "company_knowledge"
+    "company_knowledge",
+    "ledger_read",
+    "ledger_log",
+    "ledger_status"
   ],
   "output_contract": {
     "kind": "file",
@@ -23,5 +26,5 @@
       "每个档占几个活跃席位与预估花费"
     ]
   },
-  "notes": "编成：常驻。唯一不挂单作品阶段序的岗（§10.5）：stage=brief 只是落盘位置的载体，不代表它在作品序上。无写权：建议由 production-planner 提出，产物由人/其它岗落盘；tools_allow 只给只读类（read/glob/grep + company_status/company_next/company_knowledge），不给任何写工具。决定权在出品人（G0 人工闸）。§10.5 提到的 ledger_* 目前不在 lib/tools.js 的 KNOWN_TOOLS 白名单内，故未加。"
+  "notes": "编成：常驻。唯一不挂单作品阶段序的岗（§10.5）：stage=brief 只是落盘位置的载体，不代表它在作品序上。无写权（write_authority:\"none\"）：建议由本岗提出，产物由人/其它岗落盘；tools_allow 只给只读类 read/glob/grep + company_status/company_next/company_knowledge + ledger_read/ledger_log/ledger_status，刻意不含任何写工具（write/edit/ledger_write 一律不声明，ledger_write 已计入 WRITE_TOOLS，声明它会破零写权不变量）。决定权在出品人（G0 人工闸）。"
 }

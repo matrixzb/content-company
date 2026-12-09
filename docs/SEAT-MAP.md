@@ -1,8 +1,8 @@
 # 席位映射表 · 工具白名单 / 写权限 / 绑定阶段
 
 单源：`seats/*.json`（36 席 = 原 10 + 新 26）。本表由脚本从席位文件导出后核对，改席位请同步改本表。
-闸 id 合法集见 `lib/tools.js` 的 `GATE_IDS`（12 项）；工具合法集见同文件 `KNOWN_TOOLS`（**Set，32 项**；不含任何 `ledger_*`——那是 ledger 插件的工具，不进本插件白名单）。
-写权限判定实现在 `lib/tools.js`：`isZeroWriteSeat`(:342) / `contractPaths`(:353) / `matchContractPath`(:369) / `checkOutputPaths`(:393) / `guardDispatch`(:555) / `guardAcceptance`(:589)；接线 `index.js:333`（`company_assign` 派单侧；打回与放行回执带 `zeroWrite`，见 `index.js:344`/`:350`）与 `index.js:533` 的 `/api/content-company/accept`（:538 调 `guardAcceptance`）。
+闸 id 合法集见 `lib/tools.js` 的 `GATE_IDS`（12 项）；工具合法集见同文件 `KNOWN_TOOLS`（**Set，36 项**）。它只是「席位声明合法性」白名单——唯一功能性引用是 `lib/tools.js:212`（`validateSeat` 内 `tool not in KNOWN_TOOLS whitelist`），`index.js` 与 `client/panel.js` 都不引用它 ⇒ **登记 ≠ 授权**：本插件的工具面是 `TOOL_NAMES`（只有 4 个 `company_*`，`index.js:420` 有 `TOOL_NAMES.length !== 4` 启动断言）；执行会话能不能真用某工具，取决于宿主给它的工具面，与本白名单无关。已登记 4 个 `ledger_*`（`ledger_read` / `ledger_write` / `ledger_log` / `ledger_status`，来自本机已装的 `dsh-ledger-memory`），其余 ledger 命名仍未登记。
+写权限判定实现在 `lib/tools.js`：`isZeroWriteSeat`(:350) / `contractPaths`(:361) / `matchContractPath`(:377) / `checkOutputPaths`(:401) / `guardDispatch`(:563) / `guardAcceptance`(:597)；接线 `index.js:454`（`company_assign` → `companyDispatch`）与 `index.js:567` 的 `/api/content-company/accept`（:572 调 `guardAcceptance`）。
 §一 的表可用脚本从 `seats/*.json` 重生成（替换 `## 一、` 到 `## 二、` 之间的内容），改席位后不必手改表。
 
 ## 一、按阶段（stage）绑定
