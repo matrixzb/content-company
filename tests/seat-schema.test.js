@@ -103,11 +103,20 @@ test('slug 在全部席位里唯一', () => {
  * 注：`normalizeSeat` 是字段白名单构造，当前**不透传** write_authority ⇒
  * loadSeats() 的 seat 对象上看不到它；因此本文件一律用 raw JSON 断言（lead m00520 明确要求）。
  */
-test('防漂移：带 write_authority 的席位全表不超过 1（当前恰好 1）', () => {
+// 名单钉死（不是「不超过 1」这种会随裁决过期的数）：刻意零写权席位 = 计划席 + 画布工具席。
+// production-planner：§10.5 排产岗无任何写权。
+// canvas-tool：产物在画布里、worksRoot 下没有可判定路径，原先写中文散文路径（matchContractPath
+// 结构上永不命中 ⇒ 写权守卫形同虚设），P1/Q3 裁决改成 paths:[] + write_authority:"none"。
+const ZERO_WRITE_SLUGS = ['production-planner', 'canvas-tool'];
+test('防漂移：带 write_authority 的席位只能是钉死的零写权名单（不许扩散成第二套写权语法）', () => {
   const carriers = rawSeats
     .filter(([, raw]) => raw.write_authority !== undefined)
     .map(([f, raw]) => `${raw.slug}:${f}`);
-  assert.ok(carriers.length <= 1, `write_authority 只该是稀疏标记，实际 ${carriers.length} 席带它：${carriers.join(', ')}`);
+  assert.deepEqual(
+    carriers.map((c) => c.split(':')[0]).sort(),
+    [...ZERO_WRITE_SLUGS].sort(),
+    `write_authority 只该落在这两席，实际：${carriers.join(', ')}`,
+  );
 });
 
 test('防漂移：write_authority 若存在只能是 "none"（不许造 "full" 之类第二套语法）', () => {

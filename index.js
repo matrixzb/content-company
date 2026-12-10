@@ -24,7 +24,7 @@ import {
 } from './lib/tools.js';
 
 import {
-  COST_SCAN_DEFAULTS, readVideoUnitPrice, collectCostRows, writeCostRows, publishCostReading,
+  COST_SCAN_DEFAULTS, readVideoUnitPrice, countVideoSegments, collectCostRows, writeCostRows, publishCostReading,
 } from './lib/costs.js';
 
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -457,14 +457,94 @@ export function apply(ctx, config = {}) {
     return result;
   }
 
-  // ── 注册（白名单只有这 4 个；注册失败不静默）─────────────────────────────
+  // ── 视频段台账（T1 裁定）：段数/秒数由生成岗会话**自觉上报**，画布侧零改代码 ──
+  // 为什么要有这个口：按秒计价的成本只能来自「谁生成谁知道」的事实。
+  // 画布的 canvas-data 是私有存储（sqlite + 阶段机 json），既没有稳定的「已完成段数」读数，
+  // 也不该被插件去读——所以这里只接受上报，数不到就留 unknown（见 countVideoSegments 的 note）。
+  async function companyRecordVideo(args = {}) {
+    if (!store) return { ok: false, error: `storage unavailable: ${storeError}` };
+    const workId = String(args.work || '');
+    if (!workId) return { ok: false, error: 'work 必填（works 目录名）' };
+    // 保留名/非法目录名同样打回（与派单同一个口径，见 resolveWorkDir 的保留名清单）。
+    let dir = null;
+    try { dir = resolveWorkDir(cfg.worksRoot, workId); } catch (error) { return { ok: false, error: error.message }; }
+
+    const unit = String(args.unit || '');
+    if (!unit) return { ok: false, error: 'unit 必填（集号/章号）：视频按 (work,unit,segment) 三段记账，缺 unit 会把不同集混成一堆' };
+
+    // segment 必填：它是去重键的段标识。缺失时计数只能退回 seq，同一段跨阶段会被数成两段。
+    let segment = null;
+    if (Number.isInteger(args.segment) || typeof args.segment === 'string') {
+      const raw = typeof args.segment === 'string' ? args.segment.trim() : args.segment;
+      if (raw !== '' && raw !== null) segment = raw;
+    }
+    if (segment === null) {
+      return { ok: false, error: 'segment 必填（整数段号或稳定段 id 字符串）：同一 (work,unit) 内不同段要给不同值' };
+    }
+
+    // seconds 必须如实给：插件绝不替你编秒数（默认 10 秒就是编数，会把金额算成假数）。
+    const rawSeconds = args.seconds;
+    const numeric = typeof rawSeconds === 'string' && /^\d+$/.test(rawSeconds.trim()) ? Number(rawSeconds.trim()) : rawSeconds;
+    if (!Number.isInteger(numeric) || numeric <= 0) {
+      return {
+        ok: false,
+        error: `seconds 必须是正整数（这一段实际秒数）：收到 ${rawSeconds === undefined ? '缺失' : JSON.stringify(rawSeconds)}。不默认 10 秒——没有真实秒数就让它保持 unknown，别把编的数记进台账`,
+      };
+    }
+    const retryRaw = args.retryCount;
+    if (retryRaw !== undefined && (!Number.isInteger(retryRaw) || retryRaw < 0)) {
+      return { ok: false, error: `retryCount 要是不小于 0 的整数：收到 ${JSON.stringify(retryRaw)}` };
+    }
+
+    const snap = await loadAll(store);
+    const { line } = lineOf(snap, workId);
+    const seq = nextSeq(snap.stage_log);
+    const at = new Date().toISOString();
+    const note = args.note === undefined || args.note === null ? null : String(args.note);
+    const row = {
+      work: workId, line, unit, stage: 'generating', seq, at,
+      // event 是新的独立事件：它不是阶段推进，别写成 dispatched/advanced，
+      // 否则 checkInputs 的阶段序推进会以为 generating 被「走过一次」就等于生产完成。
+      event: 'video-segment', actor: 'company:record',
+      seat: args.seat ? String(args.seat) : null,
+      segment, seconds: numeric, retryCount: retryRaw ?? 0, note,
+      // detail 同步一份：countVideoSegments 与旧流水行都读 detail.seconds/segment，
+      // 两处读法都要能命中，否则同一份账在两个读数里不一致。
+      detail: { segment, seconds: numeric, retryCount: retryRaw ?? 0, note },
+    };
+    await put(store, STAGE_LOG_TABLE, `${workId}-video-${unit}-${segment}-${seq}`, row);
+
+    const workKnown = snap.works.some((w) => (w.id || w.work) === workId);
+    // readVideoUnitPrice 返回的是 {unitPricePerSecond, source, note}，不是数字。
+    // 直接把整个对象塞进 countVideoSegments，Number.isFinite 永远 false ⇒ 金额恒为 null（实测踩过）。
+    const price = readVideoUnitPrice({ configPath: cfg.canvasConfigPath });
+    const counted = countVideoSegments({
+      stageRows: [...snap.stage_log, row],
+      unitPricePerSecond: price.unitPricePerSecond,
+    });
+    return {
+      ok: true, recorded: row,
+      // 回执直接带回「这条账现在被数成几段」，上报方不必再自己去 /costs 对一遍。
+      ledger: { segments: counted.segments, seconds: counted.seconds, cents: counted.cents, unitPricePerSecond: counted.unitPricePerSecond },
+      priceSource: price.source,
+      priceNote: price.note,
+      workKnown,
+      note: workKnown ? null
+        : `works 表里没有 ${workId} 这一行（台账已写，但作品尚未派单登记）：先 company_assign 建线，金额读数才会按该线归集`,
+      dir,
+    };
+  }
+
+  // ── 注册（工具面 = TOOL_NAMES；注册失败不静默）────────────────────────────
 
   const impls = {
     company_status: companyStatus, company_next: companyNext,
     company_assign: companyDispatch, company_knowledge: companyKnowledge,
+    company_record_video: companyRecordVideo,
   };
-  if (TOOL_NAMES.length !== 4 || TOOL_NAMES.some((n) => !impls[n])) {
-    ctx.logger?.error?.('content-company: tool surface must be exactly the 4 declared tools');
+  // 口径改为按声明核对（原来硬写 !== 4，加工具就得改两处，漏改就静默少注册一个 handler）。
+  if (TOOL_NAMES.some((n) => !impls[n]) || Object.keys(impls).some((n) => !TOOL_NAMES.includes(n))) {
+    ctx.logger?.error?.(`content-company: tool surface must match TOOL_NAMES (${TOOL_NAMES.join(', ')})`);
   }
 
   for (const def of TOOL_DEFINITIONS) {

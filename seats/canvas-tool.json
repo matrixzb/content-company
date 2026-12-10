@@ -12,17 +12,15 @@
     "canvas_node_status",
     "canvas_layout_get"
   ],
+  "write_authority": "none",
   "output_contract": {
     "kind": "canvas",
-    "paths": [
-      "画布项目/分镜表节点",
-      "画布项目/图片节点"
-    ],
+    "paths": [],
     "must_answer": [
       "分镜表镜头清单来自上游剧本连线",
       "设定集(G1)已过",
       "分镜质量(G2)已过"
     ]
   },
-  "notes": "外部能力型席位（工具席位，不是员工）。只读工具在白名单内；写/生成类(canvas_generate/canvas_patch/canvas_workflow/canvas_run_node/canvas_auto_generate)不进白名单——画布批准令牌与按秒计费由执行会话在画布 UI 侧走人工确认，公司侧一律不触发。 paths 描述画布/成片产物，本席不申请本地写权。"
+  "notes": "外部能力型席位（工具席位，不是员工）。只读工具在白名单内；写/生成类(canvas_generate/canvas_patch/canvas_workflow/canvas_run_node/canvas_auto_generate)不进白名单——画布批准令牌与按秒计费由执行会话在画布 UI 侧走人工确认，公司侧一律不触发。 本席产物是画布内的对象（画布项目 / 分镜表节点 / 图片节点），不在 worksRoot 里，没有可判定的本地路径；原先写的「画布项目/分镜表节点」这类中文散文 matchContractPath 结构上不可能命中，等于把写权守卫关掉。现按 Q3 裁决改成可判定口径：write_authority=none + paths=[] ⇒ 刻意零写权（deny-all），本席一旦上报任何本地产出路径就被 checkOutputPaths 打回。画布侧的产物由 canvas_* 只读工具（canvas_node_status / canvas_production_status）核对，不落到本席契约。"
 }

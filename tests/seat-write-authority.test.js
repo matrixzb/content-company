@@ -115,8 +115,10 @@ test('全部席位通过 validateSeat（写权无法判定的契约会被拒）'
   }
 });
 
-test('席位表里 write_authority 只有 production-planner 声明（读数不猜）', () => {
+test('席位表里 write_authority 只有零写权名单声明（读数不猜）', () => {
+  // P1/Q3 裁决后名单 = production-planner（排产无写权）+ canvas-tool（画布产物无本地可判定路径，
+  // 散文路径改成 paths:[] 的刻意 deny-all）。见 tests/seat-contract-matchable.test.js。
   const declared = seats.filter((s) => s.write_authority !== null).map((s) => s.slug);
-  assert.deepEqual(declared, ['production-planner'],
+  assert.deepEqual(declared.sort(), ['canvas-tool', 'production-planner'],
     `write_authority 声明应与实况一致，实况：${declared.join(', ') || '(无)'}`);
 });

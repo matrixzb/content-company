@@ -17,7 +17,8 @@
     "doubao_selfcheck",
     "doubao_ffmpeg_status",
     "write",
-    "edit"
+    "edit",
+    "company_record_video"
   ],
   "output_contract": {
     "kind": "file",

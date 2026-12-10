@@ -9,10 +9,11 @@
   "tools_allow": [
     "doubao_status",
     "doubao_ffmpeg_status",
-    "doubao_selfcheck"
+    "doubao_selfcheck",
+    "company_record_video"
   ],
   "output_contract": {
-    "kind": "clip",
+    "kind": "file",
     "paths": [
       "post/clips/",
       "post/成片.mp4"
@@ -24,5 +25,5 @@
       "每段 10 秒 + 尾帧已登记"
     ]
   },
-  "notes": "外部能力型席位（工具席位，不是员工）。白名单只放只读/自检类。生成与发送类工具（doubao_generate_confirm / doubao_browser_send / doubao_batch_authorize / doubao_script_submit 等）不进白名单——豆包的 confirmText 人工闸与按秒计费一律由执行会话自己走，公司侧绝不代填、绝不触发。 paths 描述画布/成片产物，本席不申请本地写权。"
+  "notes": "外部能力型席位（工具席位，不是员工）。白名单只放只读/自检类。生成与发送类工具（doubao_generate_confirm / doubao_browser_send / doubao_batch_authorize / doubao_script_submit 等）不进白名单——豆包的 confirmText 人工闸与按秒计费一律由执行会话自己走，公司侧绝不代填、绝不触发。 paths 描述画布/成片产物，本席不申请本地写权。 output_contract.kind 由 clip 改为 file（与 publisher-tool 同因）：checkOutputPaths 里 kind!=='file' 会直接 continue，paths 永远不进 matchContractPath，写权守卫等于关闭；这两条 paths 都是 worksRoot 下的真实文件，改成 file 后 post/clips/ 与 post/成片.mp4 才会被逐条判定，落在其外的产物被打回。"
 }
