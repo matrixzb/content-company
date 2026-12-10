@@ -237,7 +237,13 @@ export function apply(ctx, config = {}) {
           lastActivityAt: logs.length ? logs[logs.length - 1].at || null : null,
           stuckSince: stuckLog ? stuckLog.at || null : null,
           sessionRef: null,
-          // 前端要显示当前派单口径（认单制默认开）；除此之外不加新字段。
+          // 前端要显示当前派单口径（认单制默认开）。
+          // 除「授权可见性」两字段外不加新字段：写权边界（§10.5）必须在读数里可见，
+          // 否则它只存在于 seats/*.json，面板与 /status 都看不到某个岗到底能写哪里。
+          // writeAuthority 取席位声明原值（未声明 ⇒ null，不编造 'all'）；
+          // authorizedPaths 走 contractPaths()，与 lib 侧打回判定同一个口径（零写权岗 ⇒ []）。
+          writeAuthority: s.write_authority ?? null,
+          authorizedPaths: contractPaths(s),
           dispatchMode: currentDispatchMode(),
         };
       }),

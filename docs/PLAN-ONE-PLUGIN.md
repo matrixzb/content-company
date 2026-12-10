@@ -312,7 +312,7 @@
 |---|---|---|
 | `asset-librarian` | `library/assets/index.md`、`library/assets/refs/<角色>/`、`library/assets/audit/<日期>.md`（体积体检报告） | `post/clips/`、`post/成片.mp4`、`characters/`；任何素材二进制的**改名/移动** |
 | `prompt-curator` | `library/prompts/`（四类模板各一文件）、`library/prompts/changelog.md`、`library/prompts/ledger/<作品>.md`（"哪版有效"回灌） | `draft/`、`qc/`、`brief.md`；豆包风格锁（见规则 3） |
-| `production-planner` | `production/schedule.md`、`production/budget.md`、`production/seat-load.md` | `worksRoot/<work>/` 下任何文件，含 `brief.md` |
+| `production-planner` | `production/schedule.md`、`production/budget.md`、`production/seat-load.md`（**零写权岗**：这三条只是建议的落盘位置与命名，实际由人或其它岗落盘——JSON 里 `write_authority:"none"`、`output_contract.paths:[]`，与下行「planner 不给任何写权工具」一致） | `worksRoot/<work>/` 下任何文件，含 `brief.md` |
 
 `tools_allow` 配套：librarian 给 `read/glob/grep/write/edit` + `doubao_reuse_assets`/`image_import_asset`/`canvas_import_asset`/`canvas_list_assets`；curator 给 `read/glob/grep/write/edit` + `canvas_skill_pack`/`image_compile_prompt`；**planner 不给任何写权工具**，只给 `read/glob/grep` + `company_status`/`ledger_*`。
 

@@ -68,6 +68,9 @@ window.__ModuleLoader__.load({
         units: '分场/单元', noHandoffs: '没有派单', noSeat: '本阶段无席位',
         pathPending: '产物路径待接入（/tree）',
         treeFallback: '/tree 不可用，已按 state.works 兜底', treeLive: '/tree 已接通',
+        waTitle: '写权边界', waCol: '写权', waPaths: '授权路径',
+        waNone: '零写权', waByContract: '按契约：{n} 条授权路径', waUndeclared: '未声明', waPending: '未提供（字段缺失）',
+        waHint: '「零写权」＝任何落盘都被打回；「按契约」＝只打回越出这些路径的落盘；「未声明」＝岗未声明写权，按 output_contract.paths 判定。未声明 ≠ 无权限。',
       },
       en: {
         title: 'Content Company',
@@ -108,6 +111,9 @@ window.__ModuleLoader__.load({
         units: 'scenes/units', noHandoffs: 'No dispatches', noSeat: 'No seat for this stage',
         pathPending: 'Output paths pending (/tree)',
         treeFallback: '/tree unavailable, fell back to state.works', treeLive: '/tree is live',
+        waTitle: 'Write authority', waCol: 'Write scope', waPaths: 'Authorized paths',
+        waNone: 'No write rights', waByContract: 'By contract: {n} authorized path(s)', waUndeclared: 'Not declared', waPending: 'Not provided (field missing)',
+        waHint: '"No write rights" = any write-back is rejected; "By contract" = only writes outside these paths are rejected; "Not declared" = the seat declares no write authority, judged by output_contract.paths. Not declared ≠ no permission.',
       },
     };
 
@@ -255,18 +261,66 @@ window.__ModuleLoader__.load({
       return h('table', { className: `${NS}-seat-table` },
         h('thead', null, h('tr', null,
           h('th', null, t('seats')), h('th', null, t('seatStatus')), h('th', null, t('seatWork')),
+          h('th', null, t('waCol')),
           h('th', null, t('claimedAt')), h('th', null, t('lastHandoffAt')),
           h('th', null, t('stuckSince')), h('th', null, t('session'))))),
         h('tbody', null, seats.map((s) => h('tr', { key: s.slug },
           h('td', null, `${s.name} · ${s.kind}`),
           h('td', null, `${t(s.status || 'idle')}${s.stage ? ` · ${s.stage}` : ''}`),
           h('td', null, dash(s.currentWork)),
+          h('td', {
+            className: `${NS}-wa-${writeScope(s).kind}`,
+            title: writeScope(s).paths.join('\n'),
+          }, writeScope(s).kind === 'contract'
+            ? `${t('waByContract').replace('{n}', writeScope(s).paths.length)}`
+            : writeScope(s).kind === 'none' ? t('waNone')
+              : writeScope(s).kind === 'undeclared' ? t('waUndeclared') : t('waPending')),
           h('td', { title: dash(s.claimedAt) }, s.claimedAt ? `${age(s.claimedAt) || DASH}` : DASH),
           h('td', { title: dash(s.lastHandoffAt) }, s.lastHandoffAt ? `${age(s.lastHandoffAt) || DASH}` : DASH),
           h('td', { title: dash(s.stuckSince) }, s.stuckSince ? `${age(s.stuckSince) || DASH}${s.stuckAtGate ? ` · ${s.stuckAtGate}` : ''}` : DASH),
           h('td', null, s.sessionRef
             ? h('a', { href: `#/session/${s.sessionRef}` }, t('openSession'))
             : t('noSession')))));
+    }
+
+    // 席位写权边界（index.js:239-248 投影出的两个字段）：
+    // writeAuthority 只有 'none'（零写权岗）与 null（该岗未声明，按 output_contract.paths 判定）两种值。
+    // 语义红线：null ≠ 无权限 —— lib 侧对「零写权」和「未声明但有契约路径」的打回行为不同，
+    // 所以这里绝不把 null 渲染成「无权限」；字段整体缺失（老数据）走 pending 占位，不编语义。
+    function writeScope(seat) {
+      const hasAuth = Object.prototype.hasOwnProperty.call(seat, 'writeAuthority');
+      const hasPaths = Object.prototype.hasOwnProperty.call(seat, 'authorizedPaths');
+      if (!hasAuth && !hasPaths) return { kind: 'pending', paths: [] };
+      const paths = Array.isArray(seat.authorizedPaths) ? seat.authorizedPaths : [];
+      if (seat.writeAuthority === 'none') return { kind: 'none', paths };
+      if (seat.writeAuthority == null) {
+        return paths.length ? { kind: 'contract', paths } : { kind: 'undeclared', paths };
+      }
+      return { kind: 'pending', paths }; // 未知取值：如实标未识别，不猜
+    }
+
+    function WriteScopeBlock(props) {
+      const { state, t } = props;
+      const seats = state.seats || [];
+      if (seats.length === 0) return null;
+      const label = (sc) => (sc.kind === 'none' ? t('waNone')
+        : sc.kind === 'contract' ? `${t('waByContract').replace('{n}', sc.paths.length)}`
+          : sc.kind === 'undeclared' ? t('waUndeclared') : t('waPending'));
+      return h('div', { className: `${NS}-wa-block` },
+        h('h3', null, t('waTitle')),
+        h('p', { className: `${NS}-muted` }, t('waHint')),
+        h('table', { className: `${NS}-wa-table` },
+          h('thead', null, h('tr', null,
+            h('th', null, t('seats')), h('th', null, t('waCol')), h('th', null, t('waPaths')))),
+          h('tbody', null, seats.map((s) => {
+            const sc = writeScope(s);
+            return h('tr', { key: `wa-${s.slug}` },
+              h('td', null, `${s.name} · ${s.kind}`),
+              h('td', { className: `${NS}-wa-${sc.kind}` }, label(sc)),
+              h('td', null, sc.paths.length
+                ? h('span', { className: `${NS}-wa-paths` }, sc.paths.map((p) => h('code', { key: p }, p)))
+                : DASH));
+          }))));
     }
 
     function Panel(ctx) {
@@ -330,7 +384,7 @@ window.__ModuleLoader__.load({
       // 喂给 views/*.js 的共享工厂：视图里不许各自复制一份这些助手
       const ui = {
         React, h, NS, t, call, callGet, report, chip, dash, age, toast, refresh,
-        StageBar, SeatsTable, GATE_LABELS, DASH, lineStages, costChip,
+        StageBar, SeatsTable, GATE_LABELS, DASH, lineStages, costChip, writeScope,
       };
 
       if (error) {
@@ -364,10 +418,14 @@ window.__ModuleLoader__.load({
               ? h('p', { className: `${NS}-gates` }, `${t('humanGates')}: ${w.pendingHumanGates.join(', ')}`)
               : null)));
       } else if (tab === 'seats') {
+        // 写权边界区块由 Panel 自己渲染：views/seats.js 装载成功时也能看到，
+        // 不必改 views/seats.js（视图只负责它自己的那张表）。
         const create = loadView('seats');
-        body = create
-          ? h(ViewHost, { key: `seats-${tick}`, name: 'seats', create, ui, ...props })
-          : SeatsTable({ state, t });
+        body = h('div', { className: `${NS}-seat-wrap` },
+          create
+            ? h(ViewHost, { key: `seats-${tick}`, name: 'seats', create, ui, ...props })
+            : SeatsTable({ state, t }),
+          WriteScopeBlock({ state, t }));
       } else {
         // focus | tree | gates | costs 全部走同一装载路径：注册表优先 → require 兜底；
         // 装载不到只提示 missing-view:<name>，视图内部的路由缺失自己 fail-open（不白屏、不假成功）
