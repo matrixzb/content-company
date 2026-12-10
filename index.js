@@ -195,7 +195,7 @@ export function apply(ctx, config = {}) {
       const pendingGates = [];
       const gRows = snap.stage_log.filter((l) => l.event === 'gate' && (!l.work || l.work === work.id));
       for (const s of upcoming) {
-        const chk = dir ? checkInputs(dir, s, snap.handoffs, line, gRows) : { missing: ['<work dir not found>'], missingStages: [], humanRequired: STAGE_REQUIREMENTS[s].humanRequired };
+        const chk = dir ? checkInputs(dir, s, snap.handoffs, line, gRows, snap.stage_log) : { missing: ['<work dir not found>'], missingStages: [], humanRequired: STAGE_REQUIREMENTS[s].humanRequired };
         if (chk.missing.length) missingInputs.push({ stage: s, files: chk.missing });
         if (chk.humanRequired && (chk.gateBlocked ?? true)) pendingGates.push(s);
       }
@@ -267,7 +267,9 @@ export function apply(ctx, config = {}) {
     const order = stagesOf(line);
     const stageIndex = order.indexOf(stage);
     const nextStage = stageIndex >= 0 && stageIndex < order.length - 1 ? order[stageIndex + 1] : stage;
-    const chk = checkInputs(dir, nextStage, snap.handoffs, line);
+    // 下一席该派谁之外，还要如实报「缺什么前置、哪些闸没过」：
+    // gRows 传进去 missingGates 才有值（旧版不传 ⇒ 闸信息一直是空的）。
+    const chk = checkInputs(dir, nextStage, snap.handoffs, line, snap.stage_log.filter((l) => l.event === 'gate'), snap.stage_log);
     const seats = seatsOfStage(nextStage).map((s) => ({
       slug: s.slug, name: s.name, kind: s.kind, gate: s.gate,
       humanRequired: s.human_required, outputContract: s.output_contract,
@@ -277,6 +279,9 @@ export function apply(ctx, config = {}) {
       ok: true, work: workId, workDir: dir, currentStage: stage, nextStage, line, lineKnown,
       stageOrder: order,
       seats, missingInputs: chk.missing, missingStages: chk.missingStages,
+      // 闸状态一并报出来：以前 next 只报文件与阶段，闸没过只能靠派单被打回才发现。
+      gates: chk.gates, missingGates: chk.missingGates, gateBlocked: chk.gateBlocked,
+      contentCheckLevel: chk.contentCheckLevel,
       humanRequired: chk.humanRequired, note: chk.note,
     };
   }
@@ -318,7 +323,9 @@ export function apply(ctx, config = {}) {
         error: `stage "${stage}" 不在作品 ${workId} 的制作线 ${line} 的阶段序里（该线：${LINE_STAGES[line].join(' → ')}）。派单时带 line:"novel" 或 line:"video" 给作品定线。`,
       };
     }
-    const chk = checkInputs(dir, stage, snap.handoffs, line, await gateRows(store, workId));
+    // logRows = snap.stage_log：阶段「做没做过」除 handoff.completedAt 外再认派单/认单流水
+    // （completedAt 全仓无写路径，不传这路 ⇒ 第一站之后每一站都被 missingStages 永拦）。
+    const chk = checkInputs(dir, stage, snap.handoffs, line, await gateRows(store, workId), snap.stage_log);
     if (chk.missing.length || chk.missingStages.length) {
       await put(store, STAGE_LOG_TABLE, `${workId}-blocked-${Date.now()}`, {
         work: workId, line, unit: args.unit || null,
@@ -434,6 +441,8 @@ export function apply(ctx, config = {}) {
 
     return {
       ok: true, dispatched: handoff, line, lineKnown,
+      // C 的可见性：内容级前置只做到关键词粗筛，别让「文件在」被读成「内容审过了」。
+      contentCheckLevel: chk.contentCheckLevel,
       executorNote: '公司只写状态；正文/生成由常驻执行会话按其自身人工闸执行。',
     };
   }
@@ -850,6 +859,8 @@ export function apply(ctx, config = {}) {
     const elig = claimEligibility({
       seat, stage, work: workId, unit, openHandoffs: snap.handoffs,
       gateRows: gRows, seats: seatCache, handoffs: snap.handoffs, worksRoot: cfg.worksRoot, line,
+      // 这条路径自己算前置（没传 prereq），所以也得把流水给它，否则 completedAt 那路恒空。
+      logRows: snap.stage_log,
     });
     if (!elig.eligible) {
       return { ok: false, error: 'claim refused', blocked: elig.blockers, dispatchMode: currentDispatchMode() };
