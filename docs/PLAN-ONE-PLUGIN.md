@@ -225,7 +225,7 @@
 | A2 **各网站/平台调研** | **选题调研员 `market-researcher`** | 总编 | 常驻 | 起点/番茄/晋江/知乎/公众号 等平台的题材饱和度、字数与更新习惯 |
 | A3 **当前热点搜索** | **热点哨兵 `trend-scout`** | 总编 | 常驻，按日刷新 | 榜单、影视改编带动、站内话题；产出"可蹭的钩子清单" |
 | A4 **专业知识整理与考证** | **资料研究员 `research-librarian`** + **领域顾问 `subject-expert`（外聘，按书挂）** | 一致性审校 | 按需（行业文/教材/方案必上） | 产出可引用的资料卡片，进设定圣经并带出处 |
-| A5 对标拆解 | **对标分析师 `benchmark-analyst`** | 总编 | 常驻 | 拆同类爆款的开局、爽点密度、卷结构 |
+| A5 对标拆解 | **对标分析师 `benchmark-analyst`** | 总编 | **按需**（12-10 定口径：与 `:279` 及席位实况一致——只在有对标/竞品数据要跑时出场，且它的 `company_record_metric` 白名单按事件回流，常驻无事件即空转） | 拆同类爆款的开局、爽点密度、卷结构 |
 | A6 立项与预算 | 总编 | 出品人（人，**人工闸**） | 常驻 | 场数/镜数/秒数/预估金额（含 §八-7 的钱） |
 | A7 世界观与设定集 | 设定集管理 `bible-keeper` | 资料研究员 | 常驻 | G1；含角色/场景/道具锚点 |
 | A8 结构与卷纲 | **结构策划 `story-architect`** | 总编 | 常驻 | 卷-章-钩子三层，网文尤其看卷结构 |
@@ -272,11 +272,12 @@
 ### 10.3 名单收敛（给一个可直接落地的版本）
 
 **共 36 岗**（现有 10 席保留，**新增 26 岗**）——2026-12-09 用户追加 3 岗（§八-11/12/13），名单**定稿**。
-> 更正记录：此处原写「共 27 岗（新增 17 岗）」与下面列名不符——按列名实数是 6 常驻 + 6 按需 + 影像 6 + 括号 5 + 追加 3 = **26 新增 / 36 总数**。2026-12-09 依 `seats/` 实际落盘的 36 个 json 改正。
+> 更正记录：此处原写「共 27 岗（新增 17 岗）」与下面列名不符——按列名实数是 6 常驻 + 6 按需 + 影像 6 + 括号 5 + 追加 3 = **26 新增 / 36 总数**。2026-12-09 依 `seats/` 实际落盘的 36 个 json 改正。12-10 定口径后为 **5 常驻 + 7 按需**（`research-librarian` 移按需），总数仍 26/36。
 
 - **现有 10 席**：`editor-in-chief` `bible-keeper` `lead-writer` `continuity-editor` `reader-sim` `reviewer` `de-flavor` `canvas-tool` `doubao-video-tool` `publisher-tool`
-- **新增常驻 6**：`market-researcher` 选题调研员 · `trend-scout` 热点哨兵 · `research-librarian` 资料研究员 · `story-architect` 结构策划 · `hook-optimizer` 追读优化师 · `readthrough-analyst` 数据分析师
-- **新增按需 6**：`audience-listener` 读者反馈官 · `editorial-scheduler` 连载运营 · `growth-operator` 投放运营 · `benchmark-analyst` 对标分析师 · `retro-lead` 复盘官 · `compliance-reader` 合规审读
+- **新增常驻 5**：`market-researcher` 选题调研员 · `trend-scout` 热点哨兵 · `story-architect` 结构策划 · `hook-optimizer` 追读优化师 · `readthrough-analyst` 数据分析师
+  > 12-10 定口径：`research-librarian` 从本行移入按需——它与 `:227`(A4)、`:256`(B4) 的「按需（行业文/教材/方案必上）」及席位实况一致（它的活是被触发去取出处，常驻无单可认即空转）。总数不变（26 新增 / 36 总数），只是常驻 6→5、按需 6→7。
+- **新增按需 7**：`audience-listener` 读者反馈官 · `editorial-scheduler` 连载运营 · `growth-operator` 投放运营 · `benchmark-analyst` 对标分析师 · `retro-lead` 复盘官 · `compliance-reader` 合规审读 · `research-librarian` 资料研究员
 - **新增影像/视觉 6**：`screen-writer` 编剧 · `art-director` 美术指导 · `storyboard-artist` 分镜师 · `dop` 摄影指导 · `generation-operator` 生成操作员 · `illustrator` 插画生成（+`cover-designer` 封面设计、`sound-designer` 声音设计、`post-editor` 后期剪辑、`subject-reviewer` 学科审校、`subject-expert` 领域顾问外聘）
 - **追加常驻 3（用户 2026-12-09 定）**：
   - `asset-librarian` **素材管理员**：参考图/场景卡/片段/BGM/尾帧的归档命名、跨集跨项目复用（`doubao_reuse_assets`、`image_import_asset`、`canvas_import_asset`、`canvas_list_assets`）、体积体检（占位图/太小图拦下）。R 环节：A16 素材准备、B6 参考图、B12 素材归档；C：美术指导。
