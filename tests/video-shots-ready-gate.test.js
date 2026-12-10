@@ -108,8 +108,11 @@ test('C1 结构：通配前置只登记在 video 线 shots_ready，且精确 inp
     ['storyboard/shots-*.md'],
     '影像线 shots_ready 要有分镜表通配前置',
   );
-  // novel 线整条不在这张表里 ⇒ 任何阶段都不因这张表多前置
+  // novel 线当时整条不在这张表里 ⇒ 任何阶段都不因这张表多前置。
+  // 例外（T7 · B17 有意加的）：`novel.publish` 登记了 `compliance/review-*.md`，
+  // 口径与理由见 tests/publish-compliance-gate.test.js 的 G 组注释。
   for (const stage of LINE_STAGES.novel) {
+    if (stage === 'publish') continue;
     assert.equal((STAGE_INPUT_GLOBS.novel || {})[stage], undefined, `novel 线 ${stage} 不该被加通配前置`);
   }
   assert.deepEqual(STAGE_REQUIREMENTS.shots_ready.inputs, ['script.md'], '精确 inputs 不能被塞通配（existsSync 会当字面名）');
