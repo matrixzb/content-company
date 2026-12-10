@@ -70,3 +70,5 @@
 - **D＝ publisher-tool 的 `tools_allow` 是空数组**（刻意）：投递工具（`douyin_upload` 这类）绝不进白名单，也不由公司工具面调用——发布 `mode:"publish"`、可见性 `public` 都是作者的人工闸（默认 draft + private 由插件自身守住），公司只记录投递结果与时间。
 - **已修**：9 席的 `gate` 原写 `G6-publish-confirm`（不在 `GATE_IDS`，`assertGate` 会抛 `unknown gate id`）⇒ post 三席改 `G6-doubao-confirm`、publish 六席改 `G7-publish-confirm`，复核残留 = 0。
 - **占位符口径**：`output_contract.paths` 不许含 `<…>`，模式语法单一来源（`dir/` 前缀 + `*`=`[^/]*`，不支持 `**`），含 `<`/`>` 声明 fail-closed 当场报错。
+- **常驻/按需：本表没有这一列，判定源在结构字段**。§一 的 `kind` 只有 `expert`/`tool`（岗位归属），不含常驻/按需；过去这个信息只散在 `notes` 里（`ON_DEMAND_MARKER` 对「按需」二字做**子串匹配**，notes 里含该词的常驻说明会误命中——sound-designer 实例）。现按 lead 裁决采**结构优先**：`isOnDemandSeat`（`lib/tools.js:186`）先看 `seat.trigger` 是否存在，没有 trigger 才回落 notes（`lib/tools.js:191-194` 的 `onDemandForStage(seats, stage)` 是查表、不是事件触发器）。
+  实测按需 **9 席**（与 §10.3 条件触发岗一致，名单按 `onDemandForStage` 分组）：`brief`→benchmark-analyst｜`qc`→subject-expert, subject-reviewer｜`post`→sound-designer｜`publish`→audience-listener, compliance-reader, editorial-scheduler, growth-operator, retro-lead。其余 27 席无 `trigger` ⇒ 常驻。改席位时把条件写进 `trigger`（`{stage, when, requires[], after[], note}`，`stage` 必须在 `STAGES`），不要只写在 notes 里。

@@ -51,6 +51,23 @@ window.__ModuleLoader__.load({
         costsUnavailableNote: '说明',
         pendingRoute: '路由未上线', missingRouteLabel: '缺失路由',
         viewUnavailable: '该视图不可用',
+        // views/seats.js 用到的键（zh 侧原先缺，t() 会退回键名）
+        viewSeats: '席位', noSeats: '没有席位', source: '数据源',
+        since: '起始', currentWork: '当前作品', stuckAtGate: '卡在闸',
+        sessionMissing: '无会话引用', release: '释放', reclaim: '重新认领',
+        releaseReason: '由看板释放', reclaimReason: '由看板重新认领',
+        noReclaimBasis: '在席但没有 claimedAt：无法计算在席时长（后端字段缺失）',
+        reclaimGap: '标记「在席但无认领依据」的席位；这里不发明新的状态语义。',
+        // 工作台 A：今日焦点 + 拆解树（PLAN §十一 P0）
+        tabFocus: '今日焦点', tabTree: '拆解树',
+        viewFocus: '今日焦点', viewTree: '拆解树',
+        nextStep: '下一步', seatCanTake: '可接席位',
+        advance: '推进本轮', skipReason: '跳过（写原因）',
+        canvasLink: '打开画布', canvasLinkMissing: '未绑定画布项目',
+        costsTotal: '合计 tokens', noCosts: '暂无流水',
+        units: '分场/单元', noHandoffs: '没有派单', noSeat: '本阶段无席位',
+        pathPending: '产物路径待接入（/tree）',
+        treeFallback: '/tree 不可用，已按 state.works 兜底', treeLive: '/tree 已接通',
       },
       en: {
         title: 'Content Company',
@@ -81,10 +98,34 @@ window.__ModuleLoader__.load({
         releaseReason: 'released by board', reclaimReason: 'reclaimed by board',
         noReclaimBasis: 'busy without claimedAt: on-seat duration cannot be computed (backend field missing)',
         reclaimGap: 'Seats stuck busy without a reclaim basis are flagged; no new status semantics invented here.',
+        // Workbench A: today focus + breakdown tree (PLAN §十一 P0)
+        tabFocus: 'Focus', tabTree: 'Tree',
+        viewFocus: 'Today focus', viewTree: 'Breakdown tree',
+        nextStep: 'Next step', seatCanTake: 'Seats can take',
+        advance: 'Advance round', skipReason: 'Skip (with reason)',
+        canvasLink: 'Open canvas', canvasLinkMissing: 'No canvas project bound',
+        costsTotal: 'tokens total', noCosts: 'No ledger yet',
+        units: 'scenes/units', noHandoffs: 'No dispatches', noSeat: 'No seat for this stage',
+        pathPending: 'Output paths pending (/tree)',
+        treeFallback: '/tree unavailable, fell back to state.works', treeLive: '/tree is live',
       },
     };
 
     const STAGES = ['brief', 'bible', 'script', 'draft', 'verify', 'qc', 'assets', 'post', 'publish'];
+
+    // 两线的阶段序：镜像 lib/tools.js:35-38 的 LINE_STAGES（client 不能 import lib/）。
+    // 改名或漏线都会让拆解树兜底渲染排错序，所以这里保持与后端字面一致。
+    const LINE_STAGES = {
+      novel: ['brief', 'bible', 'script', 'draft', 'verify', 'qc', 'assets', 'post', 'publish'],
+      video: ['brief', 'bible', 'assets', 'script', 'storyboard', 'shots_ready', 'generating', 'qc', 'post', 'publish'],
+    };
+    // views/tree.js 的 fromState() 会调 ui.lineStages(line, stage)：
+    // 未知 line 时退回两线并集（与后端 lib/tools.js:44 的保守做法一致），不猜序。
+    const UNION_STAGES = Array.from(new Set([...LINE_STAGES.video, ...LINE_STAGES.novel]));
+    function lineStages(line) {
+      const seq = LINE_STAGES[line];
+      return seq ? seq.slice() : UNION_STAGES.slice();
+    }
 
     async function call(op, body) {
       const res = await fetch(`${API}/${op}`, {
@@ -233,14 +274,36 @@ window.__ModuleLoader__.load({
       const [state, setState] = React.useState(null);
       const [error, setError] = React.useState(null);
       const [tick, setTick] = React.useState(0);
-      const [tab, setTab] = React.useState('works');
+      const [tab, setTab] = React.useState('focus');
       const [notes, setNotes] = React.useState([]);
+      // 工作台 A 的两块数据：nextMap（今日焦点逐作品的下一步）、tree/costs（各自路由）
+      const [nextMap, setNextMap] = React.useState({});
+      const [tree, setTree] = React.useState(null);
+      const [costs, setCosts] = React.useState(null);
+      const [costsErr, setCostsErr] = React.useState(null);
 
       React.useEffect(() => {
         let alive = true;
         setState(null); setError(null);
-        call('state', {}).then((value) => { if (alive) setState(value); })
-          .catch((e) => { if (alive) setError(e.message); });
+        setNextMap({}); setTree(null); setCosts(null); setCostsErr(null);
+        // state 是主数据：失败才整页报错（保持原行为）
+        call('state', {}).then((value) => {
+          if (!alive) return;
+          setState(value);
+          // next 按作品逐个取，组装成 {[work]: next}；单个失败只让那一项为 null，
+          // 不牵连整页（focus.js 的 NextLine 见 null 会显示「读取中…」）
+          (value.works || []).reduce((chain, w) => chain.then((acc) => (
+            call('next', { work: w.work })
+              .then((n) => { acc[w.work] = n; return acc; })
+              .catch((e) => { report('missing-route:next', `work=${w.work}: ${e.message}`); acc[w.work] = null; return acc; })
+          )), Promise.resolve({}))
+            .then((map) => { if (alive) setNextMap(map); });
+        }).catch((e) => { if (alive) setError(e.message); });
+        // 路由未上线：只 /diag 回报 + 视图自己兜底，绝不本地造数据
+        callGet('tree').then((v) => { if (alive) setTree(v); })
+          .catch((e) => { if (alive) { setTree(null); report('missing-route:tree', e.message); } });
+        callGet('costs').then((v) => { if (alive) setCosts(v); })
+          .catch((e) => { if (alive) { setCosts(null); setCostsErr(e.message); report('missing-route:costs', e.message); } });
         return () => { alive = false; };
       }, [tick]);
 
@@ -251,11 +314,23 @@ window.__ModuleLoader__.load({
         return () => { noteListeners.delete(fn); };
       }, []);
 
+      // views/focus.js 调 ui.costChip(state)：costs 路由缺失或 available:false 时只标状态，
+      // 绝不编造数字；有流水时按 items 合计 tokens（字段名与 views/costs.js 一致）。
+      const costChip = (st) => {
+        const c = costs || (st && st.costs) || null;
+        if (!c || c.available !== true) {
+          return chip(t('costsTitle'), costsErr ? t('pendingRoute') : t('noCosts'));
+        }
+        const items = c.items || c.entries || [];
+        const total = items.reduce((n, i) => n + (Number(i.tokens) || 0), 0);
+        return chip(t('costsTitle'), total ? `${total} ${t('costsTokens')}` : t('noCosts'));
+      };
+
       const refresh = () => setTick((n) => n + 1);
       // 喂给 views/*.js 的共享工厂：视图里不许各自复制一份这些助手
       const ui = {
         React, h, NS, t, call, callGet, report, chip, dash, age, toast, refresh,
-        StageBar, SeatsTable, GATE_LABELS, DASH,
+        StageBar, SeatsTable, GATE_LABELS, DASH, lineStages, costChip,
       };
 
       if (error) {
@@ -269,10 +344,12 @@ window.__ModuleLoader__.load({
       const gateCount = (state.works || []).reduce((n, w) => n + ((w.pendingHumanGates || []).length ? 1 : 0), 0);
 
       const TABS = [
-        ['works', t('tabWorks')], ['seats', t('tabSeats')],
+        ['focus', t('tabFocus')], ['works', t('tabWorks')], ['seats', t('tabSeats')],
+        ['tree', t('tabTree')],
         ['gates', `${t('tabGates')}${gateCount ? ` (${gateCount})` : ''}`], ['costs', t('tabCosts')],
       ];
-      const props = { state, ui, refresh };
+      // nextMap / tree / costs 由 Panel 统一取（fail-open），视图只读 props，不自己发请求
+      const props = { state, ui, refresh, nextMap, tree, costs };
       let body;
       if (tab === 'works') {
         body = (state.works || []).length === 0
@@ -292,7 +369,9 @@ window.__ModuleLoader__.load({
           ? h(ViewHost, { key: `seats-${tick}`, name: 'seats', create, ui, ...props })
           : SeatsTable({ state, t });
       } else {
-        const name = tab; // gates | costs
+        // focus | tree | gates | costs 全部走同一装载路径：注册表优先 → require 兜底；
+        // 装载不到只提示 missing-view:<name>，视图内部的路由缺失自己 fail-open（不白屏、不假成功）
+        const name = tab; // focus | tree | gates | costs
         const create = loadView(name);
         body = create
           ? h(ViewHost, { key: `${name}-${tick}`, name, create, ui, ...props })

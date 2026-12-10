@@ -5,6 +5,15 @@
   "expert_source": "custom-d6f01ef4",
   "stage": "qc",
   "gate": "G4-review",
+  "trigger": {
+    "stage": "qc",
+    "when": "稿件涉及医学/法律/工程等专业表述时上一轮",
+    "requires": [
+      "draft/ch-*.md"
+    ],
+    "after": [],
+    "note": "只出审校意见，不直接改 draft/ch-*.md"
+  },
   "human_required": false,
   "tools_allow": [
     "read",

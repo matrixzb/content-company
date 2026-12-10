@@ -5,6 +5,17 @@
   "expert_source": "custom-0283c4ae",
   "stage": "publish",
   "gate": "G7-publish-confirm",
+  "trigger": {
+    "stage": "publish",
+    "when": "某一话要推流或做封面标题 A/B 时",
+    "requires": [
+      "publish/record.md"
+    ],
+    "after": [
+      "audience-listener"
+    ],
+    "note": "绝不写 publish/record.md（归 publisher-tool），绝不触发发布人工闸"
+  },
   "human_required": true,
   "tools_allow": [
     "read",

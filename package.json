@@ -51,6 +51,6 @@
     "node": ">=20"
   },
   "scripts": {
-    "check": "node --check index.js && node --check lib/store.js && node --check lib/tools.js && node --check client/panel.js"
+    "check": "node --check index.js && node --check lib/store.js && node --check lib/tools.js && node --check lib/costs.js && node --check client/panel.js"
   }
 }

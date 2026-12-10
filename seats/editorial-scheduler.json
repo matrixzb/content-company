@@ -5,6 +5,15 @@
   "expert_source": "custom-043401b3",
   "stage": "publish",
   "gate": "G7-publish-confirm",
+  "trigger": {
+    "stage": "publish",
+    "when": "连载开始且出现存稿/更新节奏问题时",
+    "requires": [
+      "publish/record.md"
+    ],
+    "after": [],
+    "note": "跨作品排产不在本岗，归 production-planner"
+  },
   "human_required": true,
   "tools_allow": [
     "read",

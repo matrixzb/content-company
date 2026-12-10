@@ -23,6 +23,10 @@ import {
   seatStageOf, isOpenHandoff, unpassedGates,
 } from './lib/tools.js';
 
+import {
+  COST_SCAN_DEFAULTS, readVideoUnitPrice, collectCostRows, writeCostRows, publishCostReading,
+} from './lib/costs.js';
+
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
@@ -854,6 +858,54 @@ export function apply(ctx, config = {}) {
     };
   };
 
+  /** 从已落盘流水行里回读 token 合计（`usage:{input,cached,output}`）；没有行就 null。 */
+  const usageTotalsFromRows = (rows) => {
+    let input = 0;
+    let cached = 0;
+    let output = 0;
+    let seen = 0;
+    rows.forEach((row) => {
+      const u = row?.usage;
+      if (!u || typeof u !== 'object') return;
+      const i = Number(u.input);
+      const c = Number(u.cached);
+      const o = Number(u.output);
+      if (!Number.isFinite(i) && !Number.isFinite(o)) return;
+      input += Number.isFinite(i) ? i : 0;
+      cached += Number.isFinite(c) ? c : 0;
+      output += Number.isFinite(o) ? o : 0;
+      seen += 1;
+    });
+    return seen ? { rows: seen, inputTokens: input, cacheReadTokens: cached, outputTokens: output } : null;
+  };
+
+  /** 从流水行里回读视频按秒的量与钱；缺哪个都是 null，不从别处猜。 */
+  const videoFromRows = (rows) => {
+    let segments = 0;
+    let seconds = 0;
+    let cents = 0;
+    let centsKnown = false;
+    let price = null;
+    rows.forEach((row) => {
+      if (row?.kind !== 'estimate' || !Number.isFinite(Number(row.segments))) return;
+      segments += Number(row.segments);
+      const s = Number(row.seconds);
+      if (Number.isFinite(s)) seconds += s;
+      const p = Number(row.unitPricePerSecond);
+      if (Number.isFinite(p)) price = p;
+      const c = Number(row.cents);
+      if (Number.isFinite(c)) { cents += c; centsKnown = true; }
+    });
+    if (!segments) return { segments: null, seconds: null, unitPricePerSecond: null, cents: null, note: '视频按秒：流水里没有可数的行（unknown，不是 0）' };
+    return {
+      segments,
+      seconds: seconds || null,
+      unitPricePerSecond: price,
+      cents: centsKnown ? cents : null,
+      note: centsKnown ? null : '视频金额 unknown：秒数或单价没落到流水里（不按 0 计）',
+    };
+  };
+
   /** 成本读数（最小可用版）：无数据就 available:false，绝不报 0。 */
   route('/api/content-company/costs', async () => {
     try {
@@ -865,9 +917,64 @@ export function apply(ctx, config = {}) {
       const rows = files.map((f) => {
         try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { return null; }
       }).filter(Boolean);
-      return { available: rows.length > 0, source: dir, rows, summary: summarizeCostRows(rows) };
+      const summary = summarizeCostRows(rows);
+      // 只读已落盘流水：不扫盘、不写盘（面板每次刷新都会打这条，扫盘走 /costs/scan）。
+      // 附加字段是**增补**，现有 available/rows/summary/note 的名字与形状都不动（client 依赖）。
+      return {
+        available: rows.length > 0,
+        source: dir,
+        rows,
+        summary: {
+          ...summary,
+          usageTotals: usageTotalsFromRows(rows),
+          video: videoFromRows(rows),
+          publish: publishCostReading(),
+        },
+        hint: '要看最新用量：调 /api/content-company/costs/scan（会扫会话流水并落盘成流水行）',
+      };
     } catch (error) {
       return { available: false, note: `cost read failed open: ${error.message}` };
+    }
+  });
+
+  /**
+   * 扫盘聚合（显式触发，不在读数路径上）：会话 token 实测用量 + 视频按秒估算，
+   * 结果写成 costs/ 流水行（一份 json 一条，文件名带时间戳），下次 /costs 就读到。
+   * 上限与窗口都在回执里自证（scanned / window），任何一层失败只写 note。
+   */
+  route('/api/content-company/costs/scan', async (body = {}) => {
+    try {
+      const fs = await import('node:fs');
+      const dir = body.costsDir || process.env.DSH_COSTS_DIR
+        || path.join(process.env.HOME || '', '.dsh', 'storages', 'content_company', 'costs');
+      const sessionsRoot = body.sessionsRoot || path.join(process.env.HOME || '', '.dsh', 'sessions');
+      const windowDays = Number.isFinite(Number(body.windowDays)) ? Number(body.windowDays) : COST_SCAN_DEFAULTS.windowDays;
+      const maxSessions = Number.isFinite(Number(body.maxSessions)) ? Number(body.maxSessions) : COST_SCAN_DEFAULTS.maxSessions;
+      const price = readVideoUnitPrice({ configPath: body.canvasConfigPath });
+      const snap = await loadAll(store);
+      const collected = collectCostRows({
+        sessionsRoot, stageRows: snap.stage_log, windowDays, maxSessions,
+        unitPricePerSecond: price.unitPricePerSecond,
+      });
+      const notes = [price.note, ...collected.notes].filter(Boolean);
+      const written = collected.rows.length
+        ? writeCostRows(dir, collected.rows)
+        : { written: [], note: '本次没有可落盘的流水行（没有读到用量，也没有可数的视频段）——不写空行' };
+      if (written.note) notes.push(written.note);
+      return {
+        available: collected.rows.length > 0,
+        costsDir: dir,
+        scanned: collected.scanned,
+        window: collected.window,
+        usageTotals: collected.usageTotals,
+        video: collected.video,
+        publish: collected.publish,
+        unitPriceSource: price.source,
+        written: written.written,
+        notes,
+      };
+    } catch (error) {
+      return { available: false, note: `cost scan failed open: ${error.message}` };
     }
   });
 

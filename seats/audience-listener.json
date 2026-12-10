@@ -5,6 +5,17 @@
   "expert_source": "custom-eee03f72",
   "stage": "publish",
   "gate": "G7-publish-confirm",
+  "trigger": {
+    "stage": "publish",
+    "when": "发布后有评论/完播数据回流，或出品人要求回灌 B6/A6 时",
+    "requires": [
+      "publish/record.md"
+    ],
+    "after": [
+      "publisher-tool"
+    ],
+    "note": "数据回流后才上一轮；只出听众反馈，不改正文"
+  },
   "human_required": true,
   "tools_allow": [
     "read",

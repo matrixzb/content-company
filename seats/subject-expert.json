@@ -5,6 +5,17 @@
   "expert_source": null,
   "stage": "qc",
   "gate": "G4-review",
+  "trigger": {
+    "stage": "qc",
+    "when": "领域问题超出 subject-reviewer 范围（外聘按单挂）",
+    "requires": [
+      "draft/ch-*.md"
+    ],
+    "after": [
+      "subject-reviewer"
+    ],
+    "note": "外聘按单挂；结论由 subject-reviewer/编辑采纳后才进正文"
+  },
   "human_required": false,
   "tools_allow": [
     "read",

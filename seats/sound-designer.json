@@ -5,6 +5,17 @@
   "expert_source": "custom-0a4e2aa7",
   "stage": "post",
   "gate": "G6-doubao-confirm",
+  "trigger": {
+    "stage": "post",
+    "when": "该话有朗读/BGM/cue 表需求时（前置：声音引擎已配讯飞凭据）",
+    "requires": [
+      "post/clips/"
+    ],
+    "after": [
+      "generation-operator"
+    ],
+    "note": "§10.3 表 B11 的条件触发岗；前置条件：声音引擎凭据未配置时报缺前置不硬试；BGM 一律由用户提供，本岗只做归档与 cue 表"
+  },
   "human_required": true,
   "tools_allow": [
     "read",
@@ -25,5 +36,5 @@
       "BGM 来源是否用户自有（版权）"
     ]
   },
-  "notes": "编成：常驻。按需里的按需：声音引擎需用户配讯飞凭据，未配置时报缺前置不硬试；BGM 一律由用户提供，本岗只做归档与cue表。"
+  "notes": "编成：常驻（全程在册）。归属说明：§10.3 表 B11 把它标为条件触发岗——本岗判定按\"常驻\"记，是否上场由 trigger.when 决定；前置条件：声音引擎需用户配讯飞凭据，未配置时报缺前置不硬试；BGM 一律由用户提供，本岗只做归档与 cue 表。"
 }

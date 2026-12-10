@@ -27,6 +27,18 @@ import { makeFakeCtx, mkTmp } from './helpers/fake-ctx.js';
 
 const COSTS_ROUTE = '/api/content-company/costs';
 
+// 临时目录（含 worksRoot）自建自清：每个用例 finally 里 dispose 后 rmTmpDirs()，
+// 否则一次 node --test 会在 os.tmpdir() 下留 8 个空目录（历史泄漏就是这么攒起来的）。
+const tmpDirs = [];
+function tmpDir(prefix) {
+  const dir = mkTmp(prefix);
+  tmpDirs.push(dir);
+  return dir;
+}
+function rmTmpDirs() {
+  while (tmpDirs.length) fs.rmSync(tmpDirs.pop(), { recursive: true, force: true });
+}
+
 /** 用 DSH_COSTS_DIR 把成本源指到临时目录（路由每次调用时读 env，index.js:595）。 */
 function withCostsDir(dir, fn) {
   const prev = process.env.DSH_COSTS_DIR;
@@ -43,8 +55,8 @@ const costs = async (h) => {
 };
 
 test('K1 没有成本流水 ⇒ available:false + note，绝不报 0（目录不存在）', async () => {
-  const missing = path.join(mkTmp('cc-costs-missing'), 'nope');
-  const h = makeFakeCtx({ worksRoot: mkTmp('cc-costs-1') });
+  const missing = path.join(tmpDir('cc-costs-missing'), 'nope');
+  const h = makeFakeCtx({ worksRoot: tmpDir('cc-costs-1') });
   try {
     await withCostsDir(missing, async () => {
       const v = await costs(h);
@@ -57,12 +69,13 @@ test('K1 没有成本流水 ⇒ available:false + note，绝不报 0（目录不
     });
   } finally {
     await h.dispose();
+    rmTmpDirs();
   }
 });
 
 test('K2 目录存在但没有 .json 流水 ⇒ available:false + note（空账本 ≠ 零成本）', async () => {
-  const dir = mkTmp('cc-costs-empty');
-  const h = makeFakeCtx({ worksRoot: mkTmp('cc-costs-2') });
+  const dir = tmpDir('cc-costs-empty');
+  const h = makeFakeCtx({ worksRoot: tmpDir('cc-costs-2') });
   try {
     await withCostsDir(dir, async () => {
       const v = await costs(h);
@@ -71,11 +84,12 @@ test('K2 目录存在但没有 .json 流水 ⇒ available:false + note（空账�
     });
   } finally {
     await h.dispose();
+    rmTmpDirs();
   }
 });
 
 test('K3 一条按秒估算行 + 一条 token 实测行 ⇒ 汇总出合计（假定 summary 字段名）', async () => {
-  const dir = mkTmp('cc-costs-rows');
+  const dir = tmpDir('cc-costs-rows');
   fs.writeFileSync(path.join(dir, 'ep1-estimate.json'), JSON.stringify({
     work: '某作品', unit: 'ep1', kind: 'estimate', line: 'video', stage: 'generating',
     seconds: 120, unitPricePerSecond: 0.35, cents: 4200, at: '2026-12-10T01:00:00.000Z',
@@ -85,7 +99,7 @@ test('K3 一条按秒估算行 + 一条 token 实测行 ⇒ 汇总出合计（�
     usage: { input: 120000, cached: 90000, output: 8000 }, cents: 1370,
     at: '2026-12-10T01:05:00.000Z',
   }));
-  const h = makeFakeCtx({ worksRoot: mkTmp('cc-costs-3') });
+  const h = makeFakeCtx({ worksRoot: tmpDir('cc-costs-3') });
   try {
     await withCostsDir(dir, async () => {
       const v = await costs(h);
@@ -101,14 +115,15 @@ test('K3 一条按秒估算行 + 一条 token 实测行 ⇒ 汇总出合计（�
     });
   } finally {
     await h.dispose();
+    rmTmpDirs();
   }
 });
 
 test('K4 坏流水文件（JSON 损坏）⇒ fail-open：跳过坏行、不抛、其余仍可读', async () => {
-  const dir = mkTmp('cc-costs-broken');
+  const dir = tmpDir('cc-costs-broken');
   fs.writeFileSync(path.join(dir, 'good.json'), JSON.stringify({ work: '某作品', kind: 'measured', cents: 500 }));
   fs.writeFileSync(path.join(dir, 'broken.json'), '{ this is not json ');
-  const h = makeFakeCtx({ worksRoot: mkTmp('cc-costs-4') });
+  const h = makeFakeCtx({ worksRoot: tmpDir('cc-costs-4') });
   try {
     await withCostsDir(dir, async () => {
       const v = await costs(h); // 不抛异常本身就是断言：抛了这条会红
@@ -117,14 +132,15 @@ test('K4 坏流水文件（JSON 损坏）⇒ fail-open：跳过坏行、不抛�
     });
   } finally {
     await h.dispose();
+    rmTmpDirs();
   }
 });
 
 test('K5 数据源不可用（DSH_COSTS_DIR 指向一个文件而非目录）⇒ available:false + note，不抛', async () => {
-  const root = mkTmp('cc-costs-notdir');
+  const root = tmpDir('cc-costs-notdir');
   const aFile = path.join(root, 'not-a-dir');
   fs.writeFileSync(aFile, 'x');
-  const h = makeFakeCtx({ worksRoot: mkTmp('cc-costs-5') });
+  const h = makeFakeCtx({ worksRoot: tmpDir('cc-costs-5') });
   try {
     await withCostsDir(aFile, async () => {
       const v = await costs(h);
@@ -134,13 +150,14 @@ test('K5 数据源不可用（DSH_COSTS_DIR 指向一个文件而非目录）⇒
     });
   } finally {
     await h.dispose();
+    rmTmpDirs();
   }
 });
 
 test('K6 costs 是只读接口：调用不写任何表（公司侧读用不产生副作用）', async () => {
-  const dir = mkTmp('cc-costs-readonly');
+  const dir = tmpDir('cc-costs-readonly');
   fs.writeFileSync(path.join(dir, 'ep1.json'), JSON.stringify({ work: '某作品', kind: 'measured', cents: 100 }));
-  const h = makeFakeCtx({ worksRoot: mkTmp('cc-costs-6') });
+  const h = makeFakeCtx({ worksRoot: tmpDir('cc-costs-6') });
   try {
     // 只比这三张表：seats / knowledge_index 在 makeFakeCtx→apply 时就已播种，
     // 拿全表做「调用前后相等」会把播种本身当成副作用（第一版就是这么红的）。
@@ -150,5 +167,6 @@ test('K6 costs 是只读接口：调用不写任何表（公司侧读用不产�
     assert.equal(business(h.snapshot()), before, '读成本不该改动 works/handoffs/stage_log');
   } finally {
     await h.dispose();
+    rmTmpDirs();
   }
 });

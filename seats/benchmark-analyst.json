@@ -5,6 +5,15 @@
   "expert_source": "custom-1811a104",
   "stage": "brief",
   "gate": "G0-brief",
+  "trigger": {
+    "stage": "brief",
+    "when": "立项前需要对标，或数据回流后要重看同类作品时",
+    "requires": [],
+    "after": [
+      "market-researcher"
+    ],
+    "note": "立项前与数据回流后各一轮，非常驻"
+  },
   "human_required": false,
   "tools_allow": [
     "read",

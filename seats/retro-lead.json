@@ -5,6 +5,15 @@
   "expert_source": "custom-d6f01ef4",
   "stage": "publish",
   "gate": "G7-publish-confirm",
+  "trigger": {
+    "stage": "publish",
+    "when": "一话完结或出现明显事故（掉点/打回/返工）时",
+    "requires": [
+      "publish/record.md"
+    ],
+    "after": [],
+    "note": "只读，不改他人产出"
+  },
   "human_required": true,
   "tools_allow": [
     "read",

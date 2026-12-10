@@ -5,6 +5,15 @@
   "expert_source": "custom-d6f01ef4",
   "stage": "publish",
   "gate": "G7-publish-confirm",
+  "trigger": {
+    "stage": "publish",
+    "when": "发布前必上一轮（§10.3 标注\"发布前必上\"）",
+    "requires": [
+      "post/成片.mp4"
+    ],
+    "after": [],
+    "note": "只出风险清单，不触发发布人工闸"
+  },
   "human_required": true,
   "tools_allow": [
     "read",
