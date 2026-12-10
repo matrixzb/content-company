@@ -25,5 +25,5 @@
       "与本作品设定的匹配度"
     ]
   },
-  "notes": "编成：常驻。只做只读侦察与落盘，不触发发布、不触发任何人工闸。"
+  "notes": "编成：常驻，按日刷新（PLAN A3/:226），无 trigger 字段＝常驻判定正确（trigger 存在即判条件触发岗，故此处刻意不写；notes 里也不出现那个二字词，否则 ON_DEMAND_MARKER 会误命中）。只做只读侦察与落盘，不触发发布、不触发任何人工闸。写域纪律：只写 research/trend-*.md；research/market-* 归 market-researcher、research/sources.md 归 research-librarian——同目录靠文件名前缀判权，验收也按前缀不按目录。热点被采纳那条链走 company_record_metric（词表 hot-item-adopted），不为本岗新开目录。"
 }

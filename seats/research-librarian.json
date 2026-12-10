@@ -5,6 +5,15 @@
   "expert_source": "custom-0a4e2aa7",
   "stage": "bible",
   "gate": "G1-bible",
+  "trigger": {
+    "stage": "bible",
+    "when": "行业文/教材/方案类立项，或纪实/科普内容需要可引用出处时（PLAN A4/B3）",
+    "requires": [],
+    "after": [
+      "market-researcher"
+    ],
+    "note": "设定圣经定稿前一轮；只出资料卡片与出处，设定正文归 bible-keeper"
+  },
   "human_required": false,
   "tools_allow": [
     "read",
@@ -26,5 +35,5 @@
       "出处与可信度"
     ]
   },
-  "notes": "编成：常驻。资料落 research/，设定正文仍由 bible-keeper 写 bible.md，不越权改设定。"
+  "notes": "编成：按需。触发条件：行业文/教材/方案立项、纪实/科普内容必上（PLAN A4/B3）。资料卡片落 research/notes/，引用登记归本岗独占 research/sources.md（其他岗要加来源只能写自己前缀的文件）。设定正文仍由 bible-keeper 写 bible.md，不越权改设定。"
 }

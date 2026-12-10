@@ -26,5 +26,5 @@
       "同类最近 30 天跑出来的是哪几本"
     ]
   },
-  "notes": "编成：常驻。产出给出品人立项参考，绝不写 brief.md（brief.md 归 editor-in-chief）。"
+  "notes": "编成：常驻（PLAN A2/:278），无 trigger 字段＝常驻判定正确。产出给出品人立项参考，绝不写 brief.md（brief.md 归 editor-in-chief）。写域纪律：只写 research/market-*.md 与 research/candidates.md；research/trend-* 归 trend-scout、research/sources.md 归 research-librarian——同目录靠**文件名前缀**判权，验收也按前缀不按目录。"
 }
