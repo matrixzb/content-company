@@ -25,7 +25,8 @@ import {
 } from './lib/tools.js';
 
 import {
-  COST_SCAN_DEFAULTS, readVideoUnitPrice, countVideoSegments, collectCostRows, writeCostRows, publishCostReading,
+  COST_SCAN_DEFAULTS, readVideoUnitPrice, countVideoSegments, countVideoFromShotTables,
+  collectCostRows, writeCostRows, publishCostReading,
 } from './lib/costs.js';
 
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -1095,8 +1096,63 @@ export function apply(ctx, config = {}) {
     };
   };
 
+  /**
+   * 预算（estimate）读数：与上面的 measured（已花）分开算，绝不混进 summary.measuredCents。
+   * 两个来源按优先级取，且必须标 `estimateSource`：
+   *  1. `stage_log`：T1 由 company_record_video 上报的段行（`videoFromRows` 回读）；
+   *  2. `shot-table`：落盘分镜表（`countVideoFromShotTables` 读 STAGE_INPUT_GLOBS 那条 pattern）。
+   * 单价只有一个来源（`readVideoUnitPrice`）；读不到就金额 null，镜数/秒数照给。
+   * 金额口径与 lib/costs.js:166 同源：`cents = 总秒数 × 每秒单价`，镜数只作展示维度。
+   */
+  const videoBudgetReading = (rows, { canvasConfigPath, price = null } = {}) => {
+    const p = price || readVideoUnitPrice({ configPath: canvasConfigPath });
+    const unit = Number.isFinite(p.unitPricePerSecond) ? p.unitPricePerSecond : null;
+    const notes = [];
+    if (p.note) notes.push(p.note);
+    const fromRows = videoFromRows(rows);
+    let shots = null;
+    let seconds = null;
+    let estimateSource = null;
+    let file = null;
+    let works = null;
+    if (fromRows.segments) {
+      shots = fromRows.segments;
+      seconds = fromRows.seconds;
+      estimateSource = 'stage_log';
+      if (!seconds) notes.push('stage_log 有段行但没有秒数 ⇒ 预算金额 unknown（不按 0 计）');
+    } else {
+      const workIds = [...new Set(rows.map((r) => r && r.work).filter(Boolean))];
+      const t = countVideoFromShotTables({ worksRoot: cfg.worksRoot, workIds, unitPricePerSecond: unit });
+      notes.push(...t.notes);
+      works = t.works;
+      const good = t.works.filter((w) => Number(w.shots) > 0 && Number(w.seconds) > 0);
+      if (good.length) {
+        shots = good.reduce((a, w) => a + w.shots, 0);
+        seconds = good.reduce((a, w) => a + w.seconds, 0);
+        estimateSource = 'shot-table';
+        file = good.map((w) => `${w.work}/${w.file}`).join('、');
+      } else {
+        notes.push('两个来源都没有（stage_log 无段行、分镜表不可读）⇒ shots/seconds/cents 全 null，不出现 0');
+      }
+    }
+    const cents = seconds && unit !== null ? Math.round(seconds * unit * 100) : null;
+    if (seconds && unit === null) notes.push('单价 unknown ⇒ 秒数照给、金额 null（不猜价）');
+    return {
+      shots,
+      seconds,
+      unitPricePerSecond: unit,
+      unitPriceSource: p.source,
+      cents,
+      estimateSource,
+      formula: 'cents = 总秒数 × 每秒单价（镜数只作展示维度，不再乘一次）',
+      file,
+      works,
+      notes,
+    };
+  };
+
   /** 成本读数（最小可用版）：无数据就 available:false，绝不报 0。 */
-  route('/api/content-company/costs', async () => {
+  route('/api/content-company/costs', async (body = {}) => {
     try {
       const fs = await import('node:fs');
       const dir = process.env.DSH_COSTS_DIR || path.join(process.env.HOME || '', '.dsh', 'storages', 'content_company', 'costs');
@@ -1117,6 +1173,8 @@ export function apply(ctx, config = {}) {
           ...summary,
           usageTotals: usageTotalsFromRows(rows),
           video: videoFromRows(rows),
+          // 预算（estimate）与已花（measured）分列：budget 里的钱绝不进 summary.measuredCents。
+          budget: videoBudgetReading(rows, { canvasConfigPath: body.canvasConfigPath }),
           publish: publishCostReading(),
         },
         hint: '要看最新用量：调 /api/content-company/costs/scan（会扫会话流水并落盘成流水行）',

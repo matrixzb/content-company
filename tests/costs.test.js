@@ -48,6 +48,13 @@ function withCostsDir(dir, fn) {
     .finally(() => { if (prev === undefined) delete process.env.DSH_COSTS_DIR; else process.env.DSH_COSTS_DIR = prev; });
 }
 
+/** 带 body 的版本（T5 要显式指定单价来源，不吃本机真实画布配置）。 */
+const costsWith = async (h, body) => {
+  const r = await h.post(COSTS_ROUTE, body);
+  assert.equal(r.status, 200, `costs 路由应返回 200，实际 ${r.status}`);
+  return r.body.value || r.body;
+};
+
 const costs = async (h) => {
   const r = await h.post(COSTS_ROUTE, {});
   assert.equal(r.status, 200, `costs 路由应返回 200，实际 ${r.status}`);
@@ -169,4 +176,126 @@ test('K6 costs 是只读接口：调用不写任何表（公司侧读用不产�
     await h.dispose();
     rmTmpDirs();
   }
+});
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * T5：预算（estimate）与已花（measured）分列 —— docs/P1-VIDEO-SCOPE.md:82-87
+ * 口径（lead 派单）：单价只有一个来源 readVideoUnitPrice；镜数/秒数按优先级
+ * stage_log → shot-table 并标 estimateSource；两者都缺 ⇒ 三个 null（不是 0）；
+ * 估算绝不进 measuredCents。金额与 lib/costs.js:166 同源（总秒数 × 每秒单价）。
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/** 写一份可解析的分镜表到 works/<work>/storyboard/（T3 的 pattern 口径）。 */
+function writeShotTable(worksRoot, work, name = 'shots-1.md') {
+  const dir = path.join(worksRoot, work, 'storyboard');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, name), [
+    '| # | 景别 | 画面 | duration |',
+    '| 1 | 全景 | 雨夜推门 | 8 |',
+    '| 2 | 特写 | 手部 | 3 |',
+    '| 3 | 中景 | 街面 | 12 |',
+  ].join('\n'));
+}
+
+/** 画布单价配置（readVideoUnitPrice 的唯一来源）。 */
+function writeCanvasConfig(price = 6) {
+  const dir = tmpDir('cc-canvas-cfg');
+  const file = path.join(dir, 'config.json');
+  fs.writeFileSync(file, JSON.stringify({ production: { videoUnitPricePerSecond: price } }));
+  return file;
+}
+
+test('T5-1 有 stage_log 段行 ⇒ estimate 按段数出、estimateSource:stage_log', async () => {
+  const dir = tmpDir('cc-costs-t5a');
+  fs.writeFileSync(path.join(dir, 'ep1-estimate.json'), JSON.stringify({
+    work: '邻舟集', unit: 'EP01', kind: 'estimate', line: 'video', stage: 'generating',
+    segments: 4, seconds: 40, unitPricePerSecond: 6, cents: 24000,
+  }));
+  const h = makeFakeCtx({ worksRoot: tmpDir('cc-costs-t5a-w') });
+  try {
+    await withCostsDir(dir, async () => {
+      const b = (await costsWith(h, { canvasConfigPath: writeCanvasConfig(6) })).summary.budget;
+      assert.equal(b.estimateSource, 'stage_log', `来源应是 stage_log 上报行，实际 ${JSON.stringify(b)}`);
+      assert.equal(b.shots, 4, '镜数取上报的段数');
+      assert.equal(b.seconds, 40);
+      assert.equal(b.cents, 24000, '40s × 6 元/s = 240 元 = 24000 分');
+    });
+  } finally { await h.dispose(); rmTmpDirs(); }
+});
+
+test('T5-2 无段行但有可解析分镜表 ⇒ 按 shots/seconds 出、estimateSource:shot-table', async () => {
+  const dir = tmpDir('cc-costs-t5b');
+  fs.writeFileSync(path.join(dir, 'ep1-measured.json'), JSON.stringify({
+    work: '邻舟集', unit: 'EP01', kind: 'measured', cents: 1370,
+  }));
+  const worksRoot = tmpDir('cc-costs-t5b-w');
+  writeShotTable(worksRoot, '邻舟集');
+  const h = makeFakeCtx({ worksRoot });
+  try {
+    await withCostsDir(dir, async () => {
+      const b = (await costsWith(h, { canvasConfigPath: writeCanvasConfig(6) })).summary.budget;
+      assert.equal(b.estimateSource, 'shot-table', `来源应回落到分镜表，实际 ${JSON.stringify(b)}`);
+      assert.equal(b.shots, 3);
+      assert.equal(b.seconds, 23);
+      assert.equal(b.cents, 23 * 6 * 100, '总秒数 × 单价（与 lib/costs.js:166 同源）');
+      assert.match(String(b.file), /storyboard\/shots-1\.md/, '必须标出读的是哪张表');
+    });
+  } finally { await h.dispose(); rmTmpDirs(); }
+});
+
+test('T5-3 两个来源都缺 ⇒ shots/seconds/cents 三个 null + note，不出现 0', async () => {
+  const dir = tmpDir('cc-costs-t5c');
+  fs.writeFileSync(path.join(dir, 'ep1-measured.json'), JSON.stringify({
+    work: '邻舟集', unit: 'EP01', kind: 'measured', cents: 1370,
+  }));
+  const h = makeFakeCtx({ worksRoot: tmpDir('cc-costs-t5c-w') }); // works 下没有这个作品
+  try {
+    await withCostsDir(dir, async () => {
+      const b = (await costsWith(h, { canvasConfigPath: writeCanvasConfig(6) })).summary.budget;
+      assert.equal(b.shots, null, `unknown 不是 0，实际 ${JSON.stringify(b)}`);
+      assert.equal(b.seconds, null);
+      assert.equal(b.cents, null);
+      assert.equal(b.estimateSource, null);
+      assert.ok(b.notes.join('\n').includes('unknown'), `notes 必须说明为什么 unknown，实际 ${JSON.stringify(b.notes)}`);
+      assert.ok(!JSON.stringify(b).includes('"cents":0'), '整个 budget 里不许出现 0 冒充金额');
+    });
+  } finally { await h.dispose(); rmTmpDirs(); }
+});
+
+test('T5-4 单价读不到 ⇒ 镜数/秒数照给、金额 null（不猜价、不按 0 计）', async () => {
+  const dir = tmpDir('cc-costs-t5d');
+  fs.writeFileSync(path.join(dir, 'ep1-measured.json'), JSON.stringify({ work: '邻舟集', kind: 'measured', cents: 10 }));
+  const worksRoot = tmpDir('cc-costs-t5d-w');
+  writeShotTable(worksRoot, '邻舟集');
+  const h = makeFakeCtx({ worksRoot });
+  try {
+    await withCostsDir(dir, async () => {
+      // 显式把单价源指到一个不存在的文件 ⇒ 这台机器上真有的 6 元配置不能替它兜底
+      const missingCfg = path.join(tmpDir('cc-costs-t5d-cfg'), 'absent.json');
+      const r = await h.post(COSTS_ROUTE, { canvasConfigPath: missingCfg });
+      const b = (r.body.value || r.body).summary.budget;
+      assert.equal(b.estimateSource, 'shot-table');
+      assert.equal(b.shots, 3, '读不到单价不该连镜数都不给');
+      assert.equal(b.seconds, 23);
+      assert.equal(b.unitPricePerSecond, null);
+      assert.equal(b.cents, null, '单价 unknown ⇒ 金额 null');
+      assert.ok(b.notes.join('\n').includes('单价'), 'notes 要点明是单价缺失');
+    });
+  } finally { await h.dispose(); rmTmpDirs(); }
+});
+
+test('T5-5 估算绝不进 measuredCents（只有 estimate 行时实测仍 0）', async () => {
+  const dir = tmpDir('cc-costs-t5e');
+  fs.writeFileSync(path.join(dir, 'ep1-estimate.json'), JSON.stringify({
+    work: '邻舟集', unit: 'EP01', kind: 'estimate', segments: 4, seconds: 40, unitPricePerSecond: 6, cents: 24000,
+  }));
+  const h = makeFakeCtx({ worksRoot: tmpDir('cc-costs-t5e-w') });
+  try {
+    await withCostsDir(dir, async () => {
+      const v = await costsWith(h, { canvasConfigPath: writeCanvasConfig(6) });
+      assert.equal(v.summary.measuredCents, 0, `只有 estimate 行 ⇒ measuredCents 必须仍是 0，实际 ${JSON.stringify(v.summary)}`);
+      assert.equal(v.summary.budget.cents, 24000, '金额来自估算侧，不挪进实测侧');
+      assert.notEqual(v.summary.budget.cents, v.summary.measuredCents);
+    });
+  } finally { await h.dispose(); rmTmpDirs(); }
 });
