@@ -181,7 +181,8 @@ test('上报不推进阶段：works 行不被改动', async () => {
 
 test('工具面：company_record_video 已注册（handler 缺了会在这里红）', () => {
   assert.ok(f.tools.has('company_record_video'), `已注册工具：${[...f.tools.keys()].join(', ')}`);
-  assert.equal(f.tools.size, 5, `工具面应为 5 个，实况 ${f.tools.size}`);
+  // 6 = 四个状态/派单/知识口 + 两个自觉上报口（record_video / record_metric，T2 加了后者）
+  assert.equal(f.tools.size, 6, `工具面应为 6 个，实况 ${f.tools.size}`);
 });
 
 // ── C. lead 指定的写权回归（kind: clip → file）───────────────────────────────

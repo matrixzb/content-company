@@ -65,6 +65,7 @@
 - **写域**：`stage_log`（结构化行）。文件侧仍归各自 `analytics/perf-*.md`、`audience/drop-points.md`，**不开新目录**。
 - **验收标准**：写入 `完播率`/`掉点秒` 后 `/tree` 对应 `unit` 节点带出该值；写不进未知 metric 名要报错而不是静默。
 - **预计行数**：约 90。**并行性**：与 T1 串行（同文件区），与 T3/T4/T6 并行。
+- **已落地（P1）**：比原计划多一处——白名单是**三席**（追加 `seats/benchmark-analyst.json`，热点条目的采纳事实也要能回流）。metric 走**受控词表**（`COMPANY_METRICS` 九项 + `normalizeMetric`/`checkMetricValue`）而非自由字符串：否则「完播率/完播/completion」会散成互不相认的键，回灌链对不齐。metric 行 `stage` 恒 null ⇒ 不会给 `/tree` 的 `stages[]` 凭空添一态误导前置判定。测试 `tests/metric-ledger.test.js`（14 条）。
 
 ### T3 G2 闸在影像线的落地（B6 分镜质量）
 

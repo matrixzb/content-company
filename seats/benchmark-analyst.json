@@ -22,7 +22,8 @@
     "web_search",
     "web_fetch",
     "write",
-    "edit"
+    "edit",
+    "company_record_metric"
   ],
   "output_contract": {
     "kind": "file",

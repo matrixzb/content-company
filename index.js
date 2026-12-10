@@ -21,6 +21,7 @@ import {
   onDemandForStage, isOnDemandSeat, RESERVED_WORK_NAMES,
   claimEligibility, declineHandoff, forceAssignOnAllDecline,
   seatStageOf, isOpenHandoff, unpassedGates,
+  COMPANY_METRICS, METRIC_NAMES, normalizeMetric, checkMetricValue,
 } from './lib/tools.js';
 
 import {
@@ -535,12 +536,107 @@ export function apply(ctx, config = {}) {
     };
   }
 
+  // ── 数据回流台账（T2 裁定）：度量值由跟踪岗**自觉上报**，文件侧不开新目录 ──
+  // 为什么要这个口：B15 的完播/3秒留存、B16 的「哪一秒掉点」此前只活在 analytics/*.md 正文里，
+  // `/tree` 的节点只有 stages[]，回流数据没有落点 ⇒ 回灌链（B16→B6）不可见（P1-VIDEO-SCOPE.md:33-34）。
+  // 取数源不在我们手里（Q4，:128）：公司侧只定义结构，值由会话如实上报，数不到就不上报。
+  async function companyRecordMetric(args = {}) {
+    if (!store) return { ok: false, error: `storage unavailable: ${storeError}` };
+    const workId = String(args.work || '');
+    if (!workId) return { ok: false, error: 'work 必填（works 目录名）' };
+    let dir = null;
+    try { dir = resolveWorkDir(cfg.worksRoot, workId); } catch (error) { return { ok: false, error: error.message }; }
+
+    // unit 必填：回流数据必须绑到 (work,unit)，否则「第 3 集第 7 秒掉点」无法回灌那集的镜头表。
+    const unit = String(args.unit || '');
+    if (!unit) return { ok: false, error: 'unit 必填（集号/章号）：回流度量按 (work,unit) 归集，缺 unit 会把不同集的数据混成一堆' };
+
+    // metric 走受控词表：未知名打回并列可用名（不收自由字符串，否则同一指标散成几个键）。
+    const norm = normalizeMetric(args.metric);
+    if (!norm.ok) return { ok: false, error: norm.error };
+    const metric = norm.metric;
+
+    const valueError = checkMetricValue(metric, args.value);
+    if (valueError) return { ok: false, error: valueError };
+    const numeric = typeof args.value === 'string' ? Number(args.value.trim()) : args.value;
+
+    // source 必填：无来源的数无法复核，读数侧也不替它编（与成本读数「不按 0 计入」同源）。
+    const source = typeof args.source === 'string' ? args.source.trim() : '';
+    if (!source) {
+      return { ok: false, error: 'source 必填（数据从哪来：平台名/人工统计/发布侧回灌）——没有可读来源的数值不进台账' };
+    }
+
+    const snap = await loadAll(store);
+    const { line } = lineOf(snap, workId);
+    const seq = nextSeq(snap.stage_log);
+    const at = new Date().toISOString();
+    const note = args.note === undefined || args.note === null ? null : String(args.note);
+    const row = {
+      work: workId, line, unit,
+      // stage 恒 null：metric 行不是阶段推进。写成任何真实阶段名会让 tree 把该段
+      // 的 stages[] 里凭空多出一态，前置判定就以为那段生产过了。
+      stage: null, seq, at,
+      event: 'metric', actor: 'company:record',
+      seat: args.seat ? String(args.seat) : null,
+      metric: metric.id, metricLabel: metric.label, unitKind: metric.unit,
+      value: numeric, source, note,
+      // detail 同步一份：读数（tree 聚合）与旧流水行读法都要能命中，
+      // 同一份账在两个读数里必须一致（与 video-segment 同一口径）。
+      detail: { metric: metric.id, metricLabel: metric.label, unitKind: metric.unit, value: numeric, source, note },
+    };
+    // 键含 seq ⇒ 同一 (work,unit,metric) 多次上报各留一行（数据会随时间修正，覆盖会丢历史）；
+    // 读数侧按 seq 取最新（见 tree 路由的 metricsFor）。
+    await put(store, STAGE_LOG_TABLE, `${workId}-metric-${unit}-${metric.id}-${seq}`, row);
+
+    const workKnown = snap.works.some((w) => (w.id || w.work) === workId);
+    return {
+      ok: true, recorded: row,
+      // 回执直接带回「这个 unit 现在的度量集」，上报方不必再去 /tree 对一遍。
+      metrics: metricsForUnit([...snap.stage_log, row], workId, unit),
+      metricAliases: norm.input === metric.id ? null : `已归一到 ${metric.id}（${metric.label}）`,
+      workKnown,
+      note: workKnown ? null
+        : `works 表里没有 ${workId} 这一行（台账已写，但作品尚未派单登记）：先 company_assign 建线，/tree 才会按该线归集`,
+      dir,
+    };
+  }
+
+  /**
+   * 某 (work,unit) 的度量集：同一 metric 取 **seq 最大**的那条（数据会被修正，最新为准），
+   * 但要能看到有几条历史（`reports`）与来源，否则「完播率 62%」无法判断是第几次统计。
+   */
+  function metricsForUnit(stageRows, workId, unit) {
+    const latest = new Map();
+    const counts = new Map();
+    for (const log of stageRows) {
+      if (log?.event !== 'metric' || log.work !== workId) continue;
+      if ((log.unit || null) !== (unit || null)) continue;
+      const id = log.metric || log.detail?.metric;
+      if (!id) continue;
+      counts.set(id, (counts.get(id) || 0) + 1);
+      const prev = latest.get(id);
+      if (!prev || (log.seq || 0) >= (prev.seq || 0)) latest.set(id, log);
+    }
+    const out = {};
+    for (const [id, log] of latest) {
+      out[id] = {
+        value: log.value ?? log.detail?.value ?? null,
+        unit: log.unitKind || log.detail?.unitKind || null,
+        source: log.source || log.detail?.source || null,
+        at: log.at || null,
+        reports: counts.get(id) || 1,
+      };
+    }
+    return out;
+  }
+
   // ── 注册（工具面 = TOOL_NAMES；注册失败不静默）────────────────────────────
 
   const impls = {
     company_status: companyStatus, company_next: companyNext,
     company_assign: companyDispatch, company_knowledge: companyKnowledge,
     company_record_video: companyRecordVideo,
+    company_record_metric: companyRecordMetric,
   };
   // 口径改为按声明核对（原来硬写 !== 4，加工具就得改两处，漏改就静默少注册一个 handler）。
   if (TOOL_NAMES.some((n) => !impls[n]) || Object.keys(impls).some((n) => !TOOL_NAMES.includes(n))) {
@@ -882,14 +978,21 @@ export function apply(ctx, config = {}) {
       const { line } = lineOf(snap, work.id);
       for (const log of snap.stage_log.filter((l) => l.work === work.id)) {
         const key = `${work.id}::${log.unit || '-'}`;
-        const node = nodes.get(key) || { work: work.id, unit: log.unit || null, line, stages: [] };
+        const node = nodes.get(key) || { work: work.id, unit: log.unit || null, line, stages: [], metrics: {} };
+        // metric 行 stage 恒 null ⇒ 这里天然不会给 stages[] 凭空添一态；它只填 metrics。
         if (log.stage && !node.stages.includes(log.stage)) node.stages.push(log.stage);
         nodes.set(key, node);
       }
       const key = `${work.id}::-`;
-      if (!nodes.has(key)) nodes.set(key, { work: work.id, unit: null, line, stages: [work.stage || 'brief'] });
+      if (!nodes.has(key)) nodes.set(key, { work: work.id, unit: null, line, stages: [work.stage || 'brief'], metrics: {} });
+      // 度量按 (work,unit) 归集后挂到节点上：回灌链（B16 哪一秒掉点 → B6 分镜）要在树上看得见。
+      for (const node of nodes.values()) {
+        if (node.work !== work.id) continue;
+        const m = metricsForUnit(snap.stage_log, work.id, node.unit);
+        if (Object.keys(m).length) node.metrics = m;
+      }
     }
-    return { works: snap.works.length, nodes: [...nodes.values()] };
+    return { works: snap.works.length, nodes: [...nodes.values()], metricVocabulary: METRIC_NAMES };
   });
 
   /**

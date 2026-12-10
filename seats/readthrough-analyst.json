@@ -11,7 +11,8 @@
     "glob",
     "grep",
     "write",
-    "edit"
+    "edit",
+    "company_record_metric"
   ],
   "output_contract": {
     "kind": "file",
