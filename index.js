@@ -29,6 +29,10 @@ import {
   collectCostRows, writeCostRows, publishCostReading,
 } from './lib/costs.js';
 
+import { analyticsRoutes } from './lib/routes-analytics.js';
+
+import { artifactEvidence } from './lib/gate-evidence.js';
+
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
@@ -58,6 +62,11 @@ export function apply(ctx, config = {}) {
   let store = null;
   let storeError = null;
   let seatCache = [];
+  // boot() 是后台跑的（route handler 用 `await initialized` 自己排队，boot 本身没人 await）。
+  // 若释放发生在 boot 写完之前，模块变量会被提前置 null，boot 里的 put(store, …) 就炸成
+  // unhandledRejection（实测：TypeError: Cannot read properties of null (reading 'putRecord')）。
+  // ⇒ 关闭动作不提前抢：boot 落 finally 时自己补做，写序不变。
+  let closingDuringBoot = false;
 
   // 存储 unit 一个 handle 只允许一个活跃持有者（实测报错：
   // unit 'content_company' is already open; a unit has exactly one live handle）。
@@ -65,34 +74,42 @@ export function apply(ctx, config = {}) {
   //   计数归零才 close（不 close 会让之后的激活永远打不开；早于 boot 注册，
   //   保证 open 失败时也有配对的 release）。写法借 dsh-company/index.js:2640。
   ctx.effect(() => async () => {
-    store = null;
-    await releaseStore();
+    // boot 还在跑 ⇒ 让它跑完写序，收尾交给 boot 的 finally（见上面的 closingDuringBoot）
+    if (!store) closingDuringBoot = true;
+    else { store = null; await releaseStore(); }
   });
 
   const initialized = boot();
 
   async function boot() {
-    const opened = await openStore(ctx);
-    store = opened.store;
-    storeError = opened.error;
-    if (!store) {
-      ctx.logger?.warn?.(`content-company: storage unavailable (${storeError}); running read-only degraded`);
-    }
-    const loaded = loadSeats(seatsRoot);
-    seatCache = loaded.seats;
-    for (const err of loaded.errors) ctx.logger?.warn?.(`content-company: seat file rejected: ${err}`);
-    if (store) {
-      await restore();
-      await refreshKnowledgeIndex();
+    try {
+      const opened = await openStore(ctx);
+      store = opened.store;
+      storeError = opened.error;
+      // 本地别名一次定终身：dispose 会在两个 await 之间把模块变量 store 置 null，
+      // 每个 await 之后再读模块变量都会拿到 null ⇒ put(null,…) 炸成未处理拒绝。
+      const s = store;
+      if (!s) {
+        ctx.logger?.warn?.(`content-company: storage unavailable (${storeError}); running read-only degraded`);
+      }
+      const loaded = loadSeats(seatsRoot);
+      seatCache = loaded.seats;
+      for (const err of loaded.errors) ctx.logger?.warn?.(`content-company: seat file rejected: ${err}`);
+      if (s && !closingDuringBoot) {
+        await restore(s);
+        await refreshKnowledgeIndex(s);
+      }
+    } finally {
+      if (closingDuringBoot) { store = null; await releaseStore(); }
     }
   }
 
   /** 归位：席位表回填 seats 表；works/handoffs/stage_log 原样留在表里，只修被打断的状态。 */
-  async function restore() {
-    const snap = await loadAll(store);
+  async function restore(s = store) {
+    const snap = await loadAll(s);
     for (const seat of seatCache) {
-      const prior = snap.seats.find((s) => s.slug === seat.slug) || {};
-      await put(store, SEATS_TABLE, seat.slug, {
+      const prior = snap.seats.find((row) => row.slug === seat.slug) || {};
+      await put(s, SEATS_TABLE, seat.slug, {
         ...seat,
         currentWork: prior.currentWork || null,
         stuckAtGate: prior.stuckAtGate || null,
@@ -102,23 +119,23 @@ export function apply(ctx, config = {}) {
     }
     for (const handoff of snap.handoffs) {
       if (handoff.status === 'running' && !handoff.completedAt) {
-        await put(store, HANDOFFS_TABLE, handoff.id, { ...handoff, status: 'interrupted' });
+        await put(s, HANDOFFS_TABLE, handoff.id, { ...handoff, status: 'interrupted' });
       }
     }
   }
 
-  async function refreshKnowledgeIndex() {
+  async function refreshKnowledgeIndex(s = store) {
     const { entries, errors } = scanKnowledge(cfg.knowledgeRoot);
     for (const err of errors) ctx.logger?.warn?.(`content-company: knowledge: ${err}`);
-    const snap = await loadAll(store);
+    const snap = await loadAll(s);
     const seen = new Set();
     for (const entry of entries) {
       seen.add(entry.id);
       const prior = snap.knowledge_index.find((k) => k.id === entry.id);
-      if (!prior || prior.updatedAt !== entry.updatedAt) await put(store, KNOWLEDGE_TABLE, entry.id, entry);
+      if (!prior || prior.updatedAt !== entry.updatedAt) await put(s, KNOWLEDGE_TABLE, entry.id, entry);
     }
     for (const stale of snap.knowledge_index) {
-      if (!seen.has(stale.id)) await put(store, KNOWLEDGE_TABLE, stale.id, { ...stale, removed: true });
+      if (!seen.has(stale.id)) await put(s, KNOWLEDGE_TABLE, stale.id, { ...stale, removed: true });
     }
     return entries;
   }
@@ -741,7 +758,16 @@ export function apply(ctx, config = {}) {
         let dir = null;
         try { dir = resolveWorkDir(cfg.worksRoot, work || ''); } catch { dir = null; }
         const CAP = 13;
+        // B7：同一套读盘口径（注入 seatArtifactRow，公司侧不写第二份对照）。
+        // 只摊「声明的产物在不在盘上」，该不该收仍归人工闸——这里不下判断。
+        let b7 = null;
+        try {
+          b7 = artifactEvidence({ seats: scope.slice(0, CAP), workDir: dir, artifactRow: (s, d) => seatArtifactRow(s, d) });
+        } catch (error) {
+          b7 = { status: 'unknown', note: `B7 读盘失败：${error.message}` };
+        }
         return {
+          gateEvidence: b7,
           artifacts: scope.slice(0, CAP).map((s) => seatArtifactRow(s, dir)),
           artifactsScope: {
             by: body.stage ? 'stage' : want.length ? 'seats' : 'declared-contracts',
@@ -1266,5 +1292,15 @@ export function apply(ctx, config = {}) {
     }
   });
 
-  return () => { store = null; };
+  // ── 回流数据读数（实现见 lib/analytics.js，参数校验见 lib/routes-analytics.js）──
+  // 三条读数都不联网、不写盘、不造数：缺数只回 note/skipped，参数不合法回 refused（中文说明）。
+  // 键名即路由后缀，故得到 /analytics/gaps（该采哪些数）、/analytics/series（单条历史）、
+  // /analytics/digest 与别名 /analytics/daily（当日体检）。
+  for (const [name, handler] of Object.entries(analyticsRoutes)) {
+    route(`/api/content-company/${name}`, (body) => handler(store, body));
+  }
+
+  // 收尾只有一条路径：上面的 ctx.effect disposer（+ boot 的 finally 补做）。
+  // 这里曾另有一个无条件 `store = null` 的 disposer，它会在 boot 写完之后、
+  // effect disposer 之前先把 store 抽掉 —— 同一次释放两个收尾者，写序必炸。
 }

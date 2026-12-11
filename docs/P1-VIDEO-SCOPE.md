@@ -121,12 +121,14 @@
 
 ---
 
-## 4 不明处清单（请用户拍板，我没替他决定）
+## 4 不明处清单（Q1–Q7 已全部裁定，2026-12-11 归档）
 
-- **Q1 段数/秒数由谁上报**：(a) 靠 `generation-operator` 会话自觉调 `company_record_video`（零画布改动，但漏报无人知）；(b) 画布插件在生成完成回调里主动 POST 公司路由（要改画布插件约 15 行）。选哪个？
-- **Q2 每秒单价**：已知 6 元/秒——这是"写进配置的固定值"还是"每次预算单由人确认"？`readVideoUnitPrice` 目前从画布配置文件读，读到才算钱。
-- **Q3 席位契约里 `paths` 写成非路径中文（`canvas-tool`）**：是改成可判定路径，还是显式承认"工具型席位不判文件契约"？两种口径会影响写权守卫的判定结果。
-- **Q4 回流数据从哪来**：完播/3 秒留存/掉点秒，是人工填进公司侧、还是由发布/数据插件回灌？公司侧只能定义结构（T2），**取数源不在我们手里**。
-- **Q5 是否按秒出预算单**（T5）：预算单要不要作为 `G0-brief` 的强制内容（"场/镜/秒/预估金额"），还是仅在 `/costs` 展示？涉及是否把 `production-planner` 的产出文件 `production/budget.md` 重新放开写权——**与 §十一 P0「planner 零写权」直接冲突，必须用户裁定**。
-- **Q6 豆包 12 字段脚本格式（B4 最大接缝 C6）**：要不要在公司侧建一套对应结构（例如 `script/screenplay-*.md` 里强校验 12 字段）？这决定 T3 要不要扩到 B4。
-- **Q7 B7/B8/B10/B11 的 ⛔ 项**（参考图是否真生成、SSIM 数值、BGM 归档、预演 spec）：一律不做，还是给 `asset-librarian`/`continuity-editor` 增加"回抄一条结构化行"的义务？后者要新工具，不在 P0 范围内。
+原清单是「请用户拍板」。**现在七条都有结论**，逐条记下裁定与落点，避免后面有人重新讨论一遍。
+
+- **Q1 段数/秒数由谁上报** → 选 **(a) 会话自觉上报**：`generation-operator` 调 `company_record_video` 逐段上报（已落地，工具在 `index.js:650` 导出）。**不改画布插件**。(b) 那条（生成回调里主动 POST）留作可选增强。**漏报可见化**归 Q4：缺数清单会把「有段无数」的对象点名出来。
+- **Q2 每秒单价** → **不写死在公司侧**。`readVideoUnitPrice`（`lib/costs.js:50-62`）从画布配置读 `production.videoUnitPricePerSecond`，读到才算钱、读不到返回 `{unitPricePerSecond:null, note}`。要按 6 元/秒计费就在画布设置里设（`canvas_production_set_price`），改价不影响已批准的预算单指纹。
+- **Q3 契约 `paths` 写成非路径中文** → **显式承认「工具型/零写权席位不判文件契约」**，不改中文伪路径。落法：顶层 `write_authority:"none"` + `paths:[]`（现 2 席：`production-planner`、`canvas-tool`，见 `docs/SEAT-MAP.md:67-68`），判定走 `contractMustAnswer`/`isZeroWriteSeat` 的通用字段口径，**不按席名特判**；「刻意零写权」与「漏写契约」回执措辞必须不同。
+- **Q4 回流数据从哪来** → **要自动化，不能靠人工填**（用户 m01046 原话：「平台有接口的直接接口拿；自动化平台截图 ocr 识别；回流数据每天都要拿，持续跟踪分析，给后续动作调整给出辅助决策」）。分工刻意为两层：**取数**在宿主侧做（平台有接口走接口，没有就浏览器截图 + 视觉识别），**收数与分析**在公司侧做——`company_record_metric` 落流水（受控词表 + `source` 必填），新增分析面出「今天缺哪些数」（缺数清单）与「趋势/掉点异常 + 下一步建议」（日 digest），并配每日节律。取数源仍不在公司插件手里，这一条不变。
+- **Q5 是否按秒出预算单** → **仅在 `/costs` 与预算闸展示，不把 `production/budget.md` 放开写权**。`production-planner` 保持零写权（`docs/PLAN-ONE-PLUGIN.md:317`、`:368` 的 P0 不变）；它缺的花费数据源已由 T5 打通（`countVideoSegments` + `readVideoUnitPrice`）。
+- **Q6 豆包 12 字段脚本格式** → **公司侧不再建一套 12 字段校验器**（同一规则两处维护必然漂移，豆包 `doubao_script_submit`/`doubao_shot_check` 已在校验）。公司侧只做**引用**：`G-script` 闸证据带豆包校验结论（过没过、何时、结论文件在哪），读不到就写 `unknown` 并说明去哪看，**绝不代替豆包声称已校验**。12 字段清单将来作为**模板资产**进 `library/prompts/`（归 `prompt-curator`，该岗未开工）。
+- **Q7 B7/B8/B10/B11 的 ⛔ 项** → **不给 `asset-librarian`/`continuity-editor` 增加「回抄一条结构化行」的义务**（席位契约不加必填字段）。存在性一律**读盘**得出：B7 参考图是否真生成 → 已由 T8「期望产出 vs 实际落盘」对照覆盖；B8 SSIM 数值 → 留在 `doubao_seam`（只报数据、不改片）；B10 BGM 归档 → 读豆包 BGM 归档目录，进闸证据；B11 预演 spec → 留在画布 3D-BOX。
