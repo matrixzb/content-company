@@ -50,6 +50,8 @@ window.__ModuleLoader__.load({
         costsTokens: 'tokens', costsUsd: 'USD', costsAt: '时间', costsScope: '范围',
         costsUnavailableNote: '说明',
         pendingRoute: '路由未上线', missingRouteLabel: '缺失路由',
+        // 路由回 200 但逐条拒收时用它（gates/approve 的 refused 清单）
+        gateRefused: '闸未通过',
         viewUnavailable: '该视图不可用',
         // views/seats.js 用到的键（zh 侧原先缺，t() 会退回键名）
         viewSeats: '席位', noSeats: '没有席位', source: '数据源',
@@ -93,6 +95,7 @@ window.__ModuleLoader__.load({
         costsTokens: 'tokens', costsUsd: 'USD', costsAt: 'Time', costsScope: 'Scope',
         costsUnavailableNote: 'Note',
         pendingRoute: 'Route not live', missingRouteLabel: 'Missing route',
+        gateRefused: 'Gate refused',
         viewUnavailable: 'This view is unavailable',
         // views/seats.js 用到的键（原先缺注册，t() 会退回键名）
         viewSeats: 'Seats', noSeats: 'No seats', source: 'Source',

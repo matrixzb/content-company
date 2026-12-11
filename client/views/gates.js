@@ -48,14 +48,26 @@
         unit: g.unit, seat: g.seat, gateAt: g.at || g.gateAt,
       })),
       reason: 'approved from panel', actor: 'panel',
-    }).then(() => {
+    }).then((value) => {
+      // 路由逐条返回 approved / refused（HTTP 仍 200）。只看请求成不成功就报「已批准」
+      // 会把被拒的条目显示成过闸——refused 非空必须显式显示，不刷成功 toast。
+      const approved = (value && value.approved) || [];
+      const refused = (value && value.refused) || [];
+      if (refused.length) {
+        setNote(`${t('gateRefused')}：${refused.map((r) => `${r.gate || '?'}（${r.reason}）`).join('；')}`);
+        toast(`${t('gateRefused')} × ${refused.length}`, 'error');
+        report('gates/approve:refused', JSON.stringify(refused));
+      } else {
+        setNote(null);
+        toast(`${t('approve')} × ${approved.length || list.length} ok`, 'ok');
+      }
       setPicked(new Set());
       setRows(null);
-      toast(`${t('approve')} × ${list.length} ok`, 'ok');
     }).catch((e) => {
-      // 失败只提示：不写本地状态、不把闸标成已批准
+      // 失败只提示：不写本地状态、不把闸标成已批准。
+      // 别一律写成 missing-route——路由在但拒收时，那个标签会把人引去查错地方。
       setNote(`POST gates/approve · ${e.message}`);
-      toast(`missing-route:gates/approve · ${e.message}`, 'error');
+      toast(`gates/approve · ${e.message}`, 'error');
       report('gates/approve:fail', e.message);
     }).finally(() => setBusy(false));
   }

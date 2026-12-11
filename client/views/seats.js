@@ -30,17 +30,24 @@
     function release(seat, decision) {
       setBusy(seat.slug);
       setNote(null);
+      // 路由主键是 seat（index.js:803 读 body.seat，slug 只作回退）。
+      // 这里曾经只发 slug: —— 路由取 body.seat 得到空串，按钮每次都抛 unknown seat。
       call('seats/release', {
-        slug: seat.slug,
+        seat: seat.slug,
         work: seat.currentWork || undefined,
         stage: seat.stage || undefined,
         reason: decision === 'reclaim' ? t('reclaimReason') : t('releaseReason'),
-      }).then(() => {
-        setNote(`${seat.slug}: ok`);
+      }).then((value) => {
+        setNote(`${seat.slug}: ${value && value.seat ? value.seat.status || 'ok' : 'ok'}`);
         ui.refresh();
       }).catch((e) => {
-        report(`missing-route:seats/release`, `${seat.slug}: ${e.message}`);
-        setNote(`${t('pendingRoute')} POST /api/content-company/seats/release · ${e.message}`);
+        // 别把所有失败都写成「路由未上线」：路由在但拒收（如 unknown seat）时，
+        // 那个标签会把人引去查路由，而不是查载荷。
+        const missing = /not found|no such route|missing-route/i.test(e.message || '');
+        report(missing ? 'missing-route:seats/release' : 'seats/release:fail', `${seat.slug}: ${e.message}`);
+        setNote(missing
+          ? `${t('pendingRoute')} POST /api/content-company/seats/release · ${e.message}`
+          : `seats/release · ${seat.slug} · ${e.message}`);
       }).finally(() => setBusy(null));
     }
 

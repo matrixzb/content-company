@@ -766,8 +766,10 @@ export function apply(ctx, config = {}) {
       const gate = String(item.gate || '');
       if (!GATES[gate]) { refused.push({ gate, reason: 'unknown gate id' }); continue; }
       const decision = item.decision === 'rejected' ? 'rejected' : 'approved';
-      const actor = String(item.actor || '');
-      const reason = String(item.reason || '');
+      // 整批批准时 actor/reason 只在顶层写一次（面板就是这么发的）：逐条回退到顶层，
+      // 否则每条都会因「缺 actor」被拒，整批看起来失败——那是载荷形状问题，不是闸的问题。
+      const actor = String(item.actor ?? body.actor ?? '');
+      const reason = String(item.reason ?? body.reason ?? '');
       // 人工闸：必须留下人名与理由，否则这条批准不可审计 ⇒ 拒绝写入。
       if (GATES[gate].humanRequired !== false && (!actor || !reason)) {
         refused.push({ gate, reason: 'human gate needs actor + reason（人工闸要有署名和理由）' });
@@ -801,7 +803,8 @@ export function apply(ctx, config = {}) {
   /** 席位收单/归位：busy → idle，清掉 currentWork 与 stuckAtGate。 */
   route('/api/content-company/seats/release', async (body) => {
     if (!store) throw new Error(`storage unavailable: ${storeError}`);
-    const slug = String(body.seat || '');
+    // 主键是 seat；面板历史版本发的是 slug，留一条回退免得按钮永远「unknown seat」。
+    const slug = String(body.seat || body.slug || '');
     const seat = seatCache.find((s) => s.slug === slug);
     if (!seat) throw new Error(`unknown seat: ${slug}`);
     const snap = await loadAll(store);
