@@ -127,8 +127,14 @@ test('D1 company_assign 进 script 阶段：G-script 未批 ⇒ 打回（不写 
       work: '某作品', stage: 'script', seat: 'screen-writer', outputs: ['script/screenplay-ep1.md'],
     });
     assert.equal(r.ok, false, '剧本未过闸就放行进 script ⇒ G-script 闸在工具层失效');
-    assert.equal(r.error, 'dispatch rejected by write-permission guard',
-      `应被派单闸打回，实际 error=${r.error}`);
+    /*
+     * 12-11 翻向（原断言钉的是 'dispatch rejected by write-permission guard'）：
+     * 这一路走的是**人工闸未批**分支，与写权越权是两件事——本用例自己就断言
+     * violations 为空（"唯一变量是闸"），却钉着写权守卫的文案，等于把误导固化。
+     * 写权越权的文案仍由 tests/write-boundary.test.js B1 钉住，两条各归各位。
+     */
+    assert.equal(r.error, 'dispatch blocked by unapproved human gate',
+      `应被派单闸打回（并说清是闸不是写权），实际 error=${r.error}`);
     assert.ok((r.blocked || []).some((b) => /G-script/.test(b)),
       `回执要写明卡在哪个闸，实际 blocked=${JSON.stringify(r.blocked)}`);
     assert.deepEqual((r.violations || []), [], '不该混入写权违规（唯一变量是闸）');

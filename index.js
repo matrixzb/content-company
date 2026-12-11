@@ -350,7 +350,9 @@ export function apply(ctx, config = {}) {
         missingGates: chk.missingGates,
       });
       return {
-        ok: false, error: 'dispatch rejected by write-permission guard',
+        // 文案要与写权守卫区分开：这里是**人工闸未批**（去 gates/approve 批），
+        // 不是产出越权（去改 outputs 契约）。两处混用同一字符串会让调用方修错方向。
+        ok: false, error: 'dispatch blocked by unapproved human gate',
         blocked: chk.missingGates.map((g) => `阶段 ${stage} 的闸未过：${g}`),
         gates: chk.gates || [], missingGates: chk.missingGates,
         humanRequired: chk.humanRequired,
