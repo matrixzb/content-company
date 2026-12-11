@@ -20,7 +20,7 @@ import {
   guardDispatch, guardAcceptance, GATES, GATE_IDS, gatesForStage, contractPaths,
   onDemandForStage, isOnDemandSeat, RESERVED_WORK_NAMES,
   claimEligibility, declineHandoff, forceAssignOnAllDecline,
-  seatStageOf, isOpenHandoff, unpassedGates,
+  seatStageOf, isOpenHandoff, unpassedGates, seatArtifactRow,
   COMPANY_METRICS, METRIC_NAMES, normalizeMetric, checkMetricValue,
 } from './lib/tools.js';
 
@@ -728,6 +728,31 @@ export function apply(ctx, config = {}) {
       records: gateRows(store, work),
       reservedWorkNames: [...RESERVED_WORK_NAMES],
       onDemandSeats: onDemandForStage(seatCache, body.stage ? String(body.stage) : '').map((s) => s.slug),
+      // T8（docs/P1-VIDEO-SCOPE.md:101-105）：把「席位声明的期望产出」和「磁盘上实际有的」
+      // 并排列出来。只摊事实——该不该收仍归人工闸，这里绝不下判断。
+      // 范围：body.stage 优先 → body.seats 白名单 → 否则「声明了契约」的全部席位（上限 13，超了如实标）。
+      ...(() => {
+        const want = Array.isArray(body.seats) ? body.seats.map(String) : [];
+        const scope = body.stage
+          ? seatCache.filter((s) => seatStageOf(s) === String(body.stage))
+          : want.length
+            ? seatCache.filter((s) => want.includes(s.slug))
+            : seatCache.filter((s) => contractPaths(s).length > 0);
+        let dir = null;
+        try { dir = resolveWorkDir(cfg.worksRoot, work || ''); } catch { dir = null; }
+        const CAP = 13;
+        return {
+          artifacts: scope.slice(0, CAP).map((s) => seatArtifactRow(s, dir)),
+          artifactsScope: {
+            by: body.stage ? 'stage' : want.length ? 'seats' : 'declared-contracts',
+            seats: scope.length,
+            truncated: scope.length > CAP ? scope.length - CAP : 0,
+          },
+          artifactsNote: work
+            ? null
+            : '未指定 work ⇒ 所有行 skipped:true（落盘比对需要作品目录，空着不等于都交了）',
+        };
+      })(),
     };
   });
 
