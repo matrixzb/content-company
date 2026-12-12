@@ -1,0 +1,15 @@
+# roleflow-identity — 以 patch 方式给工作区 bundle `content-company` 补一条插件行。
+#
+# 写法实测出处（本机已装且可跑的同类 bundle）：
+#   content-company/cordis.patch.yml:1-8  —— 单个 `- insert:` 段，行内字段 id/name/config，
+#   并注明「浏览器半边的模块 id 必须等于行的 name（裸包名）」。
+# patch 文件路径由 bundle 清单声明：content-company/package.json:43  `"dsh": { "bundle": { "patch": "./cordis.patch.yml" } }`
+# 浏览器半边声明与 ./client 导出：content-company/package.json:12-18（exports.client）与 :44-48（dsh.client）
+# 纪律：绝不直接改 profile 根的 package.json / cordis.patch.yml（dsh-doc 的
+#   references/plugin-development.md:5）；安装由 plugin_manager install_bundle 完成（本步不安装）。
+- insert:
+    - id: roleflow-identity
+      name: 'roleflow-identity'
+      # 身份底座在 M0 无 UI 交互（PLAN §3），但 §3 要求提供只读列表面板，
+      # 故 client.js 注册一个只读面板；面板只读 persons 表，不写任何东西。
+      config: {}

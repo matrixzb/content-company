@@ -1,0 +1,23 @@
+{
+  "name": "roleflow-identity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "roleflow 身份底座（M0）：Person / 渠道绑定 / whoami —— 只管身份，不管空间与任务。",
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "cordis", "roleflow"],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "client.js", "lib/", "cordis.patch.yml"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web", "immediately": true, "inject": [] }
+  },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "check": "node --check index.js && node --check client.js && node --check lib/descriptors.mjs && node --check lib/host.mjs",
+    "test": "node --test tests/"
+  }
+}
