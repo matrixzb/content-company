@@ -207,3 +207,5 @@
 - 2026-12-12 23:55:38 (L0 · ledger-edit, agent-side) LEDGER.md 再清 12 行补档过程条目（修法已定/六段切法/第 1 段回执/15 段切点/不动 roleflow/seg02 待归档）｜ 台账 83→71 行 ｜ 变更登记块未动
 - 2026-12-13 00:23:08 (ledger-write) [61db] active append → `LEDGER.md` 84 行 · revision→219 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
 - 2026-12-13 01:48:02 (ledger-write) [61db] active append → `LEDGER.md` 101 行 · revision→220 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
+- 2026-12-13 02:31:17 (ledger-write) [61db] decisions append → `decisions` 1 行 · revision→221 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
+- 2026-12-13 02:31:30 (ledger-lessons) [61db] lessons add → `lessons` 8 行 · revision→222 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
