@@ -209,3 +209,9 @@
 - 2026-12-13 01:48:02 (ledger-write) [61db] active append → `LEDGER.md` 101 行 · revision→220 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
 - 2026-12-13 02:31:17 (ledger-write) [61db] decisions append → `decisions` 1 行 · revision→221 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
 - 2026-12-13 02:31:30 (ledger-lessons) [61db] lessons add → `lessons` 8 行 · revision→222 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
+- 2026-12-13 02:56:48 (ledger-write) [61db] active append → `LEDGER.md` 111 行 · revision→223 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
+- 2026-12-13 02:59:42 (ledger-write) [61db] active append → `LEDGER.md` 119 行 · revision→224 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
+- 2026-12-13 03:03:53 (ledger-write) [61db] active append → `LEDGER.md` 125 行 · revision→225 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
+- 2026-12-13 03:14:46 (ledger-write) [61db] active append → `LEDGER.md` 132 行 · revision→226 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
+- 2026-12-13 03:31:30 (ledger-write) [61db] active append → `LEDGER.md` 141 行 · revision→227 · `session-61db01d4-a646-44db-b501-cb33439a0f76`
+- 2026-12-13 03:47:28 (ledger-write) [61db] active append → `LEDGER.md` 150 行 · revision→228 · `session-61db01d4-a646-44db-b501-cb33439a0f76`

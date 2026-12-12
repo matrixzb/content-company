@@ -81,21 +81,70 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 可恢复面：只有我压缩块里带过的那部分标题/口径（b21/b23 等，`decompress` 可回看）⇒ 若需要，只能**部分重建**，不是逐字全量。
 - 未受影响：本仓 LEDGER 94 行、卡片 D1–D12、归档 324 行、基线测试 256/256、八岗 8/8 生效。
 
+## 12-13 02:55 · roleflow M0 落盘 + 记忆纳管 + 本回合"输出两次"根因
+
+- **roleflow-identity M0 已提交 `adbde6d`**（6 文件 518 行：`roleflow-identity/index.js` 82 / `client.js` 107 / `lib/host.mjs` 201 / `lib/descriptors.mjs` 90 / `package.json` / `cordis.patch.yml` 15）。`node --check` 4/4 过。语义：三工具 `roleflow_person_add` / `roleflow_person_bind` / `roleflow_whoami`；`identity.roles` 严格 4 角色（超出进 `rolesRejected`）；同名不同人 add 打回给 candidates；同一 (type,externalId) 已属他人→打回不改绑（D10）；`whoami` 未命中→`needsBinding:true`+knownPersons、多命中→`ambiguous:true`；存储 unit `roleflow-identity`/per-record/表 `persons`；面板只读无写按钮；**不导出 Config**。
+- **记忆已纳入版本控制：提交 `175fa12`**（`.gitignore:38` 保留 `/content-company-ledger-memory/`，`:47-48` 追加 `!/content-company-ledger-memory/` + `!/content-company-ledger-memory/**`）。实测 `git check-ignore content-company-ledger-memory/LEDGER.md` → exit 1（未被忽略）。**只 commit 未 push**（远端 `github.com/matrixzb/content-company.git` 公开，记忆含原话与本机路径）。
+- **未生效点**：宿主实时 Config 目录 `listConfigs name=roleflow-identity` → total 0；对照 `name=content-company` → `status:"absent"`（无 Config 的条目也在目录里）⇒ `cordis.patch.yml` 两行还没进运行中的宿主进程。生效两条路：`plugin_manager install_bundle target="link:/Users/wingzb/deepseek-harness/content-company/roleflow-identity"`（需批准）或重启 DSH。**尚未执行安装。**
+- **HTTP 验证受阻**：带 token 的 curl 被 CC Safety Net 拦（`secret.basename.env`，`.env` 是敏感路径，不重试不绕路）。路由是否注册要等插件激活后在画布/GUI 里验。
+- **用户问"这个会话为什么输出两次"已答**：m00344 与 m00427 是同一段**台账插件每回合注入**（回执+设置块），`session_history` 搜"本轮台账被改动"零命中 ⇒ 它是临时注入、不是消息记录。触发＝**turn 1 从未结束**（已 step 177+），每开新 step 就重注入一次。根因是我挂着回合几小时做失败委派 ⇒ 纪律：一个回合做完一件事就结束。
+- **教训（委派）**：成员不边做边落盘就丢工——`lib-scout`、`rf-m0-scaffold` 耗尽额度零产出；`lib-contract` 报 `Unsupported content type: image/jpeg` 只剩 466B 笔记。单产出物任务不该委派（工具层 `parallel-missed`）。验证席位生效要按宿主 slug 形式 `custom-<md5(id)前8位>` 查 `merged/roster.json`。
+- **旧 DECISIONS.md（D13–D54）判定不可恢复**（已在 b49 记录，此处仅存索引）。
+
+## 12-13 02:59 · conform 干跑结论：唯一"缺失"与用户决策冲突，未 apply
+
+- `ledger_conform`（干跑）verdict `upgradeable`，`needsAI: []`，可修项**只有一条**：往 `.gitignore` 末尾压回 `/content-company-ledger-memory/`，理由是「第 3 代要求记忆绝不能被误提交；最后命中规则是 `!/content-company-ledger-memory/`（取消忽略）」。**未 apply**——它会撤销 `175fa12` 的纳管决定，退回单副本状态（正是 D13–D54 丢过的形态）。
+- 清单里没有声明"故意跟踪"的开关：`.dsh-ledger.json`（`projectId 5b23c4562ee8e510`、`protocolVersion: 3`、`memoryRoot: content-company-ledger-memory`、`autoGitAdd: false`、`revision 223`）无 gitignore  posture 字段；`~/.dsh/plugin-data/dsh-ledger-memory/` 只有数据（blocks/capsules/board-roots/owed/capabilities），无插件源码可查判据。⇒ **这条 conform 警告会长期存在**，属已接受的偏差；要消除只能改插件 `v3-conformance` 判据（未做）。
+- 其余合规：`protocol.missing: []`，`outdated: false`；活跃台账 111/300 行（面板 300 覆盖清单里的旧值 150）。
+- **重复注入已止**：turn 1 结束、turn 2 开始（m00605「turn 2, step 6」）⇒ 印证「每 step 重注入」的诊断。纪律保留：一个回合做完一件事就结束。
+- 仍待用户定：装 roleflow ＝ 我 `install_bundle target="link:/Users/wingzb/deepseek-harness/content-company/roleflow-identity"`（需批准）还是他重启 DSH。
+
+## 12-13 03:01 · 用户已重启 DSH（载入 cordis.patch.yml）⇒ 验激活
+
+- User said (m00621):「重启完了」——选了「自己重启 DSH」这条路，不用我 `install_bundle`。重启后 Web GUI URL 变为 `http://127.0.0.1:54992`（原 50847）。
+- 待验三件事（本轮在做）：① 宿主实时插件目录有无 roleflow-identity（`cordis_inspect_query platform=host provider=Config method=listConfigs input={name:"roleflow-identity"}`，重启前是 `{entries:[],total:0}`）；② 三工具 `roleflow_person_add` / `roleflow_person_bind` / `roleflow_whoami` 是否对会话可见、能否真调；③ 只读路由 `/api/roleflow-identity/persons`（带 token 的 curl 会被 Safety Net 拦，改走 GUI/面板验）。
+- 若 patch 仍未生效：回退方案＝`plugin_manager install_bundle target="link:/Users/wingzb/deepseek-harness/content-company/roleflow-identity"`（需批准）。
+
+## 12-13 03:14 · M0 首次真机调用：工具已可见，存储单元名被打回并修好
+
+- **安装生效路径确认**：`plugin_manager install_bundle target="link:…/roleflow-identity"` 后无需重启即出现 `include:roleflow-identity`（`fiberPhase:"active"`，`total:261`）⇒ 之前「patch 不生效」的根因就是**包没安装**（bundle 自带的 `cordis.patch.yml` 只在安装时被合成）。`listConfigs name=roleflow-identity` → 1 条 `{"id":"include:roleflow-identity","status":"absent"}`（`status:"absent"` ＝ 没有用户配置，符合「不导出 Config」的设计）。
+- **三工具在本会话直接可调用**（动态注册对已存在的会话也可见）：`roleflow_whoami` 首次实测返回 `{"ok":false,"error":"存储未就绪：invalid unit name 'roleflow-person'"}`。
+- **根因＝kv 单元名不许有连字符**（对照既有用量 `content_company`、`dsh_company`）。修复：`roleflow-identity/lib/descriptors.mjs:18` `STORE_UNIT` 从 `'roleflow-person'` 改为 `'roleflow_person'`，注释里保留报错原文与对照；`node --check` 4/4 通过。单元名是**唯一**改动点（表名 `persons` 与其余代码不动）。⇒ 以后写新包：kv unit 用下划线，包名/路由才用连字符。
+- **重载代价**：link 安装让改源码即时可见，但模块已加载。`set_plugin` 需传 `entryId`（传 slug 报 `unknown-plugin`）；`include:roleflow-identity` 关→开两次都是 `application:"restart-required"`（`restartReason:"unmanaged-plugin`），最终状态＝**enabled:true**。⇒ 需要用户再重启一次 DSH，重启后我继续跑 M0 验收（add/bind/whoami 三件套 + `/api/roleflow-identity/persons` 只读路由）。
+
+## 12-13 03:31 · 全线未完成项盘点（读台账 + 两份 PLAN + 代码实测校正）
+
+- 用户问 (m00733):「目前总体任务尚未完成的还有哪些」。答复按三条线给出（A roleflow / B content-company 分期 / C 收尾卫生）。
+- **代码实测校正（不靠回忆）**：`seats/*.json` 计数 **36**（对齐 PLAN-ONE-PLUGIN §10.3 的 36 岗口径）；10 道闸 id 全在代码里（`G0-brief`/`G1-bible`/`G-script`/`G2-draft`/`G3-continuity`/`G3-reader`/`G4-review`/`G4-deflash`/`G5-canvas-approve`/`G6-doubao-confirm`/`G7-publish-confirm`/`G-list`）；写权两件套之一已落＝`RESERVED_WORK_NAMES = ['_production','library','handoff']`（`lib/tools.js:599`，拒写在 `lib/tools.js:854`）；花费中心后端 `lib/costs.js`（`/api/content-company/costs` 读流水、`/costs/scan` 扫盘聚合成流水行）；度量受控词表＝`COMPANY_METRICS` + `normalizeMetric`（`lib/analytics.js:11,105-108`）。
+- **P1.5 漫画线确认未开工**：`lib/tools.js:34` 仍是 `export const LINES = ['novel', 'video']`，无 `'comic'` ⇒ `LINE_STAGES.comic`、11 席补段名、新岗 `panel-artist`/`letterer`、工作台 C 页面四步全未做。P2（小说工坊内收 + UI 重设计）未开工。
+- **未验收项**：`docs/0004-first-session-brief.md:41-45` 首启 5 条验收**一条未勾**，其中 3 条现在可直验（插件可见无校验错 / `company_status` 真实落盘 / `stage-map.md` 与两份盘点行号一致）；一页五区（面板代码在 `client/`，`panel/` 目录不存在）逐区完成度**本轮未核**。
+- **roleflow 未完成的四件事**：① M0 验收未跑（模块已加载，`set_plugin` 两次都 `restart-required` ⇒ 等用户再重启一次，再跑 add/bind/whoami + `/api/roleflow-identity/persons`）；② M0 判据里 IM 那半从未实测，且**M0 本身达不成**（面板刻意只显人名+角色，消息真实字段要 M1 才拿到）⇒ 判据需改或挪到 M1；③ M1–M5 全部未开工；④ PLAN-ROLEFLOW-PLUGIN §10 五条未决待用户裁定（首要形态 / 是否 patch dsh-core / 与 teamflow 关系 / `subagent-session-91b7755c-…json` 样本仍缺 / seat 是否成为 Actor `seat:<slug>`）。
+- **收尾未清**：`roleflow-identity/lib/descriptors.mjs`（unit 名修复）未提交；`docs/PLAN-ROLEFLOW-PLUGIN.md`、`docs/PLAN-ROLEFLOW-6X.md` 未跟踪；记忆已提交（`175fa12`/`ad26813`）但**未 push**（远端 `wingzb/content-company` 是公开仓库，故意先不推）。旧 `DECISIONS.md` D13–D54 仍为「不可逐字恢复、只能部分重建」的未关开口。
+
+## 12-13 03:47 · M0 验收跑出一半：whoami 永不命中已修，等再重启做 live 复核
+
+- 承接 (m00792):「重启 了DSH，把 M0 验收跑穿」。**live 实测已过**：`roleflow_person_add` 三人（小陈/小林/小周）、`roleflow_person_bind` 两条渠道（qq/10001、wechat/wx-xiao）落盘正确（`/Users/wingzb/.dsh/storages/roleflow_person/persons/<id>.json`，形状 `{"version":1,"record":{…}}`）；重复绑定按 D10 打回（原文：`该渠道身份已绑在「小周」(p-mxktdnfb) 上；改绑要显式走解绑，这里不代做`）；未登记身份回 `needsBinding:true` + 候选清单。
+- **M0 拦住的第一个真 bug**：`roleflow_whoami` 对已绑定的 qq/10001 回 needsBinding。根因＝`roleflow-identity/lib/host.mjs:177` 把两参谓词直接交给 `Array.filter`（`(p.channels||[]).filter(matchChannel)`）⇒ 第二参变下标、`c.externalId` 恒 undefined，永不命中；已改 `.filter((c) => matchChannel(p, c))`。**教训**：两参谓词交给 filter/find 会静默失效，只有宿主实机验收暴露。
+- **补了回归测试** `roleflow-identity/tests/identity.test.mjs`（假 kv：`loadAll()`→`{tables:Map([[PERSON_TABLE,Map(id→row)]])}`、`putRecord(table,id,row)`）：`node --test tests/` **6/6 绿**（含本 bug 的锁）。两次断言修正都是断言过严——needsBinding/命中分支压根不回 `person`/`needsBinding` 键，不是代码错。
+- 已提交 `595fa86 fix(roleflow): kv 单元名改下划线 + whoami 谓词传参 bug，并补 M0 回归测试`（含上轮的 `descriptors.mjs` STORE_UNIT 修复）。安装形态确认＝symlink `/Users/wingzb/.dsh/profiles/desktop/node_modules/roleflow-identity -> ../../../../deepseek-harness/content-company/roleflow-identity` ⇒ 改源码即时可见，但**已加载模块要重启**。
+- **待办（阻塞在用户侧）**：再重启一次 DSH，跑 live 复核＝`roleflow_whoami(qq/10001)` 应命中小周 + 只读路由 `/api/roleflow-identity/persons` 回三人；M0 才算穿（面板已可见但逐区未核）。
+- 未清：`docs/PLAN-ROLEFLOW-PLUGIN.md`、`docs/PLAN-ROLEFLOW-6X.md`、`docs/NOTE-EXPERT-LIB-CONTRACT.md`、`docs/audience/` 仍未跟踪（本轮只提交代码与测试，未代提交文档）。
+
 
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-13 03:47:28 (append) [61db] +9 行 → 131 行 · revision→228
+- 2026-12-13 03:31:30 (append) [61db] +9 行 → 122 行 · revision→227
+- 2026-12-13 03:14:46 (append) [61db] +7 行 → 113 行 · revision→226
+- 2026-12-13 03:03:53 (append) [61db] +6 行 → 106 行 · revision→225
+- 2026-12-13 02:59:42 (append) [61db] +8 行 → 100 行 · revision→224
+- 2026-12-13 02:56:48 (append) [61db] +10 行 → 92 行 · revision→223
 - 2026-12-13 01:48:02 (append) [61db] +7 行 → 82 行 · revision→220
 - 2026-12-13 00:23:08 (append) [61db] +12 行 → 65 行 · revision→219
 - 2026-12-12 23:50:58 (archive) [0299] -16 行 → 83 行 · revision→218
 - 2026-12-12 23:50:57 (archive) [0299] -16 行 → 99 行 · revision→217
 - 2026-12-12 23:50:57 (archive) [0299] -16 行 → 115 行 · revision→216
 - 2026-12-12 23:50:57 (archive) [0299] -16 行 → 131 行 · revision→215
-- 2026-12-12 23:50:57 (archive) [0299] -16 行 → 147 行 · revision→214
-- 2026-12-12 23:49:30 (archive) [0299] -16 行 → 163 行 · revision→213
-- 2026-12-12 23:49:30 (archive) [0299] -16 行 → 179 行 · revision→212
-- 2026-12-12 23:49:30 (archive) [0299] -16 行 → 195 行 · revision→211
-- 2026-12-12 23:49:30 (archive) [0299] -17 行 → 211 行 · revision→210
-- 2026-12-12 23:47:34 (archive) [0299] -17 行 → 228 行 · revision→209
