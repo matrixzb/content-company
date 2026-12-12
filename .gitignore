@@ -36,3 +36,13 @@ lessons
 goals
 extensions
 /content-company-ledger-memory/
+
+# ── 本项目显式例外：记忆目录纳入版本控制（2026-12-13，用户批准）────────────
+# 病根：记忆只有一份、且被上面全量挡住 ⇒ 12-09 旧工作区失踪后 D13–D54 无处可捞。
+# 只放开记忆目录；凭据仍由上方 *.pem / *.key / secrets/ / .env* 拦住，未放开。
+# ★ 注意：插件的 v3 合规判据把「记忆目录被忽略」当合规项（lib/v3-conformance.js
+#   ignoreStateOf：最后一条命中规则说了算）。若以后跑 ledger_conform/ledger_migrate
+#   带 apply，它会把忽略规则加回来 —— 届时需重新放开，或改在私有仓/离线备份里保副本。
+# ★ 提交仅在本机；是否 push 到远端由用户单独决定（远端若公开，记忆含原话与本机路径）。
+!/content-company-ledger-memory/
+!/content-company-ledger-memory/**

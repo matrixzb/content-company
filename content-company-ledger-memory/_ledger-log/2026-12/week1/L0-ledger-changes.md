@@ -1,0 +1,14 @@
+- 2026-12-07 20:08:33 (ledger-write) [b5d9] active replace → `LEDGER.md` 65 行 · revision→1 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 20:55:11 (ledger-write) [b5d9] decisions append → `decisions` 4 行 · revision→2 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 20:55:38 (ledger-write) [b5d9] active append → `LEDGER.md` 70 行 · revision→3 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 20:59:07 (ledger-write) [b5d9] active append → `LEDGER.md` 80 行 · revision→4 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 21:01:51 (ledger-write) [b5d9] active append → `LEDGER.md` 83 行 · revision→5 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 21:07:39 (ledger-write) [b5d9] active append → `LEDGER.md` 86 行 · revision→6 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 22:48:47 (ledger-write) [b5d9] active append → `LEDGER.md` 98 行 · revision→7 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 22:51:37 (ledger-write) [b5d9] active append → `LEDGER.md` 101 行 · revision→8 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 23:04:03 (ledger-write) [b5d9] active append → `LEDGER.md` 104 行 · revision→9 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 23:15:27 (ledger-write) [b5d9] active append → `LEDGER.md` 111 行 · revision→10 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 23:16:52 (ledger-write) [b5d9] active append → `LEDGER.md` 114 行 · revision→11 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 23:28:37 (ledger-write) [b5d9] active append → `LEDGER.md` 118 行 · revision→12 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 23:32:21 (ledger-write) [b5d9] active append → `LEDGER.md` 121 行 · revision→13 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
+- 2026-12-07 23:36:36 (ledger-write) [b5d9] active append → `LEDGER.md` 123 行 · revision→14 · `session-b5d9e853-0d05-4a2a-b485-69431d395d49`
