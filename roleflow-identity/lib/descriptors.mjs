@@ -10,8 +10,12 @@
 
 export const NS = 'roleflow-identity';
 
-/** kv 单元名沿用 PLAN :316 的 `roleflow-person`；单表 `persons`，渠道内嵌成数组。 */
-export const STORE_UNIT = 'roleflow-person';
+/**
+ * 单表 `persons`，渠道内嵌成数组。
+ * 单元名从 PLAN :316 的 `roleflow-person` 改成下划线形：kv 单元名不许有连字符，
+ * 实测报错原文 `invalid unit name 'roleflow-person'`（对照既有用量：`content_company`、`dsh_company`）。
+ */
+export const STORE_UNIT = 'roleflow_person';
 export const PERSON_TABLE = 'persons';
 
 /** 角色 id 固定五个（D4）。M0 不做角色权限推导，只登记与回显。 */

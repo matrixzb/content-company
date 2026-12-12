@@ -174,7 +174,10 @@ export async function whoami(store, args = {}) {
   };
   const hits = [];
   for (const p of persons) {
-    const ch = (p.channels || []).filter(matchChannel);
+    // ★ 必须显式传 person：Array.filter 只给 (element, index, array)，
+    //   直接 .filter(matchChannel) 会让第二参变成下标 ⇒ c.externalId 恒 undefined，永不命中。
+    //   实测：M0 验收里 qq/10001 明明已绑（bind 的 holder 检查能读到），whoami 却回 needsBinding。
+    const ch = (p.channels || []).filter((c) => matchChannel(p, c));
     if (ch.length) hits.push({ person: p, via: ch });
   }
   if (hits.length === 1) {
