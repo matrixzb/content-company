@@ -21,7 +21,7 @@ import path from 'node:path';
 
 import { countVideoSegments, readVideoUnitPrice } from '../lib/costs.js';
 import { loadSeats, validateSeat, checkOutputPaths, contractPaths, contractKind } from '../lib/tools.js';
-import { makeFakeCtx, SEATS_DIR, mkTmp, PKG_DIR } from './helpers/fake-ctx.js';
+import { makeFakeCtx, SEATS_DIR, mkTmp, PKG_DIR , SIG} from './helpers/fake-ctx.js';
 
 // ── 单价夹具：写一份画布 config.json 形状的临时文件（readVideoUnitPrice 只认这个形状）──
 const tmp = mkTmp('cc-price-');
@@ -105,7 +105,7 @@ writePrice(6);
 const f = makeFakeCtx({ config: { canvasConfigPath: priceFile } });
 
 test('上报一段 ⇒ 写 stage_log 流水行（event:video-segment / stage:generating），detail 带 segment+seconds', async () => {
-  const res = await f.call('company_record_video', { work: 'ep01', unit: 'EP1', segment: 1, seconds: 10 });
+  const res = await f.call('company_record_video', { ...SIG, work: 'ep01', unit: 'EP1', segment: 1, seconds: 10 });
   assert.equal(res.ok, true, JSON.stringify(res));
   assert.equal(res.recorded.event, 'video-segment');
   assert.equal(res.recorded.stage, 'generating');
@@ -120,8 +120,8 @@ test('上报一段 ⇒ 写 stage_log 流水行（event:video-segment / stage:gen
 });
 
 test('上报回执带回 ledger 计数与单价（不必再去 /costs 对一遍）', async () => {
-  await f.call('company_record_video', { work: 'ep01', unit: 'EP1', segment: 2, seconds: 12 });
-  const res = await f.call('company_record_video', { work: 'ep01', unit: 'EP1', segment: 3, seconds: 8 });
+  await f.call('company_record_video', { ...SIG, work: 'ep01', unit: 'EP1', segment: 2, seconds: 12 });
+  const res = await f.call('company_record_video', { ...SIG, work: 'ep01', unit: 'EP1', segment: 3, seconds: 8 });
   assert.equal(res.ledger.segments, 3, `三段都上报后应数到 3，实况 ${res.ledger.segments}`);
   assert.equal(res.ledger.seconds, 30);
   // 对象 bug 的钉子：单价读数是对象时 cents 会恒 null，这里必须是数出来的金额
@@ -131,12 +131,12 @@ test('上报回执带回 ledger 计数与单价（不必再去 /costs 对一遍�
 });
 
 test('同段重复上报不重复计数（幂等）', async () => {
-  const a = await f.call('company_record_video', { work: 'ep01', unit: 'EP1', segment: 3, seconds: 8 });
+  const a = await f.call('company_record_video', { ...SIG, work: 'ep01', unit: 'EP1', segment: 3, seconds: 8 });
   assert.equal(a.ledger.segments, 3, `重复上报后仍是 3 段，实况 ${a.ledger.segments}`);
 });
 
 test('seconds 缺失 ⇒ 打回，且不默认 10 秒', async () => {
-  const res = await f.call('company_record_video', { work: 'ep01', unit: 'EP1', segment: 9 });
+  const res = await f.call('company_record_video', { ...SIG, work: 'ep01', unit: 'EP1', segment: 9 });
   assert.equal(res.ok, false);
   assert.match(res.error, /seconds 必须是正整数/);
   assert.match(res.error, /不默认 10 秒/);
@@ -144,28 +144,28 @@ test('seconds 缺失 ⇒ 打回，且不默认 10 秒', async () => {
 
 test('seconds = 0 / 负数 / 小数 ⇒ 一律打回', async () => {
   for (const bad of [0, -5, 10.5]) {
-    const res = await f.call('company_record_video', { work: 'ep01', unit: 'EP1', segment: 9, seconds: bad });
+    const res = await f.call('company_record_video', { ...SIG, work: 'ep01', unit: 'EP1', segment: 9, seconds: bad });
     assert.equal(res.ok, false, `seconds=${bad} 应打回`);
     assert.match(res.error, /seconds 必须是正整数/);
   }
 });
 
 test('缺 unit / 缺 segment ⇒ 打回并说明记账维度', async () => {
-  const noUnit = await f.call('company_record_video', { work: 'ep01', segment: 1, seconds: 10 });
+  const noUnit = await f.call('company_record_video', { ...SIG, work: 'ep01', segment: 1, seconds: 10 });
   assert.equal(noUnit.ok, false);
   assert.match(noUnit.error, /unit 必填/);
-  const noSeg = await f.call('company_record_video', { work: 'ep01', unit: 'EP1', seconds: 10 });
+  const noSeg = await f.call('company_record_video', { ...SIG, work: 'ep01', unit: 'EP1', seconds: 10 });
   assert.equal(noSeg.ok, false);
   assert.match(noSeg.error, /segment 必填/);
 });
 
 test('保留名 work 打回（与派单同一个口径）', async () => {
-  const res = await f.call('company_record_video', { work: '_production', unit: 'EP1', segment: 1, seconds: 10 });
+  const res = await f.call('company_record_video', { ...SIG, work: '_production', unit: 'EP1', segment: 1, seconds: 10 });
   assert.equal(res.ok, false, '_production 是保留名，不该当 workId 记账');
 });
 
 test('works 表里没有该作品 ⇒ 台账仍写，但回执点明未派单', async () => {
-  const res = await f.call('company_record_video', { work: 'brand-new', unit: 'EP1', segment: 1, seconds: 10 });
+  const res = await f.call('company_record_video', { ...SIG, work: 'brand-new', unit: 'EP1', segment: 1, seconds: 10 });
   assert.equal(res.ok, true);
   assert.equal(res.workKnown, false);
   assert.match(res.note, /works 表里没有 brand-new/);
@@ -174,7 +174,7 @@ test('works 表里没有该作品 ⇒ 台账仍写，但回执点明未派单', 
 test('上报不推进阶段：works 行不被改动', async () => {
   f.seedWork({ id: 'stagecheck', line: 'video', stage: 'generating' });
   const before = f.snapshot().works.find((w) => w.id === 'stagecheck');
-  await f.call('company_record_video', { work: 'stagecheck', unit: 'EP1', segment: 1, seconds: 10 });
+  await f.call('company_record_video', { ...SIG, work: 'stagecheck', unit: 'EP1', segment: 1, seconds: 10 });
   const after = f.snapshot().works.find((w) => w.id === 'stagecheck');
   assert.equal(after.stage, before.stage, '上报只写台账，不碰阶段机');
 });

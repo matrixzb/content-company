@@ -17,7 +17,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { makeFakeCtx, mkTmp } from './helpers/fake-ctx.js';
+import { makeFakeCtx, mkTmp , SIG} from './helpers/fake-ctx.js';
 
 const ROUTE = '/api/content-company/seats/release';
 const SLUG = 'trend-scout'; // 真实席位（stage=brief），seats/ 归 p0-seats 维护，这里只读
@@ -26,7 +26,9 @@ const ctxFor = (seatRow) => makeFakeCtx({
   worksRoot: mkTmp('cc-release'),
   seed: { seats: [seatRow] },
 });
-const release = (h, body) => h.post(ROUTE, body);
+// 调用处补 D17 署名双键（裁定 D17）：真实面板请求会带 on_behalf_of / session_key，
+// 这里统一在 helper 里补上；本文件断言一律不动（缺键的拒绝行为由 tests/attribution-gate.test.js 专测）。
+const release = (h, body) => h.post(ROUTE, { ...SIG, ...body });
 const seatRow = (h, slug = SLUG) => h.snapshot().seats.find((s) => s.slug === slug);
 const releasedLog = (h) => h.snapshot().stage_log.filter((r) => r.event === 'released');
 

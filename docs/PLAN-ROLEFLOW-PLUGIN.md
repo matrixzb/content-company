@@ -271,6 +271,7 @@ Decision { id, kind: 'clarify'|'branch'|'scope'|'budget'|'sign-off', question, o
 - 状态灯复用 `sessionProjections` + `setSessionProjectionListener`（`dsh-team-rooms/lib/hub.ts:51-53/:449/:508-512`）。
 - 离线/等待的呈现照 team-rooms：`room_waiting` + `waitingOffline`（`hub.ts:627-648/:685/:86`）。
 - M0 只做**只读**列表：一个 Person 一行，显示其角色、当前会话、绑定的渠道账号、待答决策数。可写之后再谈交互设计。
+  - 已落地（`roleflow-identity/client.js`）：**当前会话**＝渠道绑定上的 `sessionKey` 去重去空，空则明写「无会话绑定（IM 桥未接通，`decisions/D15.md`）」——不猜；**待答决策数**在 M1 只能是占位「待 M4（决策队列未建）」，因为 Decision 属 M4（§9）且本包不跨包读 content-company（`decisions/D19.md`）。显示 0 会被读成"没有待答决策"，那是假话。
 
 ---
 
@@ -279,7 +280,7 @@ Decision { id, kind: 'clarify'|'branch'|'scope'|'budget'|'sign-off', question, o
 | 阶段 | 内容 | 验收（能演示什么） |
 |---|---|---|
 | **M0 身份层** | `roleflow-identity` 包：Person CRUD + 渠道绑定 + `roleflow_whoami` + 只读面板 | 在 IM 里发消息 → 面板上正确显示"这条消息属于 h-xiao，他有 dev/accept 两个角色"；同一人两个渠道归到一行 |
-| **M1 事件署名** | actor 双键事件流（复用 durable bus 形状）+ 按人查事件 | 任一动作后能查"谁干的、为谁干"，跨重启可查 |
+| **M1 事件署名** | actor 双键事件流（复用 durable bus 形状）+ 按人查事件 + 身份面板**只读查询台**（`decisions/D18.md`：写操作不进面板） | 任一动作后能查"谁干的、为谁干"，跨重启可查 |
 | **M2 角色与 SOA** | Role / RoleHolding / 委托 / 配额 + **职责分离校验** | 同人既开发又验收 → 被拒并留 `soa-violation`；同人跨任务多角色 → 允许 |
 | **M3 任务卡与状态机** | space/task/claim/complete/transfer（grants 校验）+ 审计日志 | 无权限的人 claim/迁移被拒；transfer 产生决策而非通用 approval |
 | **M4 决策队列 + 按人通知** | Decision + 三级投递（会话 → IM → 收件箱）+ 两段式 `roleflow_commit` | 打回带反馈**续问**同一子代理（`subagent_ref`）；批准只在被要求的人的会话里可提交 |
@@ -291,11 +292,15 @@ M0→M1 是硬门槛：身份层错了，上面全部塌，所以先让它单独
 
 ## 10. 未决（需用户裁定）
 
-1. **首要形态**：单人多角色（一人戴多帽，自己批自己那条链要能拆开）／真多人（多设备多平台，重点是归并与按人投递）／两者都要（M 顺序按此排）。这决定 M2 与 M4 谁先。
-2. **是否允许 patch dsh-core**（方案 B）。不允许就走 M4 两段式（已设计，可上线）。
-3. **与 teamflow 的关系**：并存（各管各的域）／逐步替换（roleflow 长出 dev 域后 teamflow 退役）／只给 content-company 当协作底座（不做 dev 语义）。
-4. **`subagent-session-91b7755c-…json` 仍未拿到** ⇒ 那份"无确认节点、无署名"的实际样本缺失，M2/M4 的取舍缺一条证据。
-5. 与 `dsh-company` 的关系：席位（seat）要不要成为 `Actor` 的一种（`seat:<slug>`）？倾向**要**，这样 content-company 的席位执行体可直接署名到人。
+1. **首要形态**：~~单人多角色／真多人／两者都要~~ **已裁 2026-12-13＝单人多角色优先**（一人戴多帽）。推论：M1 先开工且不依赖 IM 桥；M2 的 SOA 重心是"拆同人自批链"而非按人投递；M4 先做会话内 + 收件箱，IM 那级等桥接通。真多人形态留到 IM 桥接通后复议（M0 的 IM 判据同时挂起，见 `decisions/D15.md`）。
+2. **是否允许 patch dsh-core**（方案 B）：**已裁 2026-12-13＝不 patch**，走 M4 两段式（`roleflow_commit` + 本地 pending 文件）；代价＝不点回来就不生效（§11 已记）。宿主升级不会碎。
+3. **与 teamflow 的关系**：~~并存／逐步替换／只当底座~~ **已裁 2026-12-13＝并存，各管各的域**（teamflow 管研发域、roleflow 管内容制作域；不改 teamflow 一行、不镜像官方事件、不长 dev 域状态机；存储与署名口径各归各）⇒ 详见 `decisions/D20.md`。
+4. **`subagent-session-91b7755c-…json` 本机确认拿不到**：2026-12-13 复查过 `~/.dsh`（`sessions/`、`logs/`、`storages/`、`plugin-data/`）、`~/Library/Application Support/@deepseek-ai`、家目录 depth≤5 的 uuid 与 `subagent-session-*` 匹配，全空（搜索记录在 `decisions/D20.md` 末段）⇒ 那份"无确认节点、无署名"的样本**记为证据缺口，不再重搜**；涉及该取舍时只用已有样本 m00505 那轮作依据。
+5. 与 `dsh-company` 的关系：~~席位（seat）要不要成为 `Actor` 的一种（`seat:<slug>`）~~ **已裁 2026-12-13＝要，但只作修饰键**：事件署名硬门＝`human:<id>` + `session:<id>` 双键齐（缺键拒写），席位记在 `via.seat` 不进签名键、不作责任主体 ⇒ `stage_log` 新增 `on_behalf_of` + `session_key` 两列，`actor` 原义不动。详见 `decisions/D17.md`。
+
+6. 面板首要形态 **已裁 2026-12-13＝只读查询台**（whoami/列人/渠道绑定/待答决策数只读展示；改人、解绑、删除不进面板，写操作要进面板需另立决策）⇒ 见 decisions/D18.md，§9 的 M1 行已同步。注意这条与上面的 1 不是同一条：1 裁的是"单人多角色 vs 真多人"。
+7. 包结构 **已裁 2026-12-13＝保持两包，面板路由各挂各的**（roleflow-identity / content-company 不合并，不把六个工具搬进 company 包）⇒ 见 decisions/D19.md。跨包只读引用、不共表。
+8. §10 五条原有未决**只剩"缺样本"这一条客观缺口**（上面 4，已记为证据缺口）；1/2/3/5 与新增的 6/7 全部已裁。卡片对应：2→D16、5→D17、6→D18、7→D19、3→D20；**1 的裁定只落在本文件正文与 `decisions/D15.md`（M0 的 IM 判据挂起），没有独立卡**——补记时别误以为漏了编号。
 
 ---
 

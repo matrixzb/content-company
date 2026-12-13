@@ -28,7 +28,7 @@ import path from 'node:path';
 import {
   checkInputs, stageCompletionSignals, LINE_STAGES, STAGE_REQUIREMENTS,
 } from '../lib/tools.js';
-import { makeFakeCtx, mkTmp } from './helpers/fake-ctx.js';
+import { makeFakeCtx, mkTmp , SIG} from './helpers/fake-ctx.js';
 
 const WORK = '接力片';
 const BRIEF_SEAT = 'editor-in-chief';   // seats/editor-in-chief.json：stage brief, gate G0-brief
@@ -132,7 +132,7 @@ test('A4 工具层接力：brief 派完 → company_next 指向 bible → bible 
       h.seedRow('stage_log', { id: `gate-${g}`, work: WORK, line: 'video', unit: null, stage: 'brief', seq: 1, at: at(), event: 'gate', gate: g, decision: 'approved', actor: 'human' });
     }
 
-    const first = await h.call('company_assign', { work: WORK, stage: 'brief', seat: BRIEF_SEAT });
+    const first = await h.call('company_assign', { ...SIG, work: WORK, stage: 'brief', seat: BRIEF_SEAT });
     assert.equal(first.ok, true, `第一站就该派得出去，实际 ${JSON.stringify(first)}`);
 
     const nxt = await h.call('company_next', { work: WORK });
@@ -142,7 +142,7 @@ test('A4 工具层接力：brief 派完 → company_next 指向 bible → bible 
     assert.ok(Array.isArray(nxt.missingGates), 'next 要回读闸状态（旧版不传 gateRows ⇒ 闸信息恒空）');
     assert.equal(nxt.gateBlocked, false, '两站的闸都批过了，不该报闸阻塞');
 
-    const second = await h.call('company_assign', {
+    const second = await h.call('company_assign', { ...SIG,
       work: WORK, stage: 'bible', seat: BIBLE_SEAT, outputs: ['bible.md'],
     });
     assert.equal(second.ok, true, `第二站派不出去 = 链条仍自锁，实际 ${JSON.stringify(second)}`);
@@ -185,7 +185,7 @@ test('A5 contentCheckLevel：publish 说清只做到关键词粗筛，script 说
       });
       // 席位用 compliance-reader（它的写域就是这条前置，见 E1）；publisher-tool 的写域是
       // post/成片.mp4 + publish/record.md，写 compliance/ 会被写权守卫打回，那是另一条口径。
-      const r = await h.call('company_assign', {
+      const r = await h.call('company_assign', { ...SIG,
         work: WORK, stage: 'publish', seat: 'compliance-reader', outputs: ['compliance/review-ep1.md'],
       });
       assert.equal(r.ok, true, `前置齐 + 闸批了就该放行，实际 ${JSON.stringify(r)}`);

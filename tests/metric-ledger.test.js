@@ -18,7 +18,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { normalizeMetric, checkMetricValue, COMPANY_METRICS, METRIC_NAMES, loadSeats, validateSeat } from '../lib/tools.js';
-import { makeFakeCtx, SEATS_DIR } from './helpers/fake-ctx.js';
+import { makeFakeCtx, SEATS_DIR , SIG} from './helpers/fake-ctx.js';
 
 // ── A. 词表 ──────────────────────────────────────────────────────────────────
 
@@ -95,7 +95,7 @@ const f = makeFakeCtx({});
 f.seedWork({ id: 'ep01', line: 'video', stage: 'generating' });
 
 test('上报成功：写流水行，stage 恒 null（不推进任何阶段）', async () => {
-  const r = await f.call('company_record_metric', {
+  const r = await f.call('company_record_metric', { ...SIG,
     work: 'ep01', unit: 'EP1', metric: '完播率', value: 62, source: '抖音创作者后台',
   });
   assert.equal(r.ok, true, `上报应成功：${r.error}`);
@@ -108,7 +108,7 @@ test('上报成功：写流水行，stage 恒 null（不推进任何阶段）', 
 });
 
 test('同一度量二次上报不覆盖：取 seq 最新并报 reports=2', async () => {
-  const r = await f.call('company_record_metric', {
+  const r = await f.call('company_record_metric', { ...SIG,
     work: 'ep01', unit: 'EP1', metric: '完播率', value: 71, source: '抖音创作者后台（修正）',
   });
   assert.equal(r.ok, true, r.error);
@@ -118,10 +118,10 @@ test('同一度量二次上报不覆盖：取 seq 最新并报 reports=2', async
 });
 
 test('缺 unit / 缺 source 打回：回流数据必须绑到 (work,unit) 且有可读来源', async () => {
-  const noUnit = await f.call('company_record_metric', { work: 'ep01', metric: '完播率', value: 62, source: 'x' });
+  const noUnit = await f.call('company_record_metric', { ...SIG, work: 'ep01', metric: '完播率', value: 62, source: 'x' });
   assert.equal(noUnit.ok, false, '缺 unit 应打回');
   assert.match(noUnit.error, /unit/);
-  const noSource = await f.call('company_record_metric', { work: 'ep01', unit: 'EP1', metric: '完播率', value: 62 });
+  const noSource = await f.call('company_record_metric', { ...SIG, work: 'ep01', unit: 'EP1', metric: '完播率', value: 62 });
   assert.equal(noSource.ok, false, '缺 source 应打回');
   assert.match(noSource.error, /source/);
 });

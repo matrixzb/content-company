@@ -2,7 +2,8 @@
  * views/gates.js — 闸面板（待人工闸列表 + 单条/批量批准）
  * 契约（名字不许改，实现在 p0-lib）：
  *   GET  /api/content-company/gates           → {ok:true, value:{gates:[…]}}
- *   POST /api/content-company/gates/approve   → body {items:[…], reason, actor}
+ *   POST /api/content-company/gates/approve   → body {items:[…], reason, actor, on_behalf_of, session_key}
+ *                                              （后两个是裁定 D17 的署名双键，见 docs/ATTRIBUTION-V0.md）
  * 路由未上线时：显示 missing-route:<路由名>，绝不本地落盘、绝不伪造成功。
  * 闸 id 用 lib/tools.js 的字面值（12 道），label 由 ui.GATE_LABELS 提供。
  */

@@ -38,6 +38,11 @@ export const SEATS_DIR = path.join(PKG_DIR, 'seats');
 /** 三个新岗的契约夹具（不是 seats/ 里的真文件；seats/ 归另一名成员）。 */
 export const FIXTURE_SEATS_DIR = path.join(PKG_DIR, 'tests', 'fixtures', 'seats');
 
+// 裁定 D17 的署名双键：既有测试的**调用处**统一补这两个参数（断言一律不动）。
+// 值刻意写成"具体的人名 + 会话标识"，因为 on_behalf_of 填保留词会被硬门打回（见 lib/attribution.js）。
+// 需要测硬门本身（缺键 / 保留词）的用例请显式传自己的值，别用这个常量。
+export const SIG = { on_behalf_of: '鱼', session_key: 'sess-regression' };
+
 export function mkTmp(prefix = 'cc-test-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
@@ -135,6 +140,14 @@ export function makeFakeCtx({ seatsRoot, worksRoot, knowledgeRoot, config = {}, 
     routes,
     logs,
     kvStore,
+    /**
+     * 等启动归位跑完再读快照。apply() 里的 boot（open store → restore()，index.js:103/112）
+     * 是异步的，而路由 handler 内部才 `await initialized`；所以「POST 之前读 snapshot」
+     * 会读到 restore 之前的旧值（seed 的 busy），POST 之后就变成 interrupted —— 看着像
+     * 被拒的调用改了席位，其实是夹具抢跑。任何要断言「这次调用没有副作用」的用例，
+     * 取基线之前先 await ready()。
+     */
+    async ready() { await post('/api/content-company/log'); },
     dirs: { worksRoot: worksDir, knowledgeRoot: knowledgeDir, seatsRoot: seats },
     call,
     post,

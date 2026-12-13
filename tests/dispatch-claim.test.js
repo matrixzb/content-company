@@ -17,7 +17,7 @@ import {
   claimEligibility, declineHandoff, forceAssignOnAllDecline,
   seatStageOf, isOpenHandoff, unpassedGates, gatesForStage,
 } from '../lib/tools.js';
-import { makeFakeCtx, SEATS_DIR, mkTmp } from './helpers/fake-ctx.js';
+import { makeFakeCtx, SEATS_DIR, mkTmp , SIG} from './helpers/fake-ctx.js';
 
 const seatOf = (slug) => JSON.parse(fs.readFileSync(path.join(SEATS_DIR, `${slug}.json`), 'utf8'));
 const ALL_SEATS = fs.readdirSync(SEATS_DIR).filter((f) => f.endsWith('.json'))
@@ -203,7 +203,7 @@ test('B1 company_assign 默认 claim：给阶段不匹配的席位派单 ⇒ 不
   const h = makeFakeCtx({ worksRoot: works });
   try {
     readyForScript(works, h);
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: WORK, stage: 'script', seat: 'editor-in-chief', outputs: ['brief.md'],
     });
     assert.equal(r.ok, false, 'claim 模式下阶段不匹配的指派应被拒');
@@ -225,7 +225,7 @@ test('B2 company_assign：席位合格时指派语义仍在（兜底不丢）', 
   const h = makeFakeCtx({ worksRoot: works });
   try {
     readyForScript(works, h);
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: WORK, stage: 'script', seat: 'story-architect', outputs: ['structure/outline.md'],
     });
     assert.equal(r.ok, true, `合格指派应放行，实际 ${JSON.stringify(r)}`);
@@ -241,7 +241,7 @@ test('B3 dispatchMode=assign 时不跑认单判定（口径可切回）', async 
   const h = makeFakeCtx({ worksRoot: works, config: { dispatchMode: 'assign' } });
   try {
     readyForScript(works, h);
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: WORK, stage: 'script', seat: 'editor-in-chief', outputs: ['brief.md'],
     });
     const hands = h.snapshot().handoffs.filter((x) => x.work === WORK && x.completedAt == null);
@@ -282,7 +282,7 @@ test('C1 /dispatch/claim accept：合格席位认单 ⇒ handoff status=claimed'
   const h = makeFakeCtx({ worksRoot: works });
   try {
     readyForScript(works, h);
-    const r = await h.post('/api/content-company/dispatch/claim', {
+    const r = await h.post('/api/content-company/dispatch/claim', { ...SIG,
       work: WORK, stage: 'script', seat: 'screen-writer', decision: 'accept',
       outputs: ['script/screenplay-01.md'],
     });
@@ -305,12 +305,12 @@ test('C2 /dispatch/claim decline：说不出归属的拒单被打回且不写盘
   const h = makeFakeCtx({ worksRoot: works });
   try {
     readyForScript(works, h);
-    const pre = await h.post('/api/content-company/dispatch/claim', {
+    const pre = await h.post('/api/content-company/dispatch/claim', { ...SIG,
       work: WORK, stage: 'script', seat: 'screen-writer', decision: 'accept',
       outputs: ['script/screenplay-01.md'],
     });
     assert.equal((pre.body.value || pre.body).ok, true, JSON.stringify(pre.body));
-    const r = await h.post('/api/content-company/dispatch/claim', {
+    const r = await h.post('/api/content-company/dispatch/claim', { ...SIG,
       work: WORK, stage: 'script', seat: 'screen-writer', decision: 'decline', reason: '手头满',
     });
     const v = r.body.value || r.body;
@@ -330,10 +330,10 @@ test('C3 /dispatch/claim decline 带归属 ⇒ 原单标 declined 并记下 redi
   try {
     readyForScript(works, h);
     // 不写 outputs：拒单要能把单甩给 story-architect，写死 screen-writer 的产出会判它越权
-    await h.post('/api/content-company/dispatch/claim', {
+    await h.post('/api/content-company/dispatch/claim', { ...SIG,
       work: WORK, stage: 'script', seat: 'screen-writer', decision: 'accept',
     });
-    const r = await h.post('/api/content-company/dispatch/claim', {
+    const r = await h.post('/api/content-company/dispatch/claim', { ...SIG,
       work: WORK, stage: 'script', seat: 'screen-writer', decision: 'decline',
       redirect_to: 'story-architect', reason: '结构这块架构师更合适',
     });
@@ -355,17 +355,17 @@ test('C4 /dispatch/resolve：全员拒单 ⇒ 总监强指派一人并带 forced
   const h = makeFakeCtx({ worksRoot: works });
   try {
     readyForScript(works, h);
-    const accept = await h.post('/api/content-company/dispatch/claim', {
+    const accept = await h.post('/api/content-company/dispatch/claim', { ...SIG,
       work: WORK, stage: 'script', seat: 'screen-writer', decision: 'accept',
     });
     assert.equal((accept.body.value || accept.body).ok, true, JSON.stringify(accept.body));
-    const decline = await h.post('/api/content-company/dispatch/claim', {
+    const decline = await h.post('/api/content-company/dispatch/claim', { ...SIG,
       work: WORK, stage: 'script', seat: 'screen-writer', decision: 'decline',
       redirect_to: 'story-architect', reason: '我接不了',
     });
     assert.equal((decline.body.value || decline.body).ok, true, JSON.stringify(decline.body));
 
-    const r = await h.post('/api/content-company/dispatch/resolve', { work: WORK, stage: 'script' });
+    const r = await h.post('/api/content-company/dispatch/resolve', { ...SIG, work: WORK, stage: 'script' });
     const v = r.body.value || r.body;
     assert.equal(v.ok, true, `收口应强指派，实际 ${JSON.stringify(v)}`);
     assert.equal(v.forced, true);
@@ -386,7 +386,7 @@ test('C5 /dispatch/resolve：没人可接时不硬指派', async () => {
   const h = makeFakeCtx({ worksRoot: works });
   try {
     readyForScript(works, h);
-    const r = await h.post('/api/content-company/dispatch/resolve', { work: WORK, stage: 'script' });
+    const r = await h.post('/api/content-company/dispatch/resolve', { ...SIG, work: WORK, stage: 'script' });
     const v = r.body.value || r.body;
     assert.equal(v.ok, false, `没有拒单/无人可接都不应指派，实际 ${JSON.stringify(v)}`);
     assert.equal(h.snapshot().handoffs.filter((x) => x.work === WORK && x.completedAt == null).length, 0,

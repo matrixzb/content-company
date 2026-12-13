@@ -11,7 +11,7 @@ import path from 'node:path';
 import {
   resolveWorkDir, isReservedWorkName, RESERVED_WORK_NAMES,
 } from '../lib/tools.js';
-import { makeFakeCtx } from './helpers/fake-ctx.js';
+import { makeFakeCtx , SIG} from './helpers/fake-ctx.js';
 
 const WORKS = '/tmp/cc-works-fixture';
 
@@ -61,13 +61,13 @@ test('工具层：company_assign 用保留名当 work 会被打回（ok:false + 
   const { slug, stage } = anyBriefSeatSlug();
   try {
     for (const name of ['_production', 'library', 'handoff']) {
-      const r = await h.call('company_assign', { work: name, stage, seat: slug });
+      const r = await h.call('company_assign', { ...SIG, work: name, stage, seat: slug });
       assert.equal(r.ok, false, `company_assign(work="${name}") 应被拒绝`);
       assert.match(String(r.error), /reserved|保留/,
         `拒绝理由应写明保留名（seat=${slug} stage=${stage}，实际: ${r.error}）`);
     }
     // 对照组：同一个席位 + 非保留名，不该因保留名报错
-    const ok = await h.call('company_assign', { work: '正常作品名', stage, seat: slug });
+    const ok = await h.call('company_assign', { ...SIG, work: '正常作品名', stage, seat: slug });
     assert.ok(!/reserved|保留/.test(String(ok.error || '')), `非保留名不该被保留名拦下：${ok.error}`);
   } finally {
     await h.dispose();

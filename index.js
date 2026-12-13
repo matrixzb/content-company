@@ -13,6 +13,10 @@ import {
   WORKS_TABLE, SEATS_TABLE, HANDOFFS_TABLE, STAGE_LOG_TABLE, KNOWLEDGE_TABLE,
 } from './lib/store.js';
 
+// 署名层（裁定 D17）：stage_log 事件行的双键硬门。校验只做格式 + 保留词 + 缺键拒写，
+// 身份由调用方自报（ctx 拿不到会话 id 与真人），不是安全边界，见 lib/attribution.js 文件头。
+import { resolveAttribution, attributionColumns } from './lib/attribution.js';
+
 import {
   STAGES, STAGE_REQUIREMENTS, LINE_STAGES, stagesOf, TOOL_DEFINITIONS, TOOL_NAMES,
   loadSeats, validateSeat, resolveWorkDir, checkInputs,
@@ -180,7 +184,14 @@ export function apply(ctx, config = {}) {
     return workId ? rows.filter((r) => !r.work || r.work === workId) : rows;
   }
 
-  async function appendGateRow(storeRef, { gate, work, line = null, unit = null, actor, reason, decision, batchId = null, humanRequired = true }) {
+  // 闸行也是 stage_log 事件行 ⇒ 走 D17 署名硬门（lib/attribution.js）。
+  // 触发方：面板 gates/approve（人在闸上点批准/打回）⇒ 人发起，不豁免。
+  // `actor` 语义不变（哪个执行体写的，缺省 'human'）；两列是新增的署名双键。
+  // 调用方必须把请求体里的 on_behalf_of / session_key 原样传进 attribution；
+  // 这里再校验一次是纵深防御：路由已把不合格的先收进 refused[]，所以正常路径不会抛。
+  async function appendGateRow(storeRef, { gate, work, line = null, unit = null, actor, reason, decision, batchId = null, humanRequired = true, attribution }) {
+    const at = resolveAttribution(attribution, { site: 'appendGateRow' });
+    if (!at.ok) throw new Error(at.error);
     const snap = await loadAll(storeRef);
     const seq = nextSeq(snap.stage_log);
     const id = `${work || 'global'}-gate-${gate}-${seq}`;
@@ -189,6 +200,7 @@ export function apply(ctx, config = {}) {
       stage: GATES[gate]?.stage || null, seq, at: new Date().toISOString(),
       event: 'gate', gate, decision, actor: actor || 'human', reason: reason || '',
       batchId, humanRequired,
+      ...attributionColumns(at),
     });
     return { id, seq, gate, decision };
   }
@@ -305,6 +317,13 @@ export function apply(ctx, config = {}) {
 
   async function companyDispatch(args = {}) {
     if (!store) return { ok: false, error: `storage unavailable: ${storeError}` };
+    // 署名双键硬门（裁定 D17）：company_assign 会写 5 条 stage_log 行（blocked / rejected×2 /
+    // claim-declined / dispatched），其中 4 条是**拒单侧的审计行**。所以校验必须在最前面、
+    // 任何 put 之前：缺任一键整次调用拒写，一条半行都不留。
+    // 触发方是工具面（模型替人发起派单），不是插件自发 ⇒ 不豁免。
+    const at = resolveAttribution(args, { site: 'tool:company_assign' });
+    if (!at.ok) return at;
+    const attrCols = attributionColumns(at);
     const workId = String(args.work || '');
     const stage = String(args.stage || '');
     const seatSlug = String(args.seat || '');
@@ -349,6 +368,7 @@ export function apply(ctx, config = {}) {
         stage, seq: nextSeq(snap.stage_log), at: new Date().toISOString(),
         event: 'blocked', seat: seatSlug, missingInputs: chk.missing, missingStages: chk.missingStages,
         actor: 'company', reason: `前置缺失：${[...chk.missing, ...chk.missingStages].join(', ')}`,
+        ...attrCols,
       });
       return {
         ok: false, error: 'missing prerequisites', missingInputs: chk.missing,
@@ -365,6 +385,7 @@ export function apply(ctx, config = {}) {
         actor: 'company', reason: `阶段 ${stage} 的闸未过：${chk.missingGates.join(', ')}`,
         blocked: chk.missingGates.map((g) => `阶段 ${stage} 的闸未过：${g}`),
         missingGates: chk.missingGates,
+        ...attrCols,
       });
       return {
         // 文案要与写权守卫区分开：这里是**人工闸未批**（去 gates/approve 批），
@@ -391,6 +412,7 @@ export function apply(ctx, config = {}) {
         actor: 'company', reason: guard.blocked.join('；'),
         blocked: guard.blocked, violations: guard.contract?.violations || [],
         zeroWrite: guard.zeroWrite === true,
+        ...attrCols,
       });
       return {
         ok: false, error: 'dispatch rejected by write-permission guard',
@@ -415,6 +437,7 @@ export function apply(ctx, config = {}) {
           event: 'claim-declined', seat: seatSlug, gate: seat.gate,
           actor: 'company', reason: elig.reason, blocked: elig.blockers,
           dispatchMode: 'claim',
+          ...attrCols,
         });
         return {
           ok: false, error: 'dispatch rejected by claim guard',
@@ -447,6 +470,7 @@ export function apply(ctx, config = {}) {
       event: 'dispatched', seat: seatSlug, gate: seat.gate,
       state: 'assigned', resumable: true,
       assignee: handoff.assignee, humanRequired: seat.human_required,
+      ...attrCols,
     });
     await put(store, SEATS_TABLE, seat.slug, {
       ...seat, status: 'busy', currentWork: workId,
@@ -493,6 +517,11 @@ export function apply(ctx, config = {}) {
   // 也不该被插件去读——所以这里只接受上报，数不到就留 unknown（见 countVideoSegments 的 note）。
   async function companyRecordVideo(args = {}) {
     if (!store) return { ok: false, error: `storage unavailable: ${storeError}` };
+    // 署名双键硬门（裁定 D17）：按秒计价的台账必须能回指「谁委托这次上报 + 哪个会话上报的」，
+    // 否则金额归因不到人。触发方是生成岗自己调工具 ⇒ 人发起，不豁免。
+    // 注意：本函数里 `at` 已是时间戳局部名 ⇒ 署名变量用 attr，别撞名。
+    const attr = resolveAttribution(args, { site: 'tool:company_record_video' });
+    if (!attr.ok) return attr;
     const workId = String(args.work || '');
     if (!workId) return { ok: false, error: 'work 必填（works 目录名）' };
     // 保留名/非法目录名同样打回（与派单同一个口径，见 resolveWorkDir 的保留名清单）。
@@ -541,6 +570,8 @@ export function apply(ctx, config = {}) {
       // detail 同步一份：countVideoSegments 与旧流水行都读 detail.seconds/segment，
       // 两处读法都要能命中，否则同一份账在两个读数里不一致。
       detail: { segment, seconds: numeric, retryCount: retryRaw ?? 0, note },
+      // 署名双键（D17）：金额与秒数要能回指委托人，缺键在上面就拒了，不会走到这里。
+      ...attributionColumns(attr),
     };
     await put(store, STAGE_LOG_TABLE, `${workId}-video-${unit}-${segment}-${seq}`, row);
 
@@ -571,6 +602,11 @@ export function apply(ctx, config = {}) {
   // 取数源不在我们手里（Q4，:128）：公司侧只定义结构，值由会话如实上报，数不到就不上报。
   async function companyRecordMetric(args = {}) {
     if (!store) return { ok: false, error: `storage unavailable: ${storeError}` };
+    // 署名双键硬门（裁定 D17）：回流数据要能回指「谁委托这次上报 + 哪个会话上报的」，
+    // 否则同一 (work,unit) 上多个来源的数分不清是谁灌的、无法复核。工具面自报 ⇒ 不豁免。
+    // （`at` 在本函数里是时间戳 ⇒ 署名变量用 attr。）
+    const attr = resolveAttribution(args, { site: 'tool:company_record_metric' });
+    if (!attr.ok) return attr;
     const workId = String(args.work || '');
     if (!workId) return { ok: false, error: 'work 必填（works 目录名）' };
     let dir = null;
@@ -612,6 +648,8 @@ export function apply(ctx, config = {}) {
       // detail 同步一份：读数（tree 聚合）与旧流水行读法都要能命中，
       // 同一份账在两个读数里必须一致（与 video-segment 同一口径）。
       detail: { metric: metric.id, metricLabel: metric.label, unitKind: metric.unit, value: numeric, source, note },
+      // 署名双键（D17）：缺键在函数开头就拒了，能到这里必然两键齐全。
+      ...attributionColumns(attr),
     };
     // 键含 seq ⇒ 同一 (work,unit,metric) 多次上报各留一行（数据会随时间修正，覆盖会丢历史）；
     // 读数侧按 seq 取最新（见 tree 路由的 metricsFor）。
@@ -805,10 +843,18 @@ export function apply(ctx, config = {}) {
         refused.push({ gate, reason: 'gate is not batchable（不可整批批准）' });
         continue;
       }
+      // 署名双键（裁定 D17）：闸行没有"谁委托 + 哪个会话"就不可归因 ⇒ 整条拒写，一行都不留。
+      // 与 actor/reason 同形：批量时顶层写一次，逐条回退到顶层（面板只在顶层带一次）。
+      const at = resolveAttribution({
+        on_behalf_of: item.on_behalf_of ?? body.on_behalf_of,
+        session_key: item.session_key ?? body.session_key,
+      }, { site: 'route:/api/content-company/gates/approve' });
+      if (!at.ok) { refused.push({ gate, reason: at.error }); continue; }
       done.push(await appendGateRow(store, {
         gate, work: item.work ? String(item.work) : null,
         line: item.line ? String(item.line) : null, unit: item.unit || null,
         actor, reason, decision, batchId: items.length > 1 ? String(body.batchId || 'batch') : null,
+        attribution: at,
       }));
     }
     return { ok: refused.length === 0, approved: done, refused };
@@ -829,6 +875,11 @@ export function apply(ctx, config = {}) {
   /** 席位收单/归位：busy → idle，清掉 currentWork 与 stuckAtGate。 */
   route('/api/content-company/seats/release', async (body) => {
     if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    // 署名双键硬门（裁定 D17）：这是面板上人点的「收单归位」按钮 ⇒ 人发起，不豁免。
+    // 校验放在最前面：席位状态改写（SEATS_TABLE）与流水行是同一次动作的两半，
+    // 缺署名就整次拒，不能只改了席位状态、留下一条无从归因的行。
+    const at = resolveAttribution(body, { site: 'route:/api/content-company/seats/release' });
+    if (!at.ok) throw new Error(at.error);
     // 主键是 seat；面板历史版本发的是 slug，留一条回退免得按钮永远「unknown seat」。
     const slug = String(body.seat || body.slug || '');
     const seat = seatCache.find((s) => s.slug === slug);
@@ -849,6 +900,7 @@ export function apply(ctx, config = {}) {
       // 「哪张卡被收单清掉」的记录（缺了它，卡住原因就永久丢失）。
       gate: prior.stuckAtGate || null,
       reason: body.reason ? String(body.reason) : '收单归位',
+      ...attributionColumns(at),
     });
     return { ok: true, seat: slug, status: 'idle' };
   });
@@ -873,6 +925,11 @@ export function apply(ctx, config = {}) {
    */
   route('/api/content-company/dispatch/claim', async (body) => {
     if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    // 署名双键硬门（裁定 D17）：接单/拒单都是席位执行会话替人在面板上点的 ⇒ 人发起，不豁免。
+    // 校验放最前：这两条路都要改 handoffs 表 + 写一条流水（同一次动作的两半），
+    // 缺署名就整次拒写，不能只改单子状态、留下一条无从归因的行。
+    const at = resolveAttribution(body, { site: 'route:/api/content-company/dispatch/claim' });
+    if (!at.ok) throw new Error(at.error);
     const workId = String(body.work || '');
     if (!workId) throw new Error('work is required');
     const stage = String(body.stage || '');
@@ -907,6 +964,7 @@ export function apply(ctx, config = {}) {
         event: 'declined', seat: seatSlug, gate: seat.gate, actor: seatSlug,
         handoff: target.id, redirect_to: res.patch.redirectTo,
         reason: res.patch.declineReason, dispatchMode: currentDispatchMode(),
+        ...attributionColumns(at),
       });
       return { ok: true, declined: target.id, redirectTo: res.patch.redirectTo, seat: seatSlug };
     }
@@ -950,6 +1008,7 @@ export function apply(ctx, config = {}) {
       work: workId, line, unit, stage, seq, at: new Date().toISOString(),
       event: 'claimed', seat: seatSlug, gate: seat.gate, actor: seatSlug,
       handoff: handoffId, dispatchMode: currentDispatchMode(),
+      ...attributionColumns(at),
     });
     const prior = snap.seats.find((s) => s.slug === seatSlug) || { slug: seatSlug, ...seat };
     await put(store, SEATS_TABLE, seatSlug, {
@@ -964,6 +1023,10 @@ export function apply(ctx, config = {}) {
    */
   route('/api/content-company/dispatch/resolve', async (body) => {
     if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    // 署名双键硬门（裁定 D17）：强制指派（全员拒单后收单硬塞）是总监——也就是人——在面板上按的钮
+    // ⇒ 人发起，不豁免。行里的 actor:'director' 只说"哪个执行体写的"，与署名两列各司其职（D17：actor 语义不变）。
+    const at = resolveAttribution(body, { site: 'route:/api/content-company/dispatch/resolve' });
+    if (!at.ok) throw new Error(at.error);
     const workId = String(body.work || '');
     if (!workId) throw new Error('work is required');
     const stage = String(body.stage || '');
@@ -1018,6 +1081,7 @@ export function apply(ctx, config = {}) {
       // forceAssignOnAllDecline 不回传拒单名单，拒单方直接从拒单行取（不编造）
       declinedBy: declines.map((h) => h.declinedBy || h.to).filter(Boolean),
       dispatchMode: currentDispatchMode(),
+      ...attributionColumns(at),
     });
     return { ok: true, forced: true, seat: seat.slug, handoff: handoffId, reason: pick.reason, openCount: pick.openCount };
   });

@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { makeFakeCtx, mkTmp } from './helpers/fake-ctx.js';
+import { makeFakeCtx, mkTmp , SIG} from './helpers/fake-ctx.js';
 
 const RELEASE = '/api/content-company/seats/release';
 const APPROVE = '/api/content-company/gates/approve';
@@ -34,7 +34,8 @@ test('P1 gates/approve：actor/reason 只写在顶层（面板形状）也必须
   const h = ctxFor();
   try {
     const r = await h.post(APPROVE, {
-      items: [{ work: '某作品', stage: 'script', gate: 'G-script', unit: 'EP01', seat: 'screenwriter' }],
+      ...SIG, // D17 署名双键：面板真实请求会带（缺键的拒绝行为由 attribution-gate.test.js 专测）
+      items: [{ work: '某作品', stage: 'script', gate: 'G-script', unit: 'EP01', seat: 'screenwriter', ...SIG }],
       reason: 'approved from panel', actor: 'panel',
     });
     assert.equal(r.status, 200, `应 200，实际 ${r.status} ${JSON.stringify(r.body)}`);
@@ -68,7 +69,7 @@ test('P3 seats/release：seat 为主键、slug 作回退，两种载荷都必须
   for (const body of [{ seat: SLUG, reason: '面板归位' }, { slug: SLUG, reason: '旧载荷' }]) {
     const h = ctxFor();
     try {
-      const r = await h.post(RELEASE, body);
+      const r = await h.post(RELEASE, { ...SIG, ...body }); // SIG = D17 双键，载荷形状仍按原样测
       assert.equal(r.status, 200, `${JSON.stringify(body)} 应 200，实际 ${r.status} ${JSON.stringify(r.body)}`);
       assert.equal(r.body.value.seat, SLUG, `回执应带 seat，实际 ${JSON.stringify(r.body.value)}`);
       assert.equal(r.body.value.status, 'idle', `席位应归位 idle，实际 ${JSON.stringify(r.body.value)}`);

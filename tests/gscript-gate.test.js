@@ -21,7 +21,7 @@ import {
   checkInputs, guardDispatch, gatesForStage, normalizeSeat,
   GATES, GATE_IDS, STAGE_REQUIREMENTS,
 } from '../lib/tools.js';
-import { makeFakeCtx, SEATS_DIR, mkTmp } from './helpers/fake-ctx.js';
+import { makeFakeCtx, SEATS_DIR, mkTmp , SIG} from './helpers/fake-ctx.js';
 
 const seatOf = (slug) => normalizeSeat(
   JSON.parse(fs.readFileSync(path.join(SEATS_DIR, `${slug}.json`), 'utf8')), `${slug}.json`,
@@ -123,7 +123,7 @@ test('D1 company_assign 进 script 阶段：G-script 未批 ⇒ 打回（不写 
     fs.mkdirSync(path.join(works, '某作品'), { recursive: true });
     fs.writeFileSync(path.join(works, '某作品', 'bible.md'), '# 设定集\n');
 
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: '某作品', stage: 'script', seat: 'screen-writer', outputs: ['script/screenplay-ep1.md'],
     });
     assert.equal(r.ok, false, '剧本未过闸就放行进 script ⇒ G-script 闸在工具层失效');
@@ -169,7 +169,7 @@ test('D2 gates 路由列出 12 个闸与 G-script 的属性（人工闸 + 可整
 test('D3 gates/approve：人工闸缺 actor 或缺 reason ⇒ 拒绝写入（不可审计的批准不算过闸）', async () => {
   const h = makeFakeCtx({ worksRoot: mkTmp('cc-gate-approve') });
   try {
-    const noActor = await h.post('/api/content-company/gates/approve', {
+    const noActor = await h.post('/api/content-company/gates/approve', { ...SIG,
       gate: 'G-script', work: '某作品', reason: '方向可以',
     });
     assert.equal(noActor.status, 200);
@@ -178,7 +178,7 @@ test('D3 gates/approve：人工闸缺 actor 或缺 reason ⇒ 拒绝写入（不
     assert.match(JSON.stringify(v1.refused), /actor/, `拒绝理由要点名 actor，实际 ${JSON.stringify(v1.refused)}`);
     assert.equal((v1.approved || v1.done || []).length, 0, '被拒的批准不能落库');
 
-    const noReason = await h.post('/api/content-company/gates/approve', {
+    const noReason = await h.post('/api/content-company/gates/approve', { ...SIG,
       gate: 'G-script', work: '某作品', actor: '出品人（测试）',
     });
     const v2 = noReason.body.value || noReason.body;
@@ -198,18 +198,18 @@ test('D4 gates/approve 批过 G-script ⇒ 同一派单从打回转放行（闸�
     fs.mkdirSync(path.join(works, '某作品'), { recursive: true });
     fs.writeFileSync(path.join(works, '某作品', 'bible.md'), '# 设定集\n');
 
-    const before = await h.call('company_assign', {
+    const before = await h.call('company_assign', { ...SIG,
       work: '某作品', stage: 'script', seat: 'screen-writer', outputs: ['script/screenplay-ep1.md'],
     });
     assert.equal(before.ok, false, '过闸前必须打回');
 
-    const ap = await h.post('/api/content-company/gates/approve', {
+    const ap = await h.post('/api/content-company/gates/approve', { ...SIG,
       gate: 'G-script', work: '某作品', actor: '出品人（测试）', reason: '测试：剧本方向确认',
     });
     const apv = ap.body.value || ap.body;
     assert.equal((apv.approved || apv.done || []).length, 1, `批准应落库，实际 ${JSON.stringify(ap.body)}`);
 
-    const after = await h.call('company_assign', {
+    const after = await h.call('company_assign', { ...SIG,
       work: '某作品', stage: 'script', seat: 'screen-writer', outputs: ['script/screenplay-ep1.md'],
     });
     assert.equal(after.ok, true, `过闸后应可继续，实际 error=${after.error} blocked=${JSON.stringify(after.blocked)}`);
@@ -221,7 +221,7 @@ test('D4 gates/approve 批过 G-script ⇒ 同一派单从打回转放行（闸�
 test('D5 G-script 不可与不可批量批准的闸混在同一批里（batchable 只对可批的闸生效）', async () => {
   const h = makeFakeCtx({ worksRoot: mkTmp('cc-gate-batch') });
   try {
-    const r = await h.post('/api/content-company/gates/approve', {
+    const r = await h.post('/api/content-company/gates/approve', { ...SIG,
       items: [
         { gate: 'G-script', work: '某作品', actor: '出品人（测试）', reason: '整批批准' },
         { gate: 'G7-publish-confirm', work: '某作品', actor: '出品人（测试）', reason: '整批批准' },

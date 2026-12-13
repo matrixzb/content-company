@@ -12,7 +12,10 @@
  */
 
 import { TOOL_DEFINITIONS, TOOL_NAMES, NS } from './lib/descriptors.mjs';
-import { openStore, releaseStore, listPersons, addPerson, bindChannel, whoami } from './lib/host.mjs';
+import {
+  openStore, releaseStore, listPersons, addPerson, bindChannel, whoami,
+  updatePerson, unbindChannel, deletePerson,
+} from './lib/host.mjs';
 
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
 
@@ -40,6 +43,11 @@ export function apply(ctx, config = {}) {
     roleflow_person_add: withStore(async (kv, args) => addPerson(kv, args)),
     roleflow_person_bind: withStore(async (kv, args) => bindChannel(kv, args)),
     roleflow_whoami: withStore(async (kv, args) => whoami(kv, args)),
+    // M1 补的三个：改身份 / 摘一条渠道 / 删一个人（带 confirm 防误删）。
+    // 仍然只写身份层，不建任务、不改阶段、不碰 content-company 的五张表。
+    roleflow_person_update: withStore(async (kv, args) => updatePerson(kv, args)),
+    roleflow_person_unbind: withStore(async (kv, args) => unbindChannel(kv, args)),
+    roleflow_person_delete: withStore(async (kv, args) => deletePerson(kv, args)),
   };
   for (const name of TOOL_NAMES) {
     if (!handlers[name]) ctx.logger?.error?.(`${NS}: 工具 ${name} 缺实现`);

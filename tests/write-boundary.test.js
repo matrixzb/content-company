@@ -18,7 +18,7 @@ import {
   checkOutputPaths, matchContractPath, contractPaths, isInvalidContractPattern,
   guardDispatch, guardAcceptance, gatesForStage, normalizeSeat, validateSeat,
 } from '../lib/tools.js';
-import { makeFakeCtx, SEATS_DIR, mkTmp } from './helpers/fake-ctx.js';
+import { makeFakeCtx, SEATS_DIR, mkTmp , SIG} from './helpers/fake-ctx.js';
 
 const seatOf = (slug) => JSON.parse(fs.readFileSync(path.join(SEATS_DIR, `${slug}.json`), 'utf8'));
 const LIBRARIAN = seatOf('asset-librarian');
@@ -231,7 +231,7 @@ test('B1 company_assign：brief 闸已过但产出越权 ⇒ 写权闸打回', a
   const h = makeFakeCtx({ worksRoot: works });
   try {
     seedApprovedGate(h, 'G0-brief', '某作品');
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: '某作品', stage: PLANNER.stage, seat: PLANNER.slug,
       outputs: ['works/某作品/draft/ch-01.md'],
     });
@@ -258,7 +258,7 @@ test('B1b company_assign 给零写权席派活 ⇒ 打回并点名（翻向后�
   const h = makeFakeCtx({ worksRoot: works });
   try {
     seedApprovedGate(h, 'G0-brief', '某作品');
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: '某作品', stage: PLANNER.stage, seat: PLANNER.slug,
       outputs: ['production/schedule.md'],
     });
@@ -280,7 +280,7 @@ test('B1c company_assign：有写权席位产出落在授权路径内 ⇒ 放行
   const h = makeFakeCtx({ worksRoot: works });
   try {
     seedApprovedGate(h, 'G0-brief', '某作品');
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: '某作品', stage: chief.stage, seat: chief.slug,
       outputs: ['brief.md'],
     });

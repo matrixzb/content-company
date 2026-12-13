@@ -35,7 +35,10 @@ const jsonOutput = (label) => ({
   },
 });
 
-export const TOOL_NAMES = ['roleflow_person_add', 'roleflow_person_bind', 'roleflow_whoami'];
+export const TOOL_NAMES = [
+  'roleflow_person_add', 'roleflow_person_bind', 'roleflow_whoami',
+  'roleflow_person_update', 'roleflow_person_unbind', 'roleflow_person_delete',
+];
 
 export const TOOL_DEFINITIONS = [
   {
@@ -90,5 +93,55 @@ export const TOOL_DEFINITIONS = [
       required: [],
     },
     output: jsonOutput('身份判定（只读）'),
+  },
+  {
+    name: 'roleflow_person_update',
+    description:
+      '改一个人的 roles 和/或 note（只改身份，不建任务、不改阶段）。按 id 定位，名字也行但重名会打回要求用 id。'
+      + 'roles 是整表替换（要加/减一个就先读现值再传全量）；含非法取值直接打回，不收下合法的丢掉非法的。',
+    parameters: {
+      type: 'object', additionalProperties: false,
+      properties: {
+        person: { type: 'string', description: 'Person id 或名字（id 优先；名字重名时报错要求用 id）' },
+        roles: {
+          type: 'array', items: { type: 'string', enum: ROLE_IDS },
+          description: '新的完整角色表（dev/qa/review/accept/qa-gate，至少一个）；不传 = 不改 roles',
+        },
+        note: { type: 'string', description: '新的备注；传空串清空；不传 = 不改 note' },
+      },
+      required: ['person'],
+    },
+    output: jsonOutput('更新回执（ok/changed/before/after）'),
+  },
+  {
+    name: 'roleflow_person_unbind',
+    description:
+      '摘掉某个人的**一条**渠道绑定（按 person + type + externalId）。同一人其它渠道不受影响。'
+      + '目标不存在时返回 ok:false 并点名缺什么，绝不静默成功（改绑 = 先解绑再绑定，这里不代做改绑）。',
+    parameters: {
+      type: 'object', additionalProperties: false,
+      properties: {
+        person: { type: 'string', description: 'Person id 或名字（id 优先；名字重名时报错要求用 id）' },
+        type: { type: 'string', enum: CHANNEL_TYPES, description: '渠道类型' },
+        externalId: { type: 'string', description: '要摘掉的渠道身份标识（须与该人现有绑定完全一致）' },
+      },
+      required: ['person', 'type', 'externalId'],
+    },
+    output: jsonOutput('解绑回执（ok/changed/removed/before/after）'),
+  },
+  {
+    name: 'roleflow_person_delete',
+    description:
+      '删掉一个人及其全部渠道绑定（只删身份记录，不碰任务与阶段）。破坏性操作：必须显式传 confirm 且内容包含该人的 id，否则拒绝。'
+      + '删完 roleflow_whoami 不再命中这个人（其渠道身份回到 needsBinding）。',
+    parameters: {
+      type: 'object', additionalProperties: false,
+      properties: {
+        person: { type: 'string', description: 'Person id 或名字（id 优先；名字重名时报错要求用 id）' },
+        confirm: { type: 'string', description: '确认文本，必须包含该人的 person id（如「确定删除 xiaochen」）；不含 id 会被拒绝' },
+      },
+      required: ['person', 'confirm'],
+    },
+    output: jsonOutput('删除回执（ok/changed/deleted/removedChannels/before/after）'),
   },
 ];

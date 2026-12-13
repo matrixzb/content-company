@@ -31,7 +31,7 @@ import path from 'node:path';
 import {
   checkInputs, matchAnyInput, inspectComplianceReview, STAGE_INPUT_GLOBS, LINE_STAGES,
 } from '../lib/tools.js';
-import { makeFakeCtx, mkTmp } from './helpers/fake-ctx.js';
+import { makeFakeCtx, mkTmp , SIG} from './helpers/fake-ctx.js';
 
 const WORK = '合规片';
 const GATE = 'G7-publish-confirm';
@@ -240,7 +240,7 @@ test('D1 company_assign stage:publish：无 compliance/review-*.md ⇒ ok:false 
     for (const hd of priorHandoffs(WORK)) h.seedHandoff({ work: hd.work, stage: hd.stage, completedAt: hd.completedAt });
     makeWorkDir(works, WORK, { withReview: false });
 
-    const r = await h.call('company_assign', { work: WORK, stage: 'publish', seat: SEAT });
+    const r = await h.call('company_assign', { ...SIG, work: WORK, stage: 'publish', seat: SEAT });
     assert.equal(r.ok, false, '没有合规审读报告却放行进发布 ⇒ B17 仍是可跳过的建议');
     assert.ok((r.missingInputs || []).includes(PATTERN),
       `missingInputs 要点名审读报告，实际 ${JSON.stringify(r.missingInputs)}`);
@@ -263,7 +263,7 @@ test('D2 company_assign stage:publish：报告落盘 + 闸已批 ⇒ 放行并�
     makeWorkDir(works, WORK, { withReview: true });
     h.seedRow('stage_log', approvedRow(WORK));
 
-    const r = await h.call('company_assign', { work: WORK, stage: 'publish', seat: SEAT, outputs: ['compliance/review-ep1.md'] });
+    const r = await h.call('company_assign', { ...SIG, work: WORK, stage: 'publish', seat: SEAT, outputs: ['compliance/review-ep1.md'] });
     assert.equal(r.ok, true, `报告齐 + 闸批了就该放行，实际 ${JSON.stringify(r)}`);
     assert.ok((h.snapshot().handoffs || []).some((x) => x.work === WORK && x.stage === 'publish'),
       '放行要留下 handoff（否则 publish 阶段没有记录，状态永远停在 post）');
@@ -281,7 +281,7 @@ test('D3 company_assign stage:publish：空壳报告 ⇒ 打回且原因进了�
     makeWorkDir(works, WORK, { content: SHELL_REVIEW });
     h.seedRow('stage_log', approvedRow(WORK)); // 唯一变量是报告内容
 
-    const r = await h.call('company_assign', { work: WORK, stage: 'publish', seat: SEAT });
+    const r = await h.call('company_assign', { ...SIG, work: WORK, stage: 'publish', seat: SEAT });
     assert.equal(r.ok, false, '空壳报告放行 ⇒ 体检形同虚设');
     assert.match(JSON.stringify(r.missingInputs || []), new RegExp(PATTERN.replace(/[.*+/\\-]/g, '\\$&')));
     assert.match(JSON.stringify(r.missingInputs || []), /清单没有条目行|未回答/,

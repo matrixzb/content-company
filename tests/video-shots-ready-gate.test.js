@@ -26,7 +26,7 @@ import {
   checkInputs, matchAnyInput, inspectShotTable, STAGE_INPUT_GLOBS, STAGE_REQUIREMENTS,
   gatesForStage, GATES, LINE_STAGES,
 } from '../lib/tools.js';
-import { makeFakeCtx, mkTmp } from './helpers/fake-ctx.js';
+import { makeFakeCtx, mkTmp , SIG} from './helpers/fake-ctx.js';
 
 const GATE = 'G5-canvas-approve';
 const WORK = '测试影像作品';
@@ -200,7 +200,7 @@ test('D1 company_assign stage:shots_ready：无 storyboard/shots-*.md ⇒ ok:fal
     for (const hd of priorHandoffs(WORK)) h.seedHandoff({ work: hd.work, stage: hd.stage, completedAt: hd.completedAt });
     makeWorkDir(works, WORK, { withShots: false });
 
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: WORK, stage: 'shots_ready', seat: 'storyboard-artist', outputs: ['storyboard/shots-ep1.md'],
     });
     assert.equal(r.ok, false, '没有落盘分镜表却放行进 shots_ready ⇒ 前置失效');
@@ -224,7 +224,7 @@ test('D2 company_assign stage:shots_ready：闸未过（无 approved 的 G5-canv
     for (const hd of priorHandoffs(WORK)) h.seedHandoff({ work: hd.work, stage: hd.stage, completedAt: hd.completedAt });
     makeWorkDir(works, WORK, { withShots: true }); // 分镜表齐 ⇒ 唯一变量是闸
 
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: WORK, stage: 'shots_ready', seat: 'storyboard-artist', outputs: ['storyboard/shots-ep1.md'],
     });
     assert.equal(r.ok, false, 'G2 侧闸未过却放行 ⇒ 闸在工具层失效');
@@ -245,7 +245,7 @@ test('D3 company_assign stage:shots_ready：分镜表已落盘 + 闸已批 ⇒ �
     makeWorkDir(works, WORK, { withShots: true });
     h.seedRow('stage_log', approvedRow(WORK));
 
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: WORK, stage: 'shots_ready', seat: 'storyboard-artist', outputs: ['storyboard/shots-ep1.md'],
     });
     assert.equal(r.ok, true, `两项前置都齐仍被打回：${JSON.stringify(r)}`);
@@ -276,7 +276,7 @@ test('G2 novel 线派单 shots_ready 仍按「不在这条线的阶段序里」�
   const h = makeFakeCtx({ worksRoot: works });
   try {
     h.seedWork({ id: '某网文', line: 'novel', stage: 'draft' });
-    const r = await h.call('company_assign', { work: '某网文', stage: 'shots_ready', seat: 'storyboard-artist' });
+    const r = await h.call('company_assign', { ...SIG, work: '某网文', stage: 'shots_ready', seat: 'storyboard-artist' });
     assert.equal(r.ok, false);
     assert.match(String(r.error), /不在作品/, 'novel 线阶段序里没有 shots_ready，理由要如实说明');
   } finally {
@@ -341,7 +341,7 @@ test('H6 company_assign 把原因原样透出（硬 fail）', async () => {
     makeWorkDir(works, WORK, { withShots: true, shotsContent: SHOTS_NO_DURATION });
     h.seedRow('stage_log', approvedRow(WORK));
 
-    const r = await h.call('company_assign', {
+    const r = await h.call('company_assign', { ...SIG,
       work: WORK, stage: 'shots_ready', seat: 'storyboard-artist', outputs: ['storyboard/shots-ep1.md'],
     });
     assert.equal(r.ok, false, '缺时长的分镜表必须硬 fail');
