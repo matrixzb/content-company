@@ -51,7 +51,13 @@ window.__ModuleLoader__.load({
       const refresh = React.useCallback(async () => {
         setState((s) => ({ ...s, loading: true, error: null }));
         try {
-          const res = await fetch(API, { headers: { accept: 'application/json' } });
+          // 只读但也必须 POST：宿主插件路由的可用形态是 methods:['POST'] + requestBody:'buffered'
+          // （见 index.js 的注册与 content-company/index.js:693-714）。原来这里发 GET ⇒ HTTP 400。
+          const res = await fetch(API, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: '{}',
+          });
           const body = await res.json().catch(() => ({}));
           if (!res.ok || body.ok === false) {
             setState({ loading: false, persons: body.persons || [], error: body.error || `HTTP ${res.status}` });

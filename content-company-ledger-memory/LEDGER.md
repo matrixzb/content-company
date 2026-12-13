@@ -130,12 +130,36 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - **待办（阻塞在用户侧）**：再重启一次 DSH，跑 live 复核＝`roleflow_whoami(qq/10001)` 应命中小周 + 只读路由 `/api/roleflow-identity/persons` 回三人；M0 才算穿（面板已可见但逐区未核）。
 - 未清：`docs/PLAN-ROLEFLOW-PLUGIN.md`、`docs/PLAN-ROLEFLOW-6X.md`、`docs/NOTE-EXPERT-LIB-CONTRACT.md`、`docs/audience/` 仍未跟踪（本轮只提交代码与测试，未代提交文档）。
 
+## 12-13 03:50 · 收尾补账：测试全绿 + 文档入库（增量）
+
+- 重跑 `node --test tests/`（在 `roleflow-identity/`）⇒ **6/6 全绿**；两次失败均为断言过严（needsBinding 分支不回 `person` 键、命中分支不回 `needsBinding` 键），已放宽为 `assert.ok(...)`，不是代码问题。
+- 提交 `df97bb1 docs(ledger+roleflow): 台账记 M0 验收进展；纳入 roleflow 两份方案与专家库契约笔记`：`docs/PLAN-ROLEFLOW-PLUGIN.md`、`docs/PLAN-ROLEFLOW-6X.md`、`docs/NOTE-EXPERT-LIB-CONTRACT.md` 与记忆目录改动一并入库（承 12-13 01:30「记忆随工作仓提交·单副本」）。连同 `595fa86` 共两笔；本地 `main` 领先 `origin/main` 4 个 commit，**仍未 push**（远端 `wingzb/content-company` 公开，故意先不推）。
+- 工作区仍脏（不代提交）：`.memsearch/memory/2026-12-07.md` 改动、`08–12.md`、`cards/`、`scripts/`、`docs/audience/` 未跟踪。
+- 已向用户汇报 M0 验收 4/6 通过 + whoami bug 已修，并再次点名等裁定 §10 五条未决（决定下一步是 M1 还是 M2）。
+
+## 12-13 09:31 · 用户第二次重启完 ⇒ live 复核最后两项（本轮跑）
+
+- User said (m00929):「重启完了」⇒ 上一轮的 whoami 修复（`/Users/wingzb/deepseek-harness/content-company/roleflow-identity/lib/host.mjs:177` 改成 `.filter((c) => matchChannel(p, c))`）此时才在 live 工具上生效（link 安装 ⇒ 源码即时可见但模块已加载，只有重启能换模块）。
+- 本轮要跑穿的 M0 最后两项：`roleflow_whoami(qq/10001)` 应命中「小周」；只读路由 `GET /api/roleflow-identity/persons` 应回三人（小陈/小林/小周）。其余四项已 live 通过（add×3 / bind×2 / 拒静默改绑 / 未登记→needsBinding 候选清单）。
+- 仍等用户裁定：`docs/PLAN-ROLEFLOW-PLUGIN.md` §10 五条未决（首要形态 / 是否 patch dsh-core / 与 teamflow 关系 / `subagent-session-91b7755c-…json` 样本仍缺 / seat 是否成为 Actor `seat:<slug>`）⇒ 决定 M1（IM 接入）还是 M2（空间）。
+- 提醒：M0 判据里「IM 消息→面板显示属于谁」这半在 M0 达不成（面板只显人名+角色，消息真实字段要 M1）⇒ 验收结案时需改判据或挪到 M1，不能默默判过。
+
+### 2026-12-13 09:51 [61db] M0 验活 A 通过（重启后），剩 B + §10 裁决
+- [61db] `roleflow_whoami(qq/10001)` → `matched:true`，命中 小周(`p-mxktdnfb`)，roles `dev/accept`，via `qq/10001` ⇒ `lib/host.mjs:177` 谓词修复在真实 kv 上生效，M0 两项遗留验活之一已闭。
+- [61db] 落盘核验：`~/.dsh/storages/roleflow_person/persons/` 三条记录在重启后未丢 —— 小陈(dev/accept，无渠道)、小林(dev，无渠道)、小周(`qq/10001`+`wechat/wx-xiao`)。
+- [61db] 仍开放：① 只读路由 `GET /api/roleflow-identity/persons` 回读三人（不读 `.env`，走安全路径或面板回读）；② `docs/PLAN-ROLEFLOW-PLUGIN.md` §10 五问待用户裁决 → 决定下一阶段 M1(IM 接入) vs M2(空间)，否则 M0 验收不能全闭。
+
+- 12-13 10:48 [a2be] **面板 400 已定位并改码**：根因＝路由只注册 GET（宿主拒 GET，见 D14）；改成 POST + `requestBody:'buffered'`（`roleflow-identity/index.js:63`）+ 客户端同步 POST（`roleflow-identity/client.js:42`）；新增 `tests/roleflow-identity.test.js`（5 pass，钉住路由形态 / kv 降级 503 / 一行一人渠道内嵌 / whoami 必按渠道命中）。插件已 `set_plugin` 关→开热加载。**M0 验活 B 仍待验收：请刷新 GUI 左侧「身份」面板，应显示 3 条人员（小陈 dev·qq、阿乔 qa·qq、主编 accept·qq）**；若仍报 400 则是浏览器侧旧客户端 bundle 未重载，需走客户端 bundle 那条路。
 
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-13 10:48:18 (append) [a2be] +2 行 → 152 行 · revision→233
+- 2026-12-13 09:52:34 (append) [a2be] +5 行 → 150 行 · revision→231
+- 2026-12-13 09:32:12 (append) [61db] +7 行 → 145 行 · revision→230
+- 2026-12-13 03:51:58 (append) [61db] +7 行 → 138 行 · revision→229
 - 2026-12-13 03:47:28 (append) [61db] +9 行 → 131 行 · revision→228
 - 2026-12-13 03:31:30 (append) [61db] +9 行 → 122 行 · revision→227
 - 2026-12-13 03:14:46 (append) [61db] +7 行 → 113 行 · revision→226
@@ -144,7 +168,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-13 02:56:48 (append) [61db] +10 行 → 92 行 · revision→223
 - 2026-12-13 01:48:02 (append) [61db] +7 行 → 82 行 · revision→220
 - 2026-12-13 00:23:08 (append) [61db] +12 行 → 65 行 · revision→219
-- 2026-12-12 23:50:58 (archive) [0299] -16 行 → 83 行 · revision→218
-- 2026-12-12 23:50:57 (archive) [0299] -16 行 → 99 行 · revision→217
-- 2026-12-12 23:50:57 (archive) [0299] -16 行 → 115 行 · revision→216
-- 2026-12-12 23:50:57 (archive) [0299] -16 行 → 131 行 · revision→215

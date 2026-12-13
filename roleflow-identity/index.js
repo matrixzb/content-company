@@ -56,16 +56,25 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => off);
   }
 
+  // 形态必须与本仓跑通的写法一致（对照 content-company/index.js:693-714 的 route() 助手）：
+  // methods:['POST'] + requestBody:'buffered' + 返回 new Response(JSON.stringify(...))。
+  // 实测踩坑：这里原来写 methods:['GET']（无 requestBody），面板打过来是 HTTP 400，
+  // 请求根本没进 handler（同仓全 POST 的 content-company 路由正常）。GET 不登记 ⇒ 400。
   ctx.effect(() => ctx.connection.fetch.register({
     path: ROUTES.persons,
-    methods: ['GET'],
-    async fetch() {
+    methods: ['POST'],
+    requestBody: 'buffered',
+    async fetch(request) {
+      let body = {};
+      try { body = await request?.json?.() ?? {}; } catch { body = {}; }
       const { store: kv, error } = await store();
       if (!kv) {
-        return Response.json({ ok: false, error: `存储未就绪：${error}`, persons: [] }, { status: 503 });
+        return new Response(JSON.stringify({ ok: false, error: `存储未就绪：${error}`, persons: [] }), {
+          status: 503, headers: { 'content-type': 'application/json' },
+        });
       }
       const persons = await listPersons(kv);
-      return Response.json({
+      return new Response(JSON.stringify({
         ok: true,
         persons: persons.map((p) => ({
           id: p.id, name: p.name, roles: p.roles || [],
@@ -74,9 +83,9 @@ export function apply(ctx, config = {}) {
           })),
           createdAt: p.createdAt || null, updatedAt: p.updatedAt || null,
         })),
-      });
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
     },
-  }), `${NS}: persons route`);
+  }));
 
   ctx.logger?.info?.(`${NS}: M0 身份层已挂载（${TOOL_NAMES.join(', ')} + 只读面板路由）`);
 }
