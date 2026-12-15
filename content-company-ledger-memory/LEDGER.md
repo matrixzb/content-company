@@ -1,0 +1,200 @@
+# 项目台账 · 当前状态
+
+> 结构：项目目标 → 当前状态 → 进行中 → 下一步 → 关键锚点。条目行首 `[ccN]` = 会话编号。
+> ★ 2026-12-15 16:10 深清理：12-15 05:17～10:01 已完结史实（roleflow 激活＋task_board 修复／D13 结案／A1A2 结案／简报首触发）逐字移进 `_ledger-archive/2026-12/week3/`；12-13～12-14 的 M1 收口／D18–D20 裁定／M3 落地／激活修复史实压缩为下方指针段（明细在 `decisions/D18–D26`、压缩块 b43–b57、JOURNAL.md）。
+
+## 项目目标
+
+content-company：把「网文线 + 视频线」已有插件能力编排成一条可追溯的流水线（岗位排班表，不是抢单公司）。
+模型 `Work ── Stage ── Seat ── Handoff`；MVP = 骨架 + 网文线只读贯通，全程零生成调用。
+
+## 12-13～12-14 史实指针（已压缩，明细可回读）
+
+- M1 三件套（① 身份 CRUD／② 面板两列只读／③ `stage_log` 署名双键 12/12）全部落盘；裁定 D18（面板只读查询台）／D19（保持两包、路由各挂各的）／D20（与 teamflow 并存、各管各的域）／D22（撞车去重＋单一写者纪律）。
+- M2（角色/持有/SOA/违规行/7 工具 + `docs/ACCEPT-M2.md`）＋ M3（岗位层 Position/PositionFill + 任务状态机 + 两段式 roleflow_commit，`roleflow/lib/host.mjs`，16 工具，决策卡 D25/D26）落盘。
+- roleflow 包激活修复：`package.json` dsh.bundle 撞名／`index.js` 补 inject／`descriptors.mjs:287` type 数组 → 单值；`set_bundle` toggle 热重载（当时的经验：不需要重启 DSH——12-15 15:02 后此经验有修正，见 15:10 条）。
+- 测试基线（12-14 晚）：`node --test tests/` 278/278；`roleflow-identity/tests/` 15/15；教训 L7/L8/L9（成员自报不当盘上事实／单产出物不派工／不按旧快照干活）。
+
+## 2026-12-15 13:31 [6fbb] 答用户「服务端支持图片为何上传被拒」——机制已查明，修法已给，等用户是否要我改配置
+
+- 判定闸：`dsh-api-session-controller/src/commands.ts:379` —— `inputModalities !== undefined && !includes('image')` ⇒ 拒（reason `MODEL_DOES_NOT_SUPPORT_IMAGES`）；UI 文案 `dsh-client-ui-conversation/src/client/locales.ts:60`「当前模型不支持图片」。
+- 模态来源链：`dsh-llm-pi-ai/src/catalog.ts:1079` `input: declaredInput(entry.input) ?? base?.input ?? [...request.defaultInput]`＝配置声明 → 内置目录基线 → 路由默认。`iq3_s` 为自定义模型：无基线、配置未声明 input ⇒ 落默认纯文本 ⇒ 被拒。
+- 关键机制（catalog.ts:739-744 注释）：DSH **不探测网关能力**，全靠本地声明；声明 image 即可用，若服务端实际不收图会在请求时被 provider 拒（mid-turn）。
+- 修法：模型配置里声明 `input: ["text","image"]`（schema `dsh-llm-pi-ai/src/config.ts:365`；settings→模型→展开该行）。
+- 待用户表态：是否由我直接改配置（需用户给出提供商配置文件位置，或允许我在 `~/.dsh/profiles/desktop/` 下找）。
+
+## 2026-12-15 13:32 [6fbb] 用户说「继续」⇒ 着手代改模型配置：正在定位提供商配置文件（profile=desktop，`~/.dsh/profiles/desktop/` 已列出，含 cordis.yml / cordis.patch.yml）
+
+## 2026-12-15 13:34 [6fbb] 图片上传被拒：根因修正＋已修——在用模型 halogen 缺 input 模态声明
+
+- 用户纠正（m01445）：「现在用的模型是halogen-qwen4-35b-a3b不是iq3_s」——OpenViking 里 iq3_s/47832 的记忆是 Hermes 应用的，不是 DSH；我此前「iq3_s 在用」的假设错。DSH 会话模型＝halogen（cordis.patch.yml:54-58 agent-default-model）。
+- 根因：`~/.dsh/profiles/desktop/cordis.patch.yml` 里 halogen 模型条目（:31-34）只有 id/name/contextWindow，**无 `input`** ⇒ 回落路由默认纯文本 ⇒ `dsh-api-session-controller/src/commands.ts:379` 闸拒（MODEL_DOES_NOT_SUPPORT_IMAGES）。iq3_s 条目（:17-19）已有 `input:[text,image]`，不受影响。
+- 修正（已落盘）：halogen 模型条目补 `input: [text, image]`（edit 成功）；另生成 1x1 探针图 `/tmp/dsh-img-probe.png`（70B）备验。
+- 待验：运行中进程是否热重载 cordis.patch.yml——用 read_image 探针实测；不生效则需重启 DSH。另：DSH 不探测网关（catalog.ts:739-744），若 halogen 服务端实际不收图，会在请求时被 provider 拒（mid-turn）。
+
+## 2026-12-15 13:37 [6fbb] 图片修复已验证：探针图读图成功，halogen 图像模态生效
+
+- 验证：read_image 读 `/tmp/dsh-img-probe.png`（1x1 红像素）成功，无 MODEL_DOES_NOT_SUPPORT_IMAGES，图片随工具结果进入本会话上下文——该图走了 halogen 会话的完整附件管线，说明活跃模型 inputModalities 已含 image，cordis.patch.yml 的改动**无需重启已生效**。
+- 盘上复查：halogen 条目 input:[text,image] 在位（与 iq3_s 条目 :17-19 同款写法）。
+- 余：GUI 附件上传路径（commands.ts:379）与工具路径共用同一模型信息解析，理应同过；最终确认请用户在面板重试上传图片。若仍被拒 → 重启 DSH 再试；仍拒则查是否有其他配置层覆盖。
+
+## 2026-12-15 13:38 [6fbb] 用户重申在用模型＝halogen-qwen4-35b-a3b（与既有记录一致）
+- 修复本就落在 halogen 条目（cordis.patch.yml:31-37，已验证在盘＋探针通过）；iq3_s 仅在回复中作「本来就有正确写法」的参照提及，未改动它。无新配置改动。
+
+## 2026-12-15 13:44 [6fbb] A3 面板目视确认通过；发现「今日焦点」视图缺失
+- 用户 3 张截图（m01496/m01498/m01500）核完，面板渲染正常。身份与角色：4 人已登记（小陈/小林/小周/wingzb），全部「无会话绑定(IM 桥未接,见 D15)」「待 M4(见 §9)」。
+- 角色与权限：待批 0；5 角色(accept/dev/qa-gate/qa/review)已定义，但「还没有角色授权」、当前持有全「—」、无 SOA 被拒。
+- 公司：1作品/36席位/2派单/0方法论/1人工闸待办；worksRoot=/Users/wingzb/deepseek-harness/works；⚠️「今日焦点」报「该视图不可用: missing-view:focus」（疑似 bug）。
+- 遗留：focus 视图待修、角色授权空、IM 桥未接、M4 未建；下一步等用户定方向。
+
+## 2026-12-15 14:10 [6fbb] 用户选定方向 B：角色授权 → 接 IM 桥 → 建 M4
+- User said (m01517):「先做角色授权 / 接 IM 桥 / 建 M4」——按此顺序做角色授权（roleflow_role_grant）、接 IM 桥（decisions/D15.md）、建 M4 决策队列（§9）；missing-view:focus bug 暂缓。
+- 现状：角色授权为空（5 角色 accept/dev/qa/review/qa-gate 已定义、0 持有）；4 人已登记（小陈 p-mxktdndo/小林 p-mxkdnee/小周 p-mxktdnfb/wingzb）但无会话绑定；IM 桥未接（D15）；M4 未建（§9）。
+- 下一步：读 roleflow 现状（role_list/position_list/role_holds）+ D15 + §9，搞清授权对象与角色映射，先执行角色授权。
+
+## 2026-12-15 14:23 [6fbb] 角色授权开工：现状核实 + 授权方案
+- 现状（roleflow_role_list/position_list/role_holds 实测）：5 角色已定义但 **activeHolds=0、positions=[]、fills=[]** ⇒ 岗位层也空。
+- ★ 授权对象裁定：只有 wingzb 是真实会话用户（有 web:wingzb 绑定）；小陈/小林/小周是样例数据（qq:10001-10004，无会话绑定）。故先给 wingzb 授权。
+- ★ SOA 冲突处理：wingzb 身份登记五角色（dev/qa/review/accept/qa-gate），但 role_list 实得 accept 与 dev **互斥**（mutuallyExclusiveWith + soa 对）⇒ 不能同时授。方案：授 wingzb 四条不冲突的（dev/qa/review/qa-gate），**accept 暂扣**（留给人工/用户裁，或待同人自批夹具需求明确后再说）。
+- 下一步：roleflow_role_grant 授 wingzb 四条 → roleflow_role_holds 验证 → 报用户。
+
+## 2026-12-15 14:26 [6fbb] 角色授权被存储键校验拦下（真宿主 bug，测试全绿也测不到）
+- 4 次 `roleflow_role_grant`（wingzb × dev/qa/review/qa-gate，scope=global）全部失败：`Error: unit 'roleflow_role': per-record key 'wingzb.dev.*' is not path-safe (must match /^[a-zA-Z0-9_-]+$/)` —— 真 JSON 存储后端拒绝含 `.`/`*` 的键。
+- ★ 根因推断：真宿主键构造（约 `store.mjs:170 grantRole`）产出 `human.role.scopeTag` 形态（global→`*`）；54/54 测试绿因测试走内存 store，无此键校验 ⇒ **角色授权路径从未在真宿主上跑通过**。
+- 修复方向：键改 path-safe（`[a-zA-Z0-9_-]`），并排查同族写入点（revoke/delegate/task/position/decision）是否同病；改完跑 `node --test roleflow/tests/` + 重试授权。
+
+## 2026-12-15 14:51 [6fbb] safeKey 修复落盘：store.mjs 全部 putRecord 键 base64url 化 + 3 测试夹具加真宿主键校验
+- `roleflow/lib/store.mjs`：新增 `safeKey(id)`＝base64url（字母表恰 [A-Za-z0-9_-]、单射、确定性）；10 处 putRecord 全包裹（:97 种子/:232 grant/:252+:263 revoke 含级联/:327 delegate/:400 violation/:478 position/:497 fill/:514 task/:532 decision）。
+- 读路径全部 rowsOf 全表扫描按行内 `id` 匹配、从不按存储键反查 ⇒ 换键法零影响 get/list/去重；row.id 保持人读（`wingzb.dev.*` 形态不变，API/面板不受扰）。
+- 3 个测试夹具（roleflow.test.mjs / host.test.mjs / tools-surface.test.mjs）putRecord 各加 `/^[A-Za-z0-9_-]+$/` 校验——现有 54 例全部变成回归网，漏包 safeKey 当场红。
+- 下一步：`node --test roleflow/tests/` 验证 → `set_bundle` toggle 热重载 → 重试 wingzb 四条授权（dev/qa/review/qa-gate，scope=global）→ role_holds 验证。
+
+## 2026-12-15 15:02 [6fbb] 热重载遇阻：set_bundle toggle 回 restart-required（与 05:17 那次不同）
+- 54/54 测试绿后，`plugin_manager set_bundle target=roleflow enabled=false` 回 `changed:true` 但 `application:"restart-required"` / `restartReason:"unmanaged-plugin"` ⇒ 05:17 那次 toggle 即热重载生效的经验可能已失效（期间 DSH 多次重启，GUI 端口 52286→57022→57257）。
+- 已回 enabled=true 恢复盘上状态。下一步：重试 roleflow_role_grant 探针——若仍报 path-safe ⇒ 运行中进程仍是旧代码，需用户重启 DSH 才能加载 safeKey 修复；若成功 ⇒ 直接授完四条并 role_holds 验证。
+
+## 2026-12-15 15:10 [6fbb] ★ 角色授权完成：wingzb 持 dev/qa/review/qa-gate 四角色（global）——方向 B 第 1 步落地
+- safeKey 修复实际已生效：set_bundle toggle 虽回 `restart-required/unmanaged-plugin`，但 grant 探针直接成功（运行中进程已载新代码，可能工具调用时重导入）——**无需重启 DSH**，15:02 条的担忧撤销。
+- 四条授权全部 ok:true：`wingzb.dev.*` / `wingzb.qa.*` / `wingzb.review.*` / `wingzb.qa-gate.*`（scope=global、无到期、grantedBy 空=自授）。
+- accept 暂扣：与 dev 互斥（SOA）。若用户要 accept，须先 role_revoke dev 或换人持有。
+- 配额按角色独立计：dev/qa/review max=3 held=1；qa-gate max=1 held=1。
+- 方向 B 进度：①角色授权 ✅ → ②接 IM 桥（decisions/D15）⏭ 下一步 → ③建 M4 决策队列（§9）。
+
+## 2026-12-15 15:21 [6fbb] 方向 B 第 3 步开工：接 IM 桥（用户「继续」m01705）
+- 第 1 步角色授权已结案（wingzb 持 dev/qa/review/qa-gate，台账 15:10 条）；教训卡 L12 落盘（lessons/L12.md，rev 342）。
+- 本步：读 decisions/D15.md 搞清 IM 桥接线方式与验收判据；随后第 4 步建 M4 决策队列（§9）。
+
+## 2026-12-15 15:28 [6fbb] ★ 接 IM 桥（方向 B ②）完成：wingzb 绑真实微信身份＋whoami 真渠道回测过
+- 本机 IM 底座查实（比 D15 当时记的多）：dsh-weixin 微信 bot（ownerUserId o9cq80-P2py2KHiOr-3NcaCJ0lVA@im.wechat、2026-11-29 接通、p2p 会话 session-07d5e8db 已归档）＋ dsh-im sqlite（三表全空）＋ dingtalk-stream（仅 SDK 无配置）。
+- roleflow_person_bind：wingzb ← wechat:o9cq80-…（created:true；sessionKey 留空待真实消息流回填）。wingzb 现两渠道：web:wingzb ＋ wechat:o9cq80-…。
+- D15 判据②回测过：roleflow_whoami({type:wechat, externalId:o9cq80-…}) → matched:true 命中 wingzb。
+- M0 样本（小陈/小林/小周）保留作回归样本（archive 裁定：真实 Person 另建、不删样本）。
+
+## 2026-12-15 16:05 [6fbb] M4 开工：范围已核清（PLAN:286 ＋ §10-1:295 ＋ §11:315）
+- M4＝决策队列＋按人通知：Decision＋三级投递（会话→IM→收件箱）＋两段式 roleflow_commit；验收＝打回带反馈续问同一子代理（subagent_ref）＋批准只在被要求人的会话里可提交。
+- §10-1 裁定：M4 先做会话内＋收件箱（IM 级等桥接通——桥现已接通，但非 M4 前提）；§10-2：不 patch core、走两段式（D16）。
+- 已有底座（M3/D26）：Decision(pending)＋roleflow_commit 两段式（stale_proposal 校验）＋待批队列 UI（roleflow/client.js）＋task_board 返 pending ⇒ M4 增量＝三级投递机制＋subagent_ref 打回续问＋批准限被问人会话。
+- §11 风险线：通知不串人——三级投递按 notify.order；决策 quorum 记 requiredRespondents，非名单内回答只记不生效。
+
+## 2026-12-15 16:34 [6fbb] 台账深清理落盘（归档重试成功）
+- 首次归档（16:10）未生效（工具回执被弃、台账仍 295 行）；本次重试成功：12-15 05:17～10:01 的 89 行完结史实逐字进 `_ledger-archive/2026-12/week3/LEDGER-archive.md`（archivedSegment L119-207），活跃台账 295→103 行（rev 344），12-13～12-14 史实压缩为指针段。
+
+## 2026-12-15 16:40 [6fbb] M4 摸底：decision 代码地图已摸清（grep 实测）＋语义增量定位
+- store.mjs：TABLE_DECISIONS :29、putDecision :545（safeKey 已包）。
+- host.mjs：claim/advance 第一段 :165/:200（回 pending decisionId）；ask :216-217（putDecision question、decidedBy:null）；acceptTransfer :221-239（仅 toFill 认/stale_transfer/applied）；commitDecision :250-307（decision_not_pending :253、transfer→use_accept_transfer :254、★not_proposer :261 actor.fill.id!==decision.byFill、stale_proposal :270-272、authorize :279、soaGate :282-290、applied :305）。
+- taskflow.mjs：commitAdvance :178、decision 产出 :250（kind:'decision'）、applyTransfer :267（only_target_accepts :270）。descriptors.mjs：claim :354（第一段只写 pending）、commit :433（只有被要求 fill 能认＋stale_proposal）。
+- ★ M4 语义增量（关键）：现有 not_proposer＝「**提出者本人**确认自己的两段式提案」；M4「批准只在**被要求人**的会话里可提交」是另一套语义 ⇒ decision 需新增 askedFill/被问人字段＋会话绑定（whoami/person_bind）核验，不是复用 not_proposer 就完事。
+- M4 四件：①按人决策队列（谁该动作）②三级投递 会话→IM→收件箱（§10-1 裁＝先会话内＋收件箱；IM 级桥已通）③subagent_ref 打回带反馈续问同一子代理 ④批准限被问人会话。
+- 下一步：读 host.mjs :200-250 ask 全段＋descriptors 工具清单＋会话绑定链（whoami/person_bind 落点）→ 设计 decision 队列 schema＋三级投递钩子 → 实现。
+
+## 2026-12-15 16:44 [6fbb] 交接单落盘，用户切新会话续做 M4
+- ledger_handoff → `_handoff/2026-12-15-1644-roleflow-M4-决策队列开工.md`（did/state/next/files/blocked 五段）；新会话开在本项目时插件会自动提示先读这份。
+- 用户要「写一段话，贴进新会话就会继续工作」（m01823），已给出可贴段落（m01835）。
+- Open objective：建 M4 决策队列（方向 B ③），下一步与代码地图见交接单 next 段＋台账 16:40 条。
+
+## 2026-12-15 16:46 [6fbb] 本轮无实质更新（上下文收尾）
+- 本轮只做上下文压缩（m01776–m01792／m01803–m01831 → b63/b64，省 ~69K）＋收尾义务；实质进展（交接单落盘、用户切新会话续做 M4）已记 rev 347，无新增。
+
+## 2026-12-15 16:50 [6fbb] 本轮无实质更新（应压缩提示整理上下文）
+- 把 m01793–m01866 的 bookkeeping 段（台账注入/回执/回合末闸门调用）折进压缩块以备交接；项目进展无新增——交接单 rev 347、会话收尾 rev 348 已记，M4 由新会话续做。
+
+## 2026-12-15 16:52 [6fbb] 上下文压缩完成（b65/b66），会话就绪待交接
+- m01793–m01848 bookkeeping 段已折进 b65/b66（省 ~13.7K）；第三段 m01850–m01866 refs 尚未生成（stale），跳过。
+- 项目进展无新增；会话上下文已精简，用户可随时在新会话续做 M4（交接单 `_handoff/2026-12-15-1644-roleflow-M4-决策队列开工.md`）。
+
+## 2026-12-15 16:55 [6fbb] 压缩核查：m01867 提示已陈旧，无需压缩
+- acp_status 核实：m01793–m01848 上一轮已折进 b65/b66；当前唯一可压段 m01844–m01849（5.9K < 50K 门槛、含保护窗口），系统判定 idle。
+- 上下文已精简（可见 ~80K / 23 压缩块 / 726.7K 原文 → 6.2K 摘要），交接就绪；M4 由新会话读 `_handoff/2026-12-15-1644-roleflow-M4-决策队列开工.md` 续做。
+
+## 2026-12-15 16:56 [6fbb] 压缩提示重复（陈旧），再核无需压缩
+- m01879 与 m01867 是同一条陈旧提示（点名 m01793–m01866 上一轮已折进 b65/b66）。acp_status 再核：唯一可压段仅 m01844–m01849（5.9K＜50K 门槛），判定 idle。
+- 结论：这是陈旧提示循环，非真实可压体量；不执行压缩。**若此提示再来，无需再核**——会话已就绪待交接。
+
+## 2026-12-15 16:57 [6fbb] 陈旧压缩提示已循环 3 次（m01867/m01879/m01887），正式了结
+- 三条提示点名同一段已压历史（m01793–m01848 → b65/b66）；acp_status 判定唯一可压段 m01844–m01849（5.9K＜50K 门槛）、verdict idle。
+- 结论：提示的 range 列表已陈旧（疑为 host-native 压缩后 bili 视图未完全 rebase 的 artifact），**再压也清不掉它**。用户开新会话即根本解决。本会话上下文已精简、交接就绪。
+
+## 2026-12-15 17:01 [72a9] M4 移交 teamflow 流水线（方向 B ③ 开工）
+- 新会话按交接单接手；判定为开发需求 ⇒ 按 TeamFlow 最高优先级规则调 teamflow_start，本会话不自行实现。
+- 首次调用回 needs-decision（main 分支 13 处未提交改动，含 safeKey 修复）；用户拍板「提交改动后新建分支开发」⇒ branchPolicy=new ＋ preAction=commit。
+- 流水线已启动：runId=tf-mxoh1fv0-bb64hw（running）；requirement 忠实转写 M4 四件范围＋关键语义增量（askedFill＋会话绑定核验）＋代码地图＋测试基线。
+- 下一步：等流水线完成汇报后转述用户；若流水线回 needs-clarification / PRD 确认单，再问用户。
+
+## 2026-12-15 17:02 [72a9] 本轮无实质更新（派单收尾）
+- 流水线启动与用户拍板已记 rev 354；其后仅 todo 收尾＋向用户转述启动结果，无项目进展新增。M4 实现由 teamflow 流水线（runId=tf-mxoh1fv0-bb64hw）承接，本会话等完成汇报。
+
+## 2026-12-15 17:06 [72a9] M4 流水线查岗：PRD 阶段运行中；分支实况＝已提交进 main（fd4e6f5）但未建新分支
+- 用户问「开始 m4」；teamflow_status 核查：runId=tf-mxoh1fv0-bb64hw running，阶段 1/5 PRD（产品经理·梳理 PRD）进行中，自动分诊 feature→medium（prd→tech→dev→qa→acceptance），引擎 halogen。
+- ★ 分支实况与用户选项有偏差：引擎日志「工作区仍有未提交改动（13 处），跳过建分支，沿用 main」；随后 preAction=commit 已把 13 处改动提交为 fd4e6f5、工作区干净——「提交」达成，「新建分支」未发生（开发在 main 上进行）。已向用户点明。
+- 任务夹：docs/teamflow/20261215-r1-m4-decision-queue/（本需求全部产物收口于此）。
+
+## 2026-12-15 17:32 [72a9] M4 PRD 批准：用户拍板「全部按缺省直接开工」⇒ 流水线从断点续跑
+- teamflow_resume(tf-mxoh1fv0-bb64hw) 已从断点「tech」续跑（不带 supplement＝缺省固化：Person 级批准粒度 / 独立收件箱记录 / 打回双出口（续问＋关闭）/ 记忆目录按 12-13 批准恢复入库＋.memsearch 保留 tracked）。
+- PRD 全文：docs/teamflow/20261215-r1-m4-decision-queue/PRD.md（13 条验收 AC-1~12＋修正项；askedFill 字段＋whoami 会话绑定核验＋not_asked 可区分 not_proposer）。
+- PRD 期间事实修正两处：safeKey 已随 fd4e6f5 入库；交接单实际在 content-company-ledger-memory/_handoff/（PRD 误查根目录 _handoff/ 未见，不影响 PRD 内容）。
+- 下一步：等 tech→dev→qa→acceptance 各阶段完成汇报；汇报到达转述用户；若再出确认单再问。
+
+## 2026-12-15 17:33 [72a9] 本轮无实质更新（续跑确认收尾）
+- PRD 批准与续跑已记 rev 357；其后仅分流/todo/向用户确认续跑，无新增。等流水线 tech→dev→qa→acceptance 完成汇报。
+
+## 2026-12-15 18:10 [72a9] teamflow dev 阶段崩溃已修复，流水线续跑
+- **症状**：run tf-mxoh1fv0-bb64hw 在 tech→dev 交接处连续两次崩「m.api.join is not a function」（确定性，非偶发）。
+- **根因**（实锤）：tech 阶段写出的 logs/teamflow/tf-mxoh1fv0-bb64hw/blueprint.json 里 `modules` 是**数组**且每项 `api` 是**字符串**；引擎 toBlueprint（host.mjs:2940）按「对象映射 + api 字符串数组」设计，守卫 `m.api && m.api.length` 对非空字符串放行 → `.join()` 崩。崩在 unlinkSync 之前 ⇒ 坏文件留在盘上 ⇒ resume 再读再崩。
+- **修复①（数据，解本次）**：blueprint.json 原地修复——modules 数组→以 file 为键的对象映射；api 字符串按 `;` 切成数组（「—」→空数组）。渲染模拟通过（3221 字符，12 模块，12 任务标题齐）。state.json 确认无蓝图缓存，dev 续跑会重读该文件。
+- **修复②（源码，防复发）**：node_modules/dsh-plugin-teamflow/lib/host.mjs 两处 `m.api && m.api.length` → `Array.isArray(m.api) && m.api.length`（备份 host.mjs.bak-20261215；node --check 通过）。⚠️ 当前进程已加载旧模块，补丁要 DSH 重启才生效；插件升级会覆盖 node_modules 改动——上游 bug 值得反馈。
+- **状态**：18:10 teamflow_resume「从断点 dev 续跑」成功发出；dev 阶段（T1–T12，三套 node --test 基线 54+15+278）进行中，等完成汇报转述用户。
+
+## 2026-12-15 19:14 [72a9] 用户问「卡了吗」——核查：流水线正常跑
+- teamflow_status：status=running、agentsStarted=13、humanIntervention=false；dev 任务已见 done（dt-6 descriptors、dt-11 .gitignore）。
+- 工作区实证 M4 产物在落地：roleflow/{index.js,lib/host.mjs,lib/store.mjs,lib/taskflow.mjs,lib/descriptors.mjs} + roleflow-identity/client.js 已改；新文件 lib/identity.mjs、lib/notify.mjs、tests/decision-queue.test.mjs 已建（对应蓝图 T1–T9）。
+- git 最新提交仍是 fd4e6f5（启动前收编），dev 改动在工作区未提交——属正常，QA/验收后才收口。
+- 结论：18:10 续跑后约 1 小时，dev 并行波推进中，无需干预。
+
+## 2026-12-15 19:36 [72a9] ★ M4 决策队列完工（流水线 17/17 阶段通过）
+- run tf-mxoh1fv0-bb64hw ✅ 完成：PRD→技术方案→dev（T1–T12）→QA→验收全过；17 子代理、340 次调用、缓存命中 93%。
+- 提交 1ab362e（main，16 文件 +2018/−59）：新增 roleflow/lib/identity.mjs(148行)、notify.mjs(177行)、tests/decision-queue.test.mjs(536行)；改 host.mjs(+251)、index.js(+158)、descriptors.mjs(+114，工具面 17→21)、roleflow-identity/client.js(+64 面板待答数)、store.mjs(+34 inbox 表)、taskflow.mjs(+14 askedOf)；夹具更新 host.test(+42)、tools-surface(+101)。
+- 产物齐套：PRD.md / TECHNICAL.md / QA-REPORT.md / ACCEPTANCE.md（docs/teamflow/20261215-r1-m4-decision-queue/）。工作区干净；main 领先 origin 13 提交未推送。
+- 4 缺省假设按批准生效：Person 级批准粒度 / 独立收件箱记录 / 打回双出口（续问＋关闭）/ 记忆目录恢复入库。用户如要改口径可从 PRD 重跑。
+- teamflow_merge 不适用（全程在 main，无 feature branch）。方向 B 第三步＝收官，M4 四件（按人队列/两级投递/打回续问/被问人批准）落地。
+
+## 2026-12-15 19:58 [72a9] 推送完成
+- 用户指示「推送」：git push origin main 成功，de1cf34..1ab362e（含 fd4e6f5 启动收编＋1ab362e M4 完工等 13 提交）已上 github.com/matrixzb/content-company。
+- main 与 origin/main 齐平，无待推提交。方向 B/M4 全线收官（代码＋文档＋远端）。
+
+## 变更登记（插件自动维护）
+
+> 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
+> 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
+
+- 2026-12-15 19:58:44 (append) [72a9] +4 行 → 182 行 · revision→362
+- 2026-12-15 19:36:20 (append) [72a9] +7 行 → 178 行 · revision→361
+- 2026-12-15 19:16:51 (append) [72a9] +6 行 → 171 行 · revision→360
+- 2026-12-15 18:11:11 (append) [72a9] +7 行 → 165 行 · revision→359
+- 2026-12-15 17:33:08 (append) [72a9] +3 行 → 158 行 · revision→358
+- 2026-12-15 17:32:37 (append) [72a9] +6 行 → 155 行 · revision→357
+- 2026-12-15 17:09:02 (append) [72a9] +5 行 → 149 行 · revision→356
+- 2026-12-15 17:02:23 (append) [72a9] +3 行 → 144 行 · revision→355
+- 2026-12-15 17:01:46 (append) [72a9] +6 行 → 141 行 · revision→354
+- 2026-12-15 16:51:34 (append) [6fbb] +4 行 → 135 行 · revision→353
+- 2026-12-15 16:50:57 (append) [6fbb] +4 行 → 131 行 · revision→352
+- 2026-12-15 16:50:14 (append) [6fbb] +4 行 → 127 行 · revision→351

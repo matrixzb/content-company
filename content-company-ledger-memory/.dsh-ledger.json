@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "projectId": "5b23c4562ee8e510",
+  "active": "LEDGER.md",
+  "decisions": "DECISIONS.md",
+  "archiveDir": "_ledger-archive",
+  "journal": "JOURNAL.md",
+  "decisionsDir": "decisions",
+  "lessonsDir": "lessons",
+  "goalsDir": "goals",
+  "goals": "GOALS.md",
+  "lessons": "LESSONS.md",
+  "autoGitAdd": false,
+  "archiveWeekMode": "month",
+  "memoryRoot": "content-company-ledger-memory",
+  "createdAt": "2026-12-07 20:07",
+  "protocolVersion": 3,
+  "updatedAt": "2026-12-15 19:58",
+  "logDir": "_ledger-log",
+  "revision": 362
+}
