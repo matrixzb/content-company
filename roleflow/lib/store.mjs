@@ -34,6 +34,20 @@ import {
 
 const now = () => new Date().toISOString();
 
+/**
+ * 存储键安全（2026-12-15 真宿主实测）：JSON 存储后端要求 per-record key 匹配
+ * /^[A-Za-z0-9_-]+$/，不匹配即抛 `per-record key 'wingzb.dev.*' is not path-safe`。
+ * 而行 id 天生含不安全字符：human 可中文（小陈）、scopeTag 含 `.`/`:`/`*`、
+ * 防撞后缀含 `#`、岗位 id 形如 `dev.*`、fill id 形如 `fill-小陈-dev.*`。
+ * ⇒ 存储键一律 base64url(row.id)：字母表恰为 [A-Za-z0-9_-]、单射（不同 row.id ⇒ 不同键）、
+ * 确定性（撤销回写 {...h} 时同键命中同一条记录）。
+ * ★ 读路径全部全表扫描按行内 `id` 字段匹配（rowsOf + find），从不按存储键反查
+ *   ⇒ 换键法不影响任何 get/list/去重逻辑；row.id 仍保持人读形态。
+ */
+function safeKey(id) {
+  return Buffer.from(String(id), 'utf8').toString('base64url');
+}
+
 export function rowsOf(state, table) {
   const rows = state && state.tables ? (state.tables.get ? state.tables.get(table) : state.tables[table]) : null;
   if (!rows) return [];
@@ -94,7 +108,7 @@ export async function ensureSeed(store) {
   const state = await store.loadAll();
   const roles = live(rowsOf(state, TABLE_ROLES));
   if (!roles.length) {
-    for (const role of DEFAULT_ROLES) await store.putRecord(TABLE_ROLES, role.id, { ...role, createdAt: now(), updatedAt: now() });
+    for (const role of DEFAULT_ROLES) await store.putRecord(TABLE_ROLES, safeKey(role.id), { ...role, createdAt: now(), updatedAt: now() });
   }
   seededStores.add(store);
 }
@@ -229,7 +243,7 @@ export async function grantRole(store, args = {}) {
     reason: args.reason ? String(args.reason) : '',
     createdAt: at, updatedAt: at,
   };
-  await store.putRecord(TABLE_HOLDS, row.id, row);
+  await store.putRecord(TABLE_HOLDS, safeKey(row.id), row);
   return { ok: true, hold: row, quota: { max: quota.max, held: activeHoldCount(holds, human, role, at) + 1 } };
 }
 
@@ -249,7 +263,7 @@ export async function revokeRoles(store, args = {}) {
     && holdActive(h, at));
   if (!hit.length) return { ok: false, error: `没有匹配的活持有（human=${human}${role ? ` role=${role}` : ''}${scope ? ` scope=${scopeTag(scope)}` : ''}）` };
   for (const h of hit) {
-    await store.putRecord(TABLE_HOLDS, h.id, { ...h, revokedAt: at, revokeReason: args.reason ? String(args.reason) : '', updatedAt: at });
+    await store.putRecord(TABLE_HOLDS, safeKey(h.id), { ...h, revokedAt: at, revokeReason: args.reason ? String(args.reason) : '', updatedAt: at });
   }
   // 级联：委托来的权力跟着委托人的权力走（PLAN `:198` 的审计链）。
   // 委托人自己没了这条（同角色 + 同范围）的持有，经他委托出去的子持有就同时失效——
@@ -260,7 +274,7 @@ export async function revokeRoles(store, args = {}) {
     && revokedKeys.has(`${h.roleId}|${scopeTag(h.scope)}`)
     && !hit.some((x) => x.id === h.id));
   for (const h of cascade) {
-    await store.putRecord(TABLE_HOLDS, h.id, {
+    await store.putRecord(TABLE_HOLDS, safeKey(h.id), {
       ...h, revokedAt: at, updatedAt: at,
       revokeReason: `级联撤销：委托人 ${human} 的 ${h.roleId}@${scopeTag(h.scope)} 已被撤销`,
     });
@@ -324,7 +338,7 @@ export async function delegateRole(store, args = {}) {
     reason: args.reason ? String(args.reason) : '',
     createdAt: at, updatedAt: at,
   };
-  await store.putRecord(TABLE_HOLDS, row.id, row);
+  await store.putRecord(TABLE_HOLDS, safeKey(row.id), row);
   return { ok: true, hold: row, chain: `${from} → ${to}` };
 }
 
@@ -397,7 +411,7 @@ export async function putViolation(store, args = {}) {
     ...(args.taskId ? { taskId: args.taskId, edge: args.edge || null } : {}),
     createdAt: at,
   };
-  await store.putRecord(TABLE_VIOLATIONS, id, row);
+  await store.putRecord(TABLE_VIOLATIONS, safeKey(id), row);
   return row;
 }
 
@@ -475,7 +489,7 @@ export async function getPosition(store, id) {
  * 写成数组或写状态名都会被 `authorize` 判成「没授权」，静默失效比报错难查。
  */
 export async function putPosition(store, position) {
-  await store.putRecord(TABLE_POSITIONS, position.id, { ...position, updatedAt: now() });
+  await store.putRecord(TABLE_POSITIONS, safeKey(position.id), { ...position, updatedAt: now() });
   return position;
 }
 
@@ -494,7 +508,7 @@ export async function getFill(store, id) {
 }
 
 export async function putFill(store, fill) {
-  await store.putRecord(TABLE_FILLS, fill.id, { ...fill, updatedAt: now() });
+  await store.putRecord(TABLE_FILLS, safeKey(fill.id), { ...fill, updatedAt: now() });
   return fill;
 }
 
@@ -511,7 +525,7 @@ export async function listTasks(store, { kind, status, space } = {}) {
 }
 
 export async function putTask(store, task) {
-  await store.putRecord(TABLE_TASKS, task.id, { ...task, updatedAt: now() });
+  await store.putRecord(TABLE_TASKS, safeKey(task.id), { ...task, updatedAt: now() });
   return task;
 }
 
@@ -529,6 +543,6 @@ export async function listDecisions(store, { status, taskId } = {}) {
 }
 
 export async function putDecision(store, decision) {
-  await store.putRecord(TABLE_DECISIONS, decision.id, { ...decision, updatedAt: now() });
+  await store.putRecord(TABLE_DECISIONS, safeKey(decision.id), { ...decision, updatedAt: now() });
   return decision;
 }

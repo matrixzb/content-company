@@ -36,6 +36,9 @@ function fakeKv() {
     },
     async putRecord(name, id, row) {
       if (!tables.has(name)) throw new Error(`unexpected table ${name}`);
+      // 真宿主键校验（storage.backend.json 要求 per-record key 匹配 /^[A-Za-z0-9_-]+$/）：
+      // store.mjs 若漏包 safeKey 这里当场红——别让真宿主再炸一次（2026-12-15 教训）。
+      if (!/^[A-Za-z0-9_-]+$/.test(String(id))) throw new Error(`per-record key '${id}' is not path-safe`);
       tables.get(name).set(id, structuredClone(row));
       return row;
     },
