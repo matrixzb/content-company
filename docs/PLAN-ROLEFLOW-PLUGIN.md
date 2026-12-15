@@ -194,13 +194,13 @@ PositionFill {                  // 谁在这个岗位上——可以是专家库
 - **"一人多角色"在内容制作里的真实含义**（m00505）＝**一个专家填多个岗位**（同一个 `expertId` 同时是某卷的主笔与另一卷的审稿）＋**同一岗位不同章节换不同专家**。两者都只是一张 `PositionFill` 表的两条查询，不需要新机制。
 - **缺人时造人**：`PositionFill.createdExpert=true` 时，必须把新专家的 prompt 落到**唯一权威入库路径**（§10-6 待裁）并立刻可 summon；否则"造了新专家"只是写了个文件。
 - **一人多角色＝多条 RoleHolding**，同一个人可以在 A 任务当 dev、在 B 任务当 accept。切换成本为零（换帽子不换会话）。
-- **职责分离（SOA）在状态机里硬校验**：`待验收→已验收` 只允许 `acceptBy`，且其 humanId 不得出现在该任务的 dev 侧 actor 里 → 拒绝并写一条 `soa-violation` 事件。teamflow 做不到（§2.3：一个 sessionId、一个自由字符串）。
-- **委托**：角色可在时限内委托给另一人或某会话（`delegatedBy`），审计链完整保留。
+- **职责分离（SOA）在状态机里硬校验**：`待验收→已验收` 只允许 `acceptBy`，且其 humanId 不得出现在该任务的 dev 侧 actor 里 → 拒绝并留一条 `soa-violation` 记录（M2 落地为 `roleflow` 自有 violations **表行**，不是事件流：可按人/按 rule 过滤、面板直读，见 `decisions/D23.md` 裁定 1）。teamflow 做不到（§2.3：一个 sessionId、一个自由字符串）。
+- **委托**：角色可在时限内委托给另一人或某会话（`delegatedBy`），审计链完整保留。撤销委托人时**连带带走一跳**：同角色 + 同范围、`delegatedBy` 指向被撤者的活持有一并失效（回执 `cascaded[]` / `cascadeCount`，`decisions/D23.md` 裁定 2）——否则「委托人已撤、受托人还在行使」，审计链就断了。
 
 ### 4.4 `roleflow-space` + `roleflow-task`
 
 - Space 是协作范围（≠ workspace 路径）。一个 space 有成员（Person）× 角色（RoleHolding）× 任务卡。
-- 任务卡状态沿用"单卡轮转"形状（teamflow 已验证它好用），但**每次迁移都必须带 actor 且校验 grants**：
+- 任务卡状态沿用"单卡轮转"形状（teamflow 已验证它好用），但**每次迁移都必须带 actor 且校验 grants**（⚠ M2 只把 `grants` 三段写进 `DEFAULT_ROLES`，**没有消费点**——M3 这一列不补校验，这三段就是死字段，见 `decisions/D23.md` 裁定 4）：
 
 ```
 待办 → 开发中 → 待测试 → 测试中 → 待验收 → 已验收
@@ -282,7 +282,7 @@ Decision { id, kind: 'clarify'|'branch'|'scope'|'budget'|'sign-off', question, o
 | **M0 身份层** | `roleflow-identity` 包：Person CRUD + 渠道绑定 + `roleflow_whoami` + 只读面板 | 在 IM 里发消息 → 面板上正确显示"这条消息属于 h-xiao，他有 dev/accept 两个角色"；同一人两个渠道归到一行 |
 | **M1 事件署名** | actor 双键事件流（复用 durable bus 形状）+ 按人查事件 + 身份面板**只读查询台**（`decisions/D18.md`：写操作不进面板） | 任一动作后能查"谁干的、为谁干"，跨重启可查 |
 | **M2 角色与 SOA** | Role / RoleHolding / 委托 / 配额 + **职责分离校验** | 同人既开发又验收 → 被拒并留 `soa-violation`；同人跨任务多角色 → 允许 |
-| **M3 任务卡与状态机** | space/task/claim/complete/transfer（grants 校验）+ 审计日志 | 无权限的人 claim/迁移被拒；transfer 产生决策而非通用 approval |
+| **M3 任务卡与状态机** | space/task/claim/complete/transfer（grants 校验）+ **岗位层 `Position`/`PositionFill` 落地**（§4.3 `:178-189` 的结构与「权限挂岗位、能力挂专家」口径在此验收）+ 审计日志 | 无权限的人 claim/迁移被拒；transfer 产生决策而非通用 approval |
 | **M4 决策队列 + 按人通知** | Decision + 三级投递（会话 → IM → 收件箱）+ 两段式 `roleflow_commit` | 打回带反馈**续问**同一子代理（`subagent_ref`）；批准只在被要求的人的会话里可提交 |
 | **M5 看板增强 / 可选 core patch** | 按人过滤、按角色泳道；评估 approval 加 approver | 三人以上同 space 协作，通知不串人 |
 
