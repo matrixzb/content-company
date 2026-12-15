@@ -243,11 +243,20 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - ★ 归档副作用：newActive 手抄时把「模型 `Work ── Stage ── Seat ── Handoff`」一行抄成乱码（Seat 后混入 U+FFFD）；已用 python 定向替换修回（LEDGER.md:10）。教训：archive 的 newActive 是逐字重抄，长文易引入字符损坏——改完应 grep 复核关键行。
 - 章节编辑器对 section:2 替换两次回 409（疑乱码字节干扰 section 匹配），故走文件级 python 修复。
 
+## 2026-12-15 23:03 [72a9] 收尾增量
+- 本轮无实质更新（rev387 归档+乱码修复已随 2fded6e 推送；其后仅收尾义务）。
+
+## 2026-12-15 23:03 [72a9] ★ 用户目视确认：五页签修复生效，focus 视图正常渲染——路线图 P0 例外项清零
+- 用户截图（DSH 桌面应用侧栏「内容创作公司」面板）：六页签（今日焦点/作品/席位/拆解树/人工闸(1)/花费）全部渲染；**今日焦点视图不再报 missing-view:focus**，正常显示 probe-sop-20261208 流水线现状（当前阶段 brief、阶段链 brief→bible→script→draft→verify→qc→assets→post→publish、下一步 bible·可接席位 圣经管理员/提示词策展/资料研究员、缺失前置 draft→script.md、人工闸待办 script/assets/post/publish、数据源 POST /state+/next、worksRoot=/Users/wingzb/deepseek-harness/works）。
+- ★ 结论：fd29406 的 missing-view:focus 根因修复经用户目视确认生效——Open objective「用户进入面板确认五页签」达成，路线图 P0 例外项清零（P0 至此全绿）。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-15 23:03:29 (append) [72a9] +4 行 → 251 行 · revision→389
+- 2026-12-15 23:03:03 (append) [72a9] +3 行 → 247 行 · revision→388
 - 2026-12-15 23:02:44 (append) [72a9] +5 行 → 244 行 · revision→387
 - 2026-12-15 23:01:36 (archive) [72a9] -7 行 → 257 行 · revision→386
 - 2026-12-15 22:59:35 (append) [72a9] +3 行 → 264 行 · revision→385
@@ -258,5 +267,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-15 22:52:29 (append) [72a9] +4 行 → 248 行 · revision→380
 - 2026-12-15 22:50:36 (append) [72a9] +3 行 → 244 行 · revision→379
 - 2026-12-15 22:50:23 (append) [72a9] +3 行 → 241 行 · revision→378
-- 2026-12-15 22:46:11 (append) [72a9] +3 行 → 238 行 · revision→377
-- 2026-12-15 22:45:43 (append) [72a9] +3 行 → 235 行 · revision→376
