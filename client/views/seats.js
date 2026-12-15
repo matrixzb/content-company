@@ -1,3 +1,5 @@
+// ⚠️ 2026-12-15：本文件已整体内联进 client/panel.js（宿主 ModuleLoader 不解析相对路径 require），
+// 运行时以 panel.js 内联版为准；本文件留档与契约测试，改动须同步 panel.js。
 /**
  * 工作台 A · 视图 3「岗位席」（PLAN §三③ / §四 B3 认单制）
  * 数据源：POST /state 的 seats[]（company_status 回执）

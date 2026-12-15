@@ -1,3 +1,5 @@
+// ⚠️ 2026-12-15：本文件已整体内联进 client/panel.js（宿主 ModuleLoader 不解析相对路径 require），
+// 运行时以 panel.js 内联版为准；本文件留档与契约测试，改动须同步 panel.js。
 /*
  * views/gates.js — 闸面板（待人工闸列表 + 单条/批量批准）
  * 契约（名字不许改，实现在 p0-lib）：

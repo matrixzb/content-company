@@ -1,3 +1,5 @@
+// ⚠️ 2026-12-15：本文件已整体内联进 client/panel.js（宿主 ModuleLoader 不解析相对路径 require），
+// 运行时以 panel.js 内联版为准；本文件留档与契约测试，改动须同步 panel.js。
 /**
  * 工作台 A · 视图 2「拆解树」（PLAN §三② / §四 B2：作品 → 阶段 → 席位 → 产物路径）
  * 主数据源：POST /api/content-company/tree（lead 已裁决给 p0-lib，档位②）
