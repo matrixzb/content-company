@@ -46,3 +46,6 @@ extensions
 # ★ 提交仅在本机；是否 push 到远端由用户单独决定（远端若公开，记忆含原话与本机路径）。
 !/content-company-ledger-memory/
 !/content-company-ledger-memory/**
+
+# 由 dsh-ledger-memory 追加（覆盖上面的 ! 反选行）
+/content-company-ledger-memory/
