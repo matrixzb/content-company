@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import {
   openStore, releaseStore, loadAll, put, nextSeq,
   WORKS_TABLE, SEATS_TABLE, HANDOFFS_TABLE, STAGE_LOG_TABLE, KNOWLEDGE_TABLE,
+  TABLES, TABLE_TASKS, TABLE_PIPELINE, TABLE_TOPICS, TABLE_DISCUSSIONS,
+  TABLE_DISCUSSION_MSGS, TABLE_RECRUITS, TABLE_WORK_SETTINGS,
 } from './lib/store.js';
 
 // 署名层（裁定 D17）：stage_log 事件行的双键硬门。校验只做格式 + 保留词 + 缺键拒写，
@@ -22,7 +24,7 @@ import {
   loadSeats, validateSeat, resolveWorkDir, checkInputs,
   makeHandoff, handoffPath, scanKnowledge, filterKnowledge, readDotState,
   guardDispatch, guardAcceptance, GATES, GATE_IDS, gatesForStage, contractPaths,
-  onDemandForStage, isOnDemandSeat, RESERVED_WORK_NAMES,
+  onDemandForStage, isOnDemandSeat, RESERVED_WORK_NAMES, isReservedWorkName,
   claimEligibility, declineHandoff, forceAssignOnAllDecline,
   seatStageOf, isOpenHandoff, unpassedGates, seatArtifactRow,
   COMPANY_METRICS, METRIC_NAMES, normalizeMetric, checkMetricValue,
@@ -37,9 +39,17 @@ import { analyticsRoutes } from './lib/routes-analytics.js';
 
 import { artifactEvidence } from './lib/gate-evidence.js';
 
+// ── 小说工作台数据底座（TECHNICAL D-蓝图：纯函数模块，路由只是薄胶水）──────────
+import { NOVEL_PIPELINE, stageStatusOf, isLocked, productionStagesOf, deriveFocus } from './lib/pipeline.js';
+import { findLibraryDir, loadRoster, searchExperts } from './lib/experts.js';
+import { defaultWorkSettings, mergeWorkSettings, normalizeSwitches, fadeEvidence, conductorEvidence } from './lib/workbench.js';
+
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
+
+/** 构建特征串（AC-13~20 契约判据：client/contract-check 都 grep 它）。 */
+export const BUILD_TAG = 'cc-workbench-20261216';
 
 /** 派单/配置里绝不允许出现的闸意图（fail closed，运行期第二道闸）。 */
 const GATED_MARKERS = ['confirmText', 'mode:"publish"', 'mode: "publish"', 'awaiting_author', '批准令牌'];
@@ -184,6 +194,59 @@ export function apply(ctx, config = {}) {
     return workId ? rows.filter((r) => !r.work || r.work === workId) : rows;
   }
 
+  /**
+   * 闸覆盖表（AC-5「闸可配置」）：work_settings.flow.gateOverrides ⇒ {stage: gateIds[]}。
+   * 没有配置 / 形状不对 ⇒ null（= r1 默认闸表，checkInputs/guardDispatch 零回退）。
+   * companyNext/companyDispatch/dispatch-claim 全部经它取覆盖，绝不在调用点各读各的。
+   */
+  async function gateOverridesOf(snap, workId) {
+    try {
+      const row = (snap.work_settings || []).find((s) => s && (s.work === workId || s.id === workId));
+      const settings = mergeWorkSettings(row, workId);
+      const ov = settings.flow && settings.flow.gateOverrides;
+      return ov && typeof ov === 'object' && !Array.isArray(ov) ? ov : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** 作品行读取 → 合并缺省的工作台设置（缺行 ⇒ 全缺省，不要求迁移）。 */
+  async function settingsOf(snap, workId) {
+    const row = (snap.work_settings || []).find((s) => s && (s.work === workId || s.id === workId));
+    return mergeWorkSettings(row, workId);
+  }
+
+  /** 工作台设置写入（幂等：读-合并-写回；createdAt 只认第一次）。 */
+  async function writeSettings(storeRef, workId, patch) {
+    const snap = await loadAll(storeRef);
+    const cur = await settingsOf(snap, workId);
+    const next = {
+      ...cur, ...patch, work: workId,
+      createdAt: cur.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await put(storeRef, TABLE_WORK_SETTINGS, workId, next);
+    return next;
+  }
+
+  /**
+   * 台账行（work/unit 两维，C4 口径）：看板 claim/assign/done、题材确定、流程变更
+   * 各落一行，统一台账查询一律走 stage_log（TECHNICAL §1.2 边界：tasks 表与 handoffs
+   * 表是两套并行实体，台账只此一份，防双系统各自记）。署名双键走 D17 硬门。
+   */
+  async function appendLedgerRow(storeRef, { work, unit = null, stage = null, event, seat = null, actor = 'human', reason = '', extra = {}, attribution }) {
+    const snap = await loadAll(storeRef);
+    const seq = nextSeq(snap.stage_log);
+    const id = `${work || 'global'}-${event}-${seq}`;
+    await put(storeRef, STAGE_LOG_TABLE, id, {
+      work: work || null, unit: unit || null, stage: stage || null, seq,
+      at: new Date().toISOString(), event, seat: seat || null,
+      actor, reason,
+      ...attributionColumns(attribution), ...extra,
+    });
+    return { id, seq, event, work: work || null, unit: unit || null };
+  }
+
   // 闸行也是 stage_log 事件行 ⇒ 走 D17 署名硬门（lib/attribution.js）。
   // 触发方：面板 gates/approve（人在闸上点批准/打回）⇒ 人发起，不豁免。
   // `actor` 语义不变（哪个执行体写的，缺省 'human'）；两列是新增的署名双键。
@@ -243,7 +306,7 @@ export function apply(ctx, config = {}) {
     }
     return {
       ok: true,
-      storage: { unit: 'content_company', tables: ['works', 'seats', 'handoffs', 'stage_log', 'knowledge_index'] },
+      storage: { unit: 'content_company', tables: [...TABLES] },
       counts: {
         works: snap.works.length, seats: snap.seats.length,
         handoffs: snap.handoffs.length, stageLog: snap.stage_log.length,
@@ -298,7 +361,9 @@ export function apply(ctx, config = {}) {
     const nextStage = stageIndex >= 0 && stageIndex < order.length - 1 ? order[stageIndex + 1] : stage;
     // 下一席该派谁之外，还要如实报「缺什么前置、哪些闸没过」：
     // gRows 传进去 missingGates 才有值（旧版不传 ⇒ 闸信息一直是空的）。
-    const chk = checkInputs(dir, nextStage, snap.handoffs, line, snap.stage_log.filter((l) => l.event === 'gate'), snap.stage_log);
+    // gateOverrides（AC-5）：作品级流程设定里的闸覆盖表；没配 ⇒ null ⇒ r1 默认闸表零回退。
+    const gOver = await gateOverridesOf(snap, workId);
+    const chk = checkInputs(dir, nextStage, snap.handoffs, line, snap.stage_log.filter((l) => l.event === 'gate'), snap.stage_log, gOver);
     const seats = seatsOfStage(nextStage).map((s) => ({
       slug: s.slug, name: s.name, kind: s.kind, gate: s.gate,
       humanRequired: s.human_required, outputContract: s.output_contract,
@@ -343,6 +408,9 @@ export function apply(ctx, config = {}) {
     let dir = null;
     try { dir = resolveWorkDir(cfg.worksRoot, workId); } catch (error) { return { ok: false, error: error.message }; }
     const snap = await loadAll(store);
+    // 闸覆盖表（AC-5）：flow/save 写进 work_settings.flow.gateOverrides，这里取出喂给
+    // checkInputs / guardDispatch / claimEligibility 三处——派工与读数同一口径。
+    const gOver = await gateOverridesOf(snap, workId);
     // 制作线（C2/C4）：显式 args.line 优先并写回 works 行；否则读已登记的 line。
     let { line, lineKnown } = lineOf(snap, workId);
     if (args.line !== undefined && args.line !== null && args.line !== '') {
@@ -361,7 +429,7 @@ export function apply(ctx, config = {}) {
     }
     // logRows = snap.stage_log：阶段「做没做过」除 handoff.completedAt 外再认派单/认单流水
     // （completedAt 全仓无写路径，不传这路 ⇒ 第一站之后每一站都被 missingStages 永拦）。
-    const chk = checkInputs(dir, stage, snap.handoffs, line, await gateRows(store, workId), snap.stage_log);
+    const chk = checkInputs(dir, stage, snap.handoffs, line, await gateRows(store, workId), snap.stage_log, gOver);
     if (chk.missing.length || chk.missingStages.length) {
       await put(store, STAGE_LOG_TABLE, `${workId}-blocked-${Date.now()}`, {
         work: workId, line, unit: args.unit || null,
@@ -402,7 +470,7 @@ export function apply(ctx, config = {}) {
     const gRows = await gateRows(store, workId);
     const guard = guardDispatch({
       seat, stage, outputs: Array.isArray(args.outputs) ? args.outputs : [],
-      gateRows: gRows, work: workId,
+      gateRows: gRows, work: workId, gateOverrides: gOver,
     });
     if (!guard.ok) {
       await put(store, STAGE_LOG_TABLE, `${workId}-rejected-${Date.now()}`, {
@@ -428,7 +496,7 @@ export function apply(ctx, config = {}) {
       const elig = claimEligibility({
         seat, stage, work: workId, unit: args.unit || null,
         openHandoffs: snap.handoffs, gateRows: gRows, seats: seatCache,
-        prereq: chk, handoffs: snap.handoffs,
+        prereq: chk, handoffs: snap.handoffs, gateOverrides: gOver,
       });
       if (!elig.eligible) {
         await put(store, STAGE_LOG_TABLE, `${workId}-claim-declined-${Date.now()}`, {
@@ -975,6 +1043,7 @@ export function apply(ctx, config = {}) {
       gateRows: gRows, seats: seatCache, handoffs: snap.handoffs, worksRoot: cfg.worksRoot, line,
       // 这条路径自己算前置（没传 prereq），所以也得把流水给它，否则 completedAt 那路恒空。
       logRows: snap.stage_log,
+      gateOverrides: await gateOverridesOf(snap, workId),
     });
     if (!elig.eligible) {
       return { ok: false, error: 'claim refused', blocked: elig.blockers, dispatchMode: currentDispatchMode() };
@@ -982,7 +1051,7 @@ export function apply(ctx, config = {}) {
     const outputs = Array.isArray(body.outputs) && body.outputs.length
       ? body.outputs
       : (mine.find(isOpenHandoff)?.outputs || []);
-    const guard = guardDispatch({ seat, stage, outputs, gateRows: gRows, work: workId });
+    const guard = guardDispatch({ seat, stage, outputs, gateRows: gRows, work: workId, gateOverrides: await gateOverridesOf(snap, workId) });
     if (!guard.ok) {
       return {
         ok: false, error: 'claim rejected by write-permission guard',
@@ -1051,7 +1120,7 @@ export function apply(ctx, config = {}) {
     }
     const seat = seatCache.find((s) => s.slug === pick.seat.slug);
     const gRows = await gateRows(store, workId);
-    const guard = guardDispatch({ seat, stage, outputs, gateRows: gRows, work: workId });
+    const guard = guardDispatch({ seat, stage, outputs, gateRows: gRows, work: workId, gateOverrides: await gateOverridesOf(snap, workId) });
     if (!guard.ok) {
       return {
         ok: false, error: 'forced assign rejected by write-permission guard',
@@ -1354,6 +1423,533 @@ export function apply(ctx, config = {}) {
     } catch (error) {
       return { available: false, note: `cost scan failed open: ${error.message}` };
     }
+  });
+
+  // ── 小说工作台 21 条路由（AC-1~12 数据面；全部纯函数模块 + 薄胶水，BUILD_TAG 同文件导出）──
+  // 口径约定：
+  // · 写 stage_log 的路由（topics/confirm、board/*、flow/save）必须带署名双键（D17 硬门），
+  //   缺键整次拒写（throw → 400），一行不留；只读路由不要求。
+  // · 题材确定 = topics 行置 confirmed + work_settings 解锁 + stage_log 台账行，
+  //   **不造 M4 pending 提案**（TECHNICAL §2.1：决策队列专属任务流提案，防口径分裂）。
+  // · 看板（tasks 表）与派工（handoffs 表）是两套并行实体（TECHNICAL §1.2）：
+  //   看板动作只写 tasks 表 + stage_log 台账行，不写 handoffs；统一台账查询走 stage_log。
+
+  /** M1 作品家：作品清单（可选按 work 过滤）。TECHNICAL §2.1：works 行带 stage/pendingCount/updatedAt + settings。 */
+  route('/api/content-company/works', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const snap = await loadAll(store);
+    const want = body.work ? String(body.work) : null;
+    const works = [];
+    for (const w of snap.works.filter((x) => !want || x.id === want)) {
+      const stage = await currentStage(snap, w.id);
+      const settings = await settingsOf(snap, w.id);
+      const pendingCount = snap.stage_log.filter((l) => l.event === 'gate' && l.decision !== 'approved' && (!l.work || l.work === w.id)).length;
+      works.push({ ...w, stage, pendingCount, updatedAt: w.updatedAt || w.createdAt || null, settings });
+    }
+    return { ok: true, works, total: works.length };
+  });
+
+  /** M0 作品家：登记新作品（name 即作品 id；保留词/重名拒收）。 */
+  route('/api/content-company/works/create', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const name = String(body.name || '').trim();
+    if (!name) throw new Error('name is required');
+    if (isReservedWorkName(name)) throw new Error(`reserved work name: ${name}（保留词不可登记）`);
+    const snap = await loadAll(store);
+    if (snap.works.some((w) => w.id === name)) return { ok: false, error: `work already exists: ${name}` };
+    const line = body.line ? String(body.line) : 'novel';
+    if (!LINE_STAGES[line]) throw new Error(`line must be one of: ${Object.keys(LINE_STAGES).join(', ')}`);
+    const row = {
+      id: name, name, line,
+      projectDir: body.projectDir ? String(body.projectDir) : null,
+      createdAt: new Date().toISOString(),
+    };
+    await put(store, WORKS_TABLE, name, row);
+    // 同步落 work_settings 缺省行（TECHNICAL §2.1 works/create：写 works 行 + 缺省设置行）。
+    const settings = await writeSettings(store, name, defaultWorkSettings(name));
+    return { ok: true, work: row, settings };
+  });
+
+  /** M2 总览：五段流水线状态 + 焦点（deriveFocus）。题材未确定 ⇒ 后四段 not_started（锁链）。 */
+  route('/api/content-company/pipeline', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const snap = await loadAll(store);
+    const settings = await settingsOf(snap, workId);
+    const tasks = snap.tasks.filter((t) => t.work === workId);
+    const gateRowsAll = snap.stage_log.filter((l) => (l.event === 'gate' || l.kind === 'gate') && (!l.work || l.work === workId));
+    const gOver = settings.flow && settings.flow.gateOverrides && typeof settings.flow.gateOverrides === 'object' ? settings.flow.gateOverrides : null;
+    // 段内闸行口径：该段的 production stage 集合 ∩ 闸行；有覆盖表时按覆盖表过滤闸 id。
+    const gatesForSegment = (segId) => {
+      const prodStages = productionStagesOf(`${workId}:${segId}`);
+      return gateRowsAll.filter((r) => {
+        if (!prodStages.includes(r.stage)) return false;
+        if (gOver && Object.prototype.hasOwnProperty.call(gOver, r.stage)) {
+          const allowed = Array.isArray(gOver[r.stage]) ? gOver[r.stage] : [];
+          return allowed.includes(r.gate);
+        }
+        return true;
+      });
+    };
+    const stages = NOVEL_PIPELINE.map(({ id, label, stages: prodStages }) => {
+      const pipelineRow = snap.pipeline.find((p) => p.work === workId && p.stage === id) || null;
+      // 任务卡的 stage 是制作阶段（script/draft…），按段的制作阶段集合归段。
+      const segTasks = tasks.filter((t) => prodStages.includes(t.stage));
+      const status = stageStatusOf({
+        pipelineRow,
+        tasks: segTasks,
+        gates: gatesForSegment(id),
+        topicConfirmed: Boolean(settings.topicConfirmed),
+      });
+      // 产出物口径：该段制作阶段的已完成派工（handoffs.completedAt）——只摊事实。
+      const outputs = snap.handoffs
+        .filter((hh) => hh.work === workId && prodStages.includes(hh.stage) && hh.completedAt)
+        .map((hh) => ({ id: hh.id, stage: hh.stage, to: hh.to, outputs: hh.outputs || [], completedAt: hh.completedAt }));
+      return { id, label, productionStages: prodStages, status, locked: isLocked(id, settings.topicConfirmed), tasks: segTasks, outputs };
+    });
+    return { ok: true, work: workId, focus: deriveFocus(stages), stages, topicConfirmed: Boolean(settings.topicConfirmed) };
+  });
+
+  /** M3 题材：候选清单 + 确定状态。 */
+  route('/api/content-company/topics', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const snap = await loadAll(store);
+    const settings = await settingsOf(snap, workId);
+    const topics = snap.topics.filter((t) => t.work === workId).sort((a, b) => (a.seq || 0) - (b.seq || 0));
+    return { ok: true, work: workId, topics, confirmed: Boolean(settings.topicConfirmed), topicId: settings.topicId || null };
+  });
+
+  /** M3 题材：录入候选（讨论产出或手动录入都走这里，PRD Q7 两条都留）。 */
+  route('/api/content-company/topics/add', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const title = String(body.title || '').trim();
+    if (!title) throw new Error('title is required');
+    const snap = await loadAll(store);
+    const seq = nextSeq(snap.topics);
+    const id = `${workId}-topic-${seq}`;
+    const row = {
+      id, work: workId, seq, title,
+      // TECHNICAL §2.1：intro + supports[]（讨论产出/手动录入两条来源都走这里，PRD Q7）。
+      intro: body.intro != null ? String(body.intro) : (body.desc != null ? String(body.desc) : ''),
+      supports: Array.isArray(body.supports) ? body.supports.map(String) : [],
+      source: body.source ? String(body.source) : 'manual',
+      status: 'candidate',
+      createdAt: new Date().toISOString(),
+    };
+    await put(store, TABLE_TOPICS, id, row);
+    return { ok: true, topic: row };
+  });
+
+  /** M3 题材：确定题材 = 唯一解锁点（topics 行 confirmed + work_settings 解锁 + 台账行；不占 M4 队列）。 */
+  route('/api/content-company/topics/confirm', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const at = resolveAttribution(body, { site: 'route:/api/content-company/topics/confirm' });
+    if (!at.ok) throw new Error(at.error);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    // TECHNICAL §2.1 body {work,id}；topicId 为兼容别名。
+    const topicId = String(body.id || body.topicId || '');
+    if (!topicId) throw new Error('id is required');
+    const snap = await loadAll(store);
+    const topic = snap.topics.find((t) => t.id === topicId && t.work === workId);
+    if (!topic) return { ok: false, error: `unknown topic: ${topicId} (work=${workId})` };
+    // topics 行置 confirmed（含 confirmedAt/confirmedBy；其余候选不动，历史保留）。
+    const confirmedBy = String(body.actor || 'human');
+    const nextTopic = { ...topic, status: 'confirmed', confirmedAt: new Date().toISOString(), confirmedBy };
+    await put(store, TABLE_TOPICS, topic.id, nextTopic);
+    // work_settings 解锁（topicConfirmed=true + topicId）——唯一解锁点。
+    await writeSettings(store, workId, { topicConfirmed: true, topicId });
+    // 台账行：决策记录 = topics 行 + stage_log 行（event:topic_confirmed，TECHNICAL §2.1）。
+    const reason = body.reason ? String(body.reason) : '';
+    const ledger = await appendLedgerRow(store, {
+      work: workId, unit: null, stage: null, event: 'topic_confirmed', seat: null,
+      actor: confirmedBy,
+      reason: `题材确定：${topic.title}${reason ? `（${reason}）` : ''}`,
+      extra: { topicId, decision: 'approved', confirmedBy },
+      attribution: at,
+    });
+    return { ok: true, work: workId, topic: nextTopic, ledgerRowId: ledger.id, unlocked: true };
+  });
+
+  /** M8 创作讨论：讨论清单（含消息）。 */
+  route('/api/content-company/discussions', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const snap = await loadAll(store);
+    const msgs = snap.discussion_msgs.filter((m) => m.work === workId);
+    const discussions = snap.discussions
+      .filter((d) => d.work === workId)
+      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+      .map((d) => {
+        const messages = msgs.filter((m) => m.discussionId === d.id).sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+        return { ...d, msgCount: messages.length, messages };
+      });
+    return { ok: true, work: workId, discussions, total: discussions.length };
+  });
+
+  /** M8 创作讨论：开一个讨论。 */
+  route('/api/content-company/discussions/create', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    // TECHNICAL §2.1 body {work,topic,seats[]}；title 为兼容别名。
+    const title = String(body.title || body.topic || '').trim();
+    if (!title) throw new Error('title (or topic) is required');
+    const snap = await loadAll(store);
+    const seq = nextSeq(snap.discussions);
+    const id = `${workId}-disc-${seq}`;
+    const row = {
+      id, work: workId, seq, title,
+      kind: body.kind ? String(body.kind) : 'creation',
+      topic: body.topic != null ? String(body.topic) : (body.topicId ? String(body.topicId) : null),
+      seats: Array.isArray(body.seats) ? body.seats.map(String) : [],
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    await put(store, TABLE_DISCUSSIONS, id, row);
+    return { ok: true, discussion: row };
+  });
+
+  /** M8 创作讨论：回一条消息。 */
+  route('/api/content-company/discussions/reply', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    // TECHNICAL §2.1 body {id,seat,text}；discussionId/actor 为兼容别名。
+    const discussionId = String(body.id || body.discussionId || '');
+    const text = String(body.text || '').trim();
+    if (!discussionId) throw new Error('id is required');
+    if (!text) throw new Error('text is required');
+    const snap = await loadAll(store);
+    const disc = snap.discussions.find((d) => d.id === discussionId && (!workId || d.work === workId));
+    if (!disc) return { ok: false, error: `unknown discussion: ${discussionId}` };
+    const seq = nextSeq(snap.discussion_msgs);
+    const id = `${discussionId}-msg-${seq}`;
+    const row = {
+      id, discussionId, work: disc.work, seq, text,
+      seat: body.seat ? String(body.seat) : null,
+      actor: body.seat ? String(body.seat) : (body.actor ? String(body.actor) : 'human'),
+      at: new Date().toISOString(),
+    };
+    await put(store, TABLE_DISCUSSION_MSGS, id, row);
+    return { ok: true, msg: row };
+  });
+
+  /** M8 创作讨论：收束一个讨论（to:'decision' 同题材确定语义：conclusion + stage_log 决策行）。 */
+  route('/api/content-company/discussions/conclude', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const discussionId = String(body.id || body.discussionId || '');
+    if (!discussionId) throw new Error('id is required');
+    const to = body.to === 'decision' || body.to === 'task' ? body.to : null;
+    const snap = await loadAll(store);
+    const disc = snap.discussions.find((d) => d.id === discussionId);
+    if (!disc) return { ok: false, error: `unknown discussion: ${discussionId}` };
+    const next = {
+      ...disc, status: 'concluded',
+      conclusion: body.conclusion ? String(body.conclusion) : '',
+      conclusionTo: to,
+      concludedAt: new Date().toISOString(),
+    };
+    await put(store, TABLE_DISCUSSIONS, discussionId, next);
+    // to:'decision' ⇒ 落 stage_log 决策行（TECHNICAL §2.1「discussions/conclude to:'decision' 同语义」）。
+    let ledgerRowId = null;
+    if (to === 'decision') {
+      const at = resolveAttribution(body, { site: 'route:/api/content-company/discussions/conclude' });
+      if (!at.ok) throw new Error(at.error);
+      const ledger = await appendLedgerRow(store, {
+        work: disc.work, unit: null, stage: null, event: 'discussion_decision', seat: null,
+        actor: String(body.actor || 'human'),
+        reason: `讨论转决策：${disc.title}${next.conclusion ? `（${next.conclusion}）` : ''}`,
+        extra: { discussionId, decision: 'approved' },
+        attribution: at,
+      });
+      ledgerRowId = ledger.id;
+    }
+    return { ok: true, discussion: next, ledgerRowId };
+  });
+
+  /** M4 专家招募：名册检索（库缺失 ⇒ experts.available:false 空态，不抛错）+ 团队名单。 */
+  route('/api/content-company/recruits', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const dir = await findLibraryDir({ packageDir: PKG_DIR });
+    const roster = await loadRoster(dir);
+    const search = searchExperts(roster, { q: body.q, occupation: body.occupation, limit: body.limit });
+    const snap = await loadAll(store);
+    const team = snap.recruits.filter((r) => r.work === workId).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    // TECHNICAL §2.1：{experts:{available,entries[],occupations[]}, team:[recruit行]}。
+    return {
+      ok: true, work: workId,
+      experts: {
+        available: Boolean(roster),
+        entries: search.results || [],
+        occupations: roster ? roster.occupations : [],
+      },
+      libraryMissing: !roster,
+      team,
+    };
+  });
+
+  /** M4 专家招募：登记一名已选专家（TECHNICAL §2.1 body {work,expertId,seatId?,fillId?}；name 为兼容别名）。 */
+  route('/api/content-company/recruits/add', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const expertId = body.expertId ? String(body.expertId) : '';
+    const name = String(body.name || '').trim();
+    if (!expertId && !name) throw new Error('expertId or name is required');
+    const snap = await loadAll(store);
+    const seq = nextSeq(snap.recruits);
+    const id = `${workId}-recruit-${seq}`;
+    const row = {
+      id, work: workId, seq, name, expertId,
+      seatId: body.seatId ? String(body.seatId) : null,
+      fillId: body.fillId ? String(body.fillId) : null,
+      role: body.role ? String(body.role) : '',
+      note: body.note ? String(body.note) : '',
+      status: 'recruited',
+      createdAt: new Date().toISOString(),
+    };
+    await put(store, TABLE_RECRUITS, id, row);
+    return { ok: true, recruit: row };
+  });
+
+  /** M5 任务看板：任务卡清单（tasks 表；可按 unit 过滤）+ 在办派工摘要。 */
+  route('/api/content-company/board', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const unit = body.unit == null ? null : String(body.unit);
+    const snap = await loadAll(store);
+    const tasks = snap.tasks
+      .filter((t) => t.work === workId && (unit == null || (t.unit || null) === unit))
+      .sort((a, b) => (a.seq || 0) - (b.seq || 0));
+    const handoffs = snap.handoffs
+      .filter((h) => h.work === workId && !h.completedAt)
+      .map((h) => ({ id: h.id, stage: h.stage, unit: h.unit || null, to: h.to, status: h.status }));
+    // TECHNICAL §2.1 契约：columns:{todo,claimed,done} 三列分桶（tasks/handoffs 保留为附加明细）。
+    const columns = { todo: [], claimed: [], done: [] };
+    for (const t of tasks) (columns[t.status] || columns.todo).push(t);
+    return { ok: true, work: workId, columns, tasks, handoffs };
+  });
+
+  /** M5 任务看板：认单（todo/待认 ⇒ claimed；卡不存在则按 (work,unit,stage) 建一张）。 */
+  route('/api/content-company/board/claim', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const at = resolveAttribution(body, { site: 'route:/api/content-company/board/claim' });
+    if (!at.ok) throw new Error(at.error);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const stage = String(body.stage || '');
+    if (!STAGES.includes(stage)) throw new Error(`unknown stage: ${stage} (see STAGES)`);
+    const unit = body.unit == null ? null : String(body.unit);
+    const seat = body.seat ? String(body.seat) : null;
+    const snap = await loadAll(store);
+    let task = snap.tasks.find((t) => t.work === workId && t.stage === stage && (t.unit || null) === unit);
+    if (!task) {
+      const seq = nextSeq(snap.tasks);
+      task = {
+        id: `${workId}-${stage}-${unit || 'all'}-${seq}`,
+        work: workId, unit, stage,
+        title: body.title ? String(body.title) : `${stage} 任务`,
+        status: 'todo', seat: null,
+        createdAt: new Date().toISOString(),
+      };
+    }
+    if (task.status === 'done') return { ok: false, error: `task already done: ${task.id}` };
+    if (task.seat && seat && task.seat !== seat) return { ok: false, error: `task already claimed by ${task.seat}: ${task.id}` };
+    const next = { ...task, status: 'claimed', seat: seat || task.seat, claimedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    await put(store, TABLE_TASKS, task.id, next);
+    const ledger = await appendLedgerRow(store, {
+      work: workId, unit, stage, event: 'claim', seat: next.seat,
+      actor: String(body.actor || 'human'), reason: `认单：${stage}${unit ? `（unit=${unit}）` : ''}`,
+      extra: { taskId: task.id }, attribution: at,
+    });
+    return { ok: true, task: next, ledger };
+  });
+
+  /** M5 任务看板：总监指派（席位必须存在；tasks 表 + 台账行，不写 handoffs——两套实体边界 §1.2）。 */
+  route('/api/content-company/board/assign', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const at = resolveAttribution(body, { site: 'route:/api/content-company/board/assign' });
+    if (!at.ok) throw new Error(at.error);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const stage = String(body.stage || '');
+    if (!STAGES.includes(stage)) throw new Error(`unknown stage: ${stage} (see STAGES)`);
+    const seatSlug = String(body.seat || '');
+    if (!seatSlug) throw new Error('seat is required');
+    if (!seatCache.some((s) => s.slug === seatSlug)) return { ok: false, error: `unknown seat: ${seatSlug} (see seats/*.json)` };
+    const unit = body.unit == null ? null : String(body.unit);
+    const snap = await loadAll(store);
+    let task = snap.tasks.find((t) => t.work === workId && t.stage === stage && (t.unit || null) === unit);
+    if (!task) {
+      const seq = nextSeq(snap.tasks);
+      task = {
+        id: `${workId}-${stage}-${unit || 'all'}-${seq}`,
+        work: workId, unit, stage,
+        title: body.title ? String(body.title) : `${stage} 任务`,
+        status: 'todo', seat: null,
+        createdAt: new Date().toISOString(),
+      };
+    }
+    if (task.status === 'done') return { ok: false, error: `task already done: ${task.id}` };
+    const next = { ...task, status: 'claimed', seat: seatSlug, assignedBy: 'director', claimedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    await put(store, TABLE_TASKS, task.id, next);
+    const ledger = await appendLedgerRow(store, {
+      work: workId, unit, stage, event: 'assign', seat: seatSlug,
+      actor: String(body.actor || 'human'), reason: `指派 ${seatSlug}：${stage}${unit ? `（unit=${unit}）` : ''}`,
+      extra: { taskId: task.id }, attribution: at,
+    });
+    return { ok: true, task: next, ledger };
+  });
+
+  /** M5 任务看板：完工（taskId 优先，否则按 (work,unit,stage) 找；claimed ⇒ done）。 */
+  route('/api/content-company/board/done', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const at = resolveAttribution(body, { site: 'route:/api/content-company/board/done' });
+    if (!at.ok) throw new Error(at.error);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const snap = await loadAll(store);
+    let task = null;
+    if (body.taskId) {
+      task = snap.tasks.find((t) => t.id === String(body.taskId) && t.work === workId);
+      if (!task) return { ok: false, error: `unknown task: ${body.taskId}` };
+    } else {
+      const stage = String(body.stage || '');
+      if (!STAGES.includes(stage)) throw new Error(`unknown stage: ${stage} (see STAGES)`);
+      const unit = body.unit == null ? null : String(body.unit);
+      task = snap.tasks.find((t) => t.work === workId && t.stage === stage && (t.unit || null) === unit);
+      if (!task) return { ok: false, error: `no task for (work=${workId}, stage=${stage}, unit=${unit || '-'})` };
+    }
+    if (task.status === 'done') return { ok: false, error: `task already done: ${task.id}` };
+    const next = { ...task, status: 'done', completedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    await put(store, TABLE_TASKS, task.id, next);
+    const ledger = await appendLedgerRow(store, {
+      work: workId, unit: task.unit || null, stage: task.stage, event: 'done', seat: task.seat || null,
+      actor: String(body.actor || 'human'), reason: `完工：${task.stage} 任务${task.unit ? `（unit=${task.unit}）` : ''}`,
+      extra: { taskId: task.id }, attribution: at,
+    });
+    return { ok: true, task: next, ledger };
+  });
+
+  /** M6 岗位工作台：席位详情（校验问题/写权/台账摘要）。 */
+  route('/api/content-company/seats-detail', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const snap = await loadAll(store);
+    const wantSeat = body.seat ? String(body.seat) : null;
+    const seats = (wantSeat ? seatCache.filter((s) => s.slug === wantSeat) : seatCache).map((s) => ({
+      slug: s.slug, name: s.name, kind: s.kind, stage: s.stage,
+      status: s.status || 'idle',
+      problems: validateSeat(s),
+      writeAuthority: s.write_authority ?? null,
+      authorizedPaths: contractPaths(s),
+      onDemand: isOnDemandSeat(s),
+      tasks: snap.tasks.filter((t) => t.work === workId && t.seat === s.slug),
+      handoffs: snap.handoffs.filter((h) => h.work === workId && h.to === s.slug).map((h) => ({
+        id: h.id, stage: h.stage, status: h.status, completedAt: h.completedAt || null,
+      })),
+    }));
+    return { ok: true, work: workId, seats, seatLoadErrors: loadSeats(seatsRoot).errors };
+  });
+
+  /** M4 流程设定：读当前覆盖表 + 五段→制作阶段映射 + 闸清单（供 UI 摆闸）。 */
+  route('/api/content-company/flow', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const snap = await loadAll(store);
+    const settings = await settingsOf(snap, workId);
+    const flow = settings.flow && typeof settings.flow === 'object' ? settings.flow : { gateOverrides: {} };
+    return {
+      ok: true, work: workId, flow,
+      pipeline: NOVEL_PIPELINE.map(({ id, label, stages }) => ({ id, label, productionStages: stages })),
+      stages: [...STAGES],
+      gates: GATE_IDS.map((gid) => ({ id: gid, stage: GATES[gid]?.stage || null, humanRequired: GATES[gid]?.humanRequired !== false })),
+    };
+  });
+
+  /** M4 流程设定：保存闸覆盖表（AC-5 真实驱动派工：覆盖表进 checkInputs/guardDispatch/claimEligibility）。 */
+  route('/api/content-company/flow/save', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const at = resolveAttribution(body, { site: 'route:/api/content-company/flow/save' });
+    if (!at.ok) throw new Error(at.error);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const raw = body.gateOverrides;
+    if (raw != null && (typeof raw !== 'object' || Array.isArray(raw))) throw new Error('gateOverrides must be an object {stage: gateIds[]}');
+    const gateOverrides = raw && typeof raw === 'object' ? raw : {};
+    // 校验：stage 必须是已知阶段；闸 id 必须在 GATE_IDS 内（未知闸收进 refused，不静默吃掉）。
+    const refused = [];
+    for (const [stage, gates] of Object.entries(gateOverrides)) {
+      if (stage !== null && !STAGES.includes(stage)) { refused.push({ stage, reason: 'unknown stage' }); continue; }
+      if (!Array.isArray(gates)) { refused.push({ stage, reason: 'gate list must be an array' }); continue; }
+      for (const g of gates) {
+        if (!GATE_IDS.includes(String(g))) refused.push({ stage, gate: g, reason: 'unknown gate id' });
+      }
+    }
+    if (refused.length) return { ok: false, error: 'flow/save refused', refused };
+    await writeSettings(store, workId, { flow: { gateOverrides } });
+    const ledger = await appendLedgerRow(store, {
+      work: workId, unit: null, stage: null, event: 'flow-change', seat: null,
+      actor: String(body.actor || 'human'),
+      reason: `流程设定变更：覆盖 ${Object.keys(gateOverrides).length} 个阶段的闸表`,
+      extra: { gateOverrides }, attribution: at,
+    });
+    return { ok: true, work: workId, flow: { gateOverrides }, ledger };
+  });
+
+  /** M10 开关读数：意图（work_settings.switches）+ 证据（落盘扫描）分列——反死开关。 */
+  route('/api/content-company/switches', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const snap = await loadAll(store);
+    const settings = await settingsOf(snap, workId);
+    const bookDir = body.book ? String(body.book) : workId;
+    const [fade, conductor] = await Promise.all([
+      fadeEvidence(cfg.worksRoot, bookDir).catch((error) => ({ lastEventCardAt: null, note: `evidence scan failed: ${error.message}` })),
+      conductorEvidence(cfg.worksRoot, bookDir).catch((error) => ({ runCount: 0, note: `evidence scan failed: ${error.message}` })),
+    ]);
+    // TECHNICAL §2.1 契约形状：switches:{fade:{on,evidence:{lastEventCardAt}}, conductor:{on,evidence:{runCount}}}。
+    const fadeEvidenceOut = { lastEventCardAt: fade.lastEventCardAt ?? null };
+    if (fade.note) fadeEvidenceOut.note = fade.note;
+    const conductorEvidenceOut = { runCount: conductor.runCount ?? 0 };
+    if (conductor.note) conductorEvidenceOut.note = conductor.note;
+    return {
+      ok: true, work: workId,
+      switches: {
+        fade: { on: Boolean(settings.switches && settings.switches.fade && settings.switches.fade.on), evidence: fadeEvidenceOut },
+        conductor: { on: Boolean(settings.switches && settings.switches.conductor && settings.switches.conductor.on), evidence: conductorEvidenceOut },
+      },
+      bookDir,
+      topicConfirmed: Boolean(settings.topicConfirmed), topicId: settings.topicId || null,
+    };
+  });
+
+  /** M10 开关保存：只写意图层（TECHNICAL §2.1：body {work, which:'fade'|'conductor', on}）；证据行另由落盘扫描给出，意图≠证据。 */
+  route('/api/content-company/switches/save', async (body) => {
+    if (!store) throw new Error(`storage unavailable: ${storeError}`);
+    const workId = String(body.work || '');
+    if (!workId) throw new Error('work is required');
+    const which = String(body.which || '');
+    if (which !== 'fade' && which !== 'conductor') throw new Error("which must be 'fade' or 'conductor'");
+    if (typeof body.on !== 'boolean') throw new Error('on must be a boolean');
+    // writeSettings 是浅合并 ⇒ switches 整对象替换：先读现值再手工合，不冲掉另一把开关。
+    const snap = await loadAll(store);
+    const cur = await settingsOf(snap, workId);
+    const nextSwitches = { ...normalizeSwitches(cur.switches), [which]: { on: body.on } };
+    const settings = await writeSettings(store, workId, { switches: nextSwitches });
+    return { ok: true, work: workId, switches: settings.switches };
   });
 
   // ── 回流数据读数（实现见 lib/analytics.js，参数校验见 lib/routes-analytics.js）──
