@@ -1,0 +1,7 @@
+# roleflow：服务端插件声明（工作区 link，口径同 roleflow-identity）。
+# 浏览器半边（面板）由 package.json 的 `dsh.client` 声明，绑在 name 为裸包名的这一行上
+# —— 口径同 content-company/cordis.patch.yml:4 与 roleflow-identity/package.json 的 dsh.client。
+# ★ M3 起 roleflow/client.js 有只读面板，缺 dsh.client 就不会被加载（菜单里看不见，
+#   这是 12-14 面板排查里最像根因的一条）。
+- insert:
+    - { id: roleflow, name: 'roleflow', config: {} }
