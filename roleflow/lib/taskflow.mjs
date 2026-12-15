@@ -150,6 +150,20 @@ export function actorOf(fill) {
 }
 
 /**
+ * 这条决策该问谁（M4 决策队列）：新记录直接读 askedFill；
+ * 老记录（无 askedFill）走读取回退——transfer ⇒ toFill，其余 ⇒ byFill。
+ * 纯函数：不迁移数据、不 bump kv version（AC-1）。回退保证任何历史 pending
+ * 都能归组进队列（防僵尸队列第一道闸）；极端情况返回 null，
+ * 由调用方（board queue）归入 askedFill:null 孤儿组显式可见。
+ * @param {object|null|undefined} decision 决策行（或 pending proposal）
+ * @returns {string|null} 被问的 PositionFill id，解析不到为 null
+ */
+export function askedOf(decision) {
+  if (decision?.askedFill) return decision.askedFill;
+  return decision?.type === 'transfer' ? (decision.toFill ?? null) : (decision?.byFill ?? null);
+}
+
+/**
  * 两段式写的第一段（:235 / :245）：产 pending proposal，**不落库**。
  * 第二段 commitAdvance 带上它才改状态。
  */

@@ -3,8 +3,8 @@
  *
  * 单元名不许带连字符（实测报错原文：invalid unit name 'roleflow-person'），
  * 故用 `roleflow_role`，与 roleflow-identity 的 `roleflow_person`（lib/descriptors.mjs:18）同形。
- * 七张表（M3 起）：roles / holds / soa_violations + positions / fills / tasks / decisions。
- * 后四张的表名常量在 `store.mjs:70-73`（状态机与编排层用），这里只重复前三张。
+ * 八张表（M4 起）：roles / holds / soa_violations + positions / fills / tasks / decisions + inbox。
+ * 后五张的表名常量在 `store.mjs`（状态机与编排层用），这里只重复前三张。
  *
  * ★ version 只加字段不 bump（PLAN §11：`version` 一改旧记录整批作废）。
  */
@@ -60,6 +60,17 @@ const baseWrite = {
 };
 
 const SCOPE_DESC = '授权范围：`global` / `space:<空间id>` / `task:<任务id>`（缺省 = global，覆盖该人所有事项）';
+
+/**
+ * 身份闸三参数（M4）：whoami 解析会话 → person，再与决策被问人（askedFill.humanId）比对；
+ * 缺参 / 解析不到 → 一律拒绝（`identity_unavailable` / `not_bound`，fail-closed）。
+ * 与 fill/human/position 并存：后者供 authorize/SOA 用，这组供身份闸用（TECHNICAL §2.1）。
+ */
+const IDENTITY_PARAMS = {
+  sessionKey: { type: 'string', description: '可选：DSH 会话标识（与 type+externalId 二选一），供 whoami 身份闸' },
+  type: { type: 'string', description: '可选：渠道类型（qq/wechat/wechat_work/web/cli/subagent），与 externalId 配合' },
+  externalId: { type: 'string', description: '可选：该渠道里的身份标识（QQ 号 / 企微 userId / 会话账号名），与 type 配合' },
+};
 
 export const TOOL_DEFINITIONS = [
   {
@@ -361,6 +372,7 @@ export const TOOL_DEFINITIONS = [
         human: { type: 'string', description: '按人认领（多 fill 时回 `actor_ambiguous`）' },
         position: { type: 'string', description: '可选：按岗位缩窄定位 fill' },
         reason: { type: 'string', description: '可选：认领理由' },
+        subagent_ref: { type: 'string', description: '可选：打回续问的目标会话（SessionId）——之后打回时向该 ref 原会话续问、不新建子代理；缺失则打回降级收件箱并明示原因' },
       },
       required: ['taskId'],
     },
@@ -388,6 +400,7 @@ export const TOOL_DEFINITIONS = [
         human: { type: 'string' },
         position: { type: 'string' },
         reason: { type: 'string' },
+        subagent_ref: { type: 'string', description: '可选：打回续问的目标会话（SessionId）；缺失则打回降级收件箱并明示原因' },
       },
       required: ['taskId', 'to'],
     },
@@ -415,6 +428,7 @@ export const TOOL_DEFINITIONS = [
         human: { type: 'string' },
         position: { type: 'string' },
         reason: { type: 'string' },
+        subagent_ref: { type: 'string', description: '可选：打回续问的目标会话（SessionId）；缺失则打回降级收件箱并明示原因' },
       },
       required: ['taskId', 'toFill'],
     },
@@ -430,7 +444,7 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'roleflow_commit',
-    description: '第二段：确认第一段产出的 pending 提案。decisionId 是 transfer 类（type=transfer）→ 走接收方认移交；否则按 claim/advance 落状态。★ 只有被要求的那个 fill 本人能认；proposal 针对的状态已经变了 → `stale_proposal`（不覆盖别人的改动）。',
+    description: '第二段：确认第一段产出的 pending 提案。decisionId 是 transfer 类（type=transfer）→ 走接收方认移交；否则按 claim/advance 落状态。★ 批准须过会话身份闸（M4）：带 sessionKey（或 type+externalId）→ whoami 解析 person → 与决策被问人（askedFill.humanId）比对，不一致 → `not_asked` 并落审计；解析不到 → 一律拒绝（`identity_unavailable` / `not_bound`）。proposal 针对的状态已经变了 → `stale_proposal`（不覆盖别人的改动）。',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -439,6 +453,7 @@ export const TOOL_DEFINITIONS = [
         fill: { type: 'string' },
         human: { type: 'string' },
         position: { type: 'string' },
+        ...IDENTITY_PARAMS,
       },
       required: ['decisionId'],
     },
@@ -453,7 +468,7 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'roleflow_task_board',
-    description: '读任务看板 + 待确认决策（面板、巡检、stage_log 对账读同一个口径）。只读。',
+    description: '读任务看板 + 待确认决策（面板、巡检、stage_log 对账读同一个口径）。另返回按被问人分组的 pending 决策队列（queue，M4：按人排队、防僵尸）。只读。',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -461,6 +476,7 @@ export const TOOL_DEFINITIONS = [
         kind: { type: 'string', enum: ['task', 'bug', 'req'] },
         status: { type: 'string', description: '可选：按状态过滤' },
         space: { type: 'string', description: '可选：按 space 过滤' },
+        askedFill: { type: 'string', description: '可选：按被问 fill 过滤决策队列（按人查询）' },
       },
       required: [],
     },
@@ -470,6 +486,7 @@ export const TOOL_DEFINITIONS = [
         ok: { type: 'boolean' },
         tasks: { type: 'array', description: '任务行' },
         pending: { type: 'array', description: 'status=pending 的决策/提案（两段式的中间态）' },
+        queue: { type: 'array', description: 'M4 决策队列：按被问人分组的 pending 提案，每行 { decisionId, type, taskId, question, askedFill, askedHuman, waitingSec, reworkRound, awaiting }；awaiting = asked（待认领）| proposer（打回后待再提交）；askedOf() 解析不出的记录归入 askedFill:null 孤儿组并在输出注明（显式可见、不静默丢失）；空队列回 []', items: { type: 'object' } },
       },
       required: ['ok', 'tasks', 'pending'],
     }),
@@ -508,6 +525,95 @@ export const TOOL_DEFINITIONS = [
         fill: { type: 'string', description: '解析出的 fill id（解析失败时无）' },
       },
       required: ['ok', 'allowed'],
+    }),
+  },
+
+  // ── M4 决策队列：打回 / 再提交 / 关闭 / 收件箱（17→21；闸均为 whoami 身份闸，AC-4/10/11）──
+  {
+    name: 'roleflow_decision_reject',
+    description: '带反馈打回 pending 提案：reworks 追加 {round,feedback,at,byFill}、reworkRound+1，状态保持 pending、awaiting=`proposer`；随后向 decision.subagent_ref **原会话** send_message 续问（同一会话续问、不新建子代理——PLAN :78 keepSession，PLAN :210「打回可带反馈续问」）。★ 闸：asked 人本人（sessionKey 或 type+externalId → whoami → 比对 askedFill.humanId；不一致 → `not_asked` 并落审计）。subagent_ref 缺失/会话失效 → 不推会话、降级收件箱明示原因（打回不断线，AC-10/11）。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        decisionId: { type: 'string', description: '要被打回的 pending 决策 id' },
+        feedback: { type: 'string', description: '打回反馈（必填：入 reworks 账并随续问传给原会话）' },
+        ...IDENTITY_PARAMS,
+      },
+      required: ['decisionId', 'feedback'],
+    },
+    output: jsonOutput('打回结果：', {
+      ...baseWrite,
+      properties: {
+        ...baseWrite.properties,
+        decisionId: { type: 'string' },
+        reworkRound: { type: 'number', description: '本次打回后的轮次' },
+        awaiting: { type: 'string', description: "固定 'proposer' = 待原提案人再提交（走 roleflow_decision_revise）" },
+      },
+    }),
+  },
+  {
+    name: 'roleflow_decision_revise',
+    description: '打回后再提交：原地更新同一条 pending 决策的 `to`/`reason`（同记录、轮次可追溯——AC-10「再提交更新同一记录」，不新建提案）。★ 闸：原提案人本人（whoami 身份，比对 decision.byFill 的 humanId；不一致 → `not_asked`）。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        decisionId: { type: 'string' },
+        to: { type: 'string', description: '可选：更新后的目标状态（须是该线当前态的合法出边）' },
+        reason: { type: 'string', description: '可选：再提交理由' },
+        ...IDENTITY_PARAMS,
+      },
+      required: ['decisionId'],
+    },
+    output: jsonOutput('再提交结果：', {
+      ...baseWrite,
+      properties: {
+        ...baseWrite.properties,
+        decisionId: { type: 'string' },
+      },
+    }),
+  },
+  {
+    name: 'roleflow_decision_close',
+    description: '关闭 pending 提案（出口：status=`closed` 终态、出流不再阻塞，reason 入账）。★ 闸：asked 人本人（与 reject 同一 whoami 身份闸）。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        decisionId: { type: 'string' },
+        reason: { type: 'string', description: '可选：关闭理由（入账）' },
+        ...IDENTITY_PARAMS,
+      },
+      required: ['decisionId'],
+    },
+    output: jsonOutput('关闭结果：', {
+      ...baseWrite,
+      properties: {
+        ...baseWrite.properties,
+        decisionId: { type: 'string' },
+      },
+    }),
+  },
+  {
+    name: 'roleflow_decision_inbox',
+    description: '收件箱按人查询（M4：有 pending 必有收件箱记录——会话推送失败/跳过也有 inbox 行；AC-9 区分未投递/全部）。只读。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        human: { type: 'string', description: '可选：按人查询（inbox 行的 humanId）' },
+        askedFill: { type: 'string', description: '可选：按被问 fill 过滤' },
+        undeliveredOnly: { type: 'boolean', description: 'true = 只回未投递行（result≠delivered）；缺省全部' },
+      },
+      required: [],
+    },
+    output: jsonOutput('收件箱：', {
+      ...baseWrite,
+      properties: {
+        ...baseWrite.properties,
+        items: { type: 'array', description: 'inbox 行：{ id, decisionId, askedFill, humanId, channel, result(delivered|failed|skipped), reason, createdAt }' },
+      },
     }),
   },
 

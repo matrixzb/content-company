@@ -1,6 +1,7 @@
 /**
  * roleflow — 角色层 + 岗位层 + 任务状态机（M2 角色/SOA；M3 Position/PositionFill
- * + 任务卡两段式 claim/advance/transfer + commit）。
+ * + 任务卡两段式 claim/advance/transfer + commit；M4 决策队列：身份闸 deps 注入
+ * + pending 后两级投递（notify）+ reject/revise/close/inbox 四工具装配）。
  *
  * 挂载形态照抄同仓已装成功的 roleflow-identity/index.js：
  *   `inject` 只声明真正用的服务；`ctx.tools.register({...def, execute})` + `ctx.effect(() => off)`；
@@ -17,11 +18,16 @@ import { TOOL_DEFINITIONS, NS } from './lib/descriptors.mjs';
 import {
   openStore, releaseStore, grantRole, revokeRoles, delegateRole,
   listHolds, soaCheck, roleSummary, listViolations,
+  getDecision, getFill, putInbox, listInbox,
 } from './lib/store.mjs';
 import {
   grantPosition, revokePosition, positionBoard,
-  createTask, claimTask, advanceTask, transferTask, commitDecision, acceptTransfer, board, checkPermission,
+  createTask, claimTask, advanceTask, transferTask, commitDecision, acceptTransfer,
+  rejectDecision, reviseDecision, closeDecision, board, checkPermission,
 } from './lib/host.mjs';
+import { askedOf } from './lib/taskflow.mjs';
+import { queueDelivery } from './lib/notify.mjs';
+import { loadIdentityHost, resolvePerson } from './lib/identity.mjs';
 
 // Cordis 服务注入声明（缺了它 entry 激活会抛「cannot get property "tools" without inject」）。
 // 服务集对齐同仓已激活的 roleflow-identity/index.js:20；本包实际用到：
@@ -59,6 +65,110 @@ export function apply(ctx, config = {}) {
     return r;
   };
 
+  // ---- M4：身份闸 deps + 两级投递 transport（TECHNICAL §2.1/§2.4，AC-4/5/7/8/9）----
+  // 身份宿主预热必须懒：与 storePromise 同理（见上）——激活期 await storage 会死锁，
+  // 而 loadIdentityHost 内部要走 roleflow-identity 的 openStore(ctx)。幂等 + 失败也
+  // 缓存（fail-closed 安全方向）；resolvePerson/channelsForPerson 未加载时自己 fail-closed。
+  let identityPromise = null;
+  const ensureIdentity = () => {
+    if (!identityPromise) identityPromise = loadIdentityHost(ctx);
+    return identityPromise;
+  };
+  // 身份闸真适配：host 函数第三参 deps={resolveIdentity}（TECHNICAL §2.1，默认缺注入即
+  // identity_unavailable 拒绝）；resolvePerson 自身 fail-closed，这里只包一层懒加载。
+  const identityDeps = {
+    resolveIdentity: async (args) => { await ensureIdentity(); return resolvePerson(args); },
+  };
+
+  // 会话推送 transport（best-effort）：sessions.get 验会话在生 + subagents.sendMessage 投递
+  //（宿主契约经 cordis_inspect 证实：sendMessage(sender:Agent, targetId:SessionId,
+  // content:ContentBlock[], options:{signal})，目标在树外/不可恢复会 throw ⇒ 可达性属
+  // 开发期验证项 V1，失败如实回 failed、收件箱承载，不阻塞主链）。
+  // ★ 三个宿主服务一律按 optional 取（ctx.get + undefined 检查）、不进 inject 硬依赖——
+  //   服务缺失只降级投递，不让本包激活失败（AC-8）。
+  // ★ sender 每次现取 currentInitiator()（工具执行发生在发起者的驱动链内）；取不到 ⇒
+  //   如实回 failed，不猜身份（D19 只读口径）。
+  const PUSH_TIMEOUT_MS = 10_000;
+  const transport = {
+    async pushSummary(sessionKey, text) {
+      try {
+        const sessions = ctx.get('sessions');
+        const subagents = ctx.get('subagents');
+        if (!sessions || typeof sessions.get !== 'function'
+          || !subagents || typeof subagents.sendMessage !== 'function') {
+          return { ok: false, reason: '宿主服务不可用（sessions/subagents 未注册）' };
+        }
+        if (!sessionKey || !sessions.get(sessionKey)) return { ok: false, reason: '会话已失效（sessions.get 未命中）' };
+        const agents = ctx.get('agents');
+        const sender = agents && typeof agents.currentInitiator === 'function' ? agents.currentInitiator() : null;
+        if (!sender || !sender.id) return { ok: false, reason: '取不到发起者（agents.currentInitiator 为空）' };
+        await subagents.sendMessage(
+          sender, sessionKey, [{ type: 'text', text: String(text) }],
+          { signal: AbortSignal.timeout(PUSH_TIMEOUT_MS) },
+        );
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, reason: `投递抛错：${error && error.message ? error.message : error}` };
+      }
+    },
+  };
+  const notifyDeps = { transport };
+
+  /** pending 产生后的两级投递（AC-7/8/9）：queueDelivery 自身不抛错，这里再包一层
+   *  getDecision 可能的存储读错——投递环节任何失败都不得污染主回执（AC-8）。 */
+  const deliverPending = async (kv, decisionId) => {
+    try {
+      await ensureIdentity(); // notify 缺省 channelsForPerson 依赖身份已加载（未加载 ⇒ [] ⇒ skipped）
+      const d = await getDecision(kv, decisionId);
+      if (d) await queueDelivery(notifyDeps, kv, d);
+    } catch { /* 投递失败不阻塞决策生成（AC-8）；inbox 侧由 queueDelivery 尽力落账 */ }
+  };
+
+  /** 打回续问（AC-10/11）：向 subagent_ref 原会话推反馈（同一会话续问、不新建子代理）；
+   *  ref 缺失/会话失效 ⇒ 降级收件箱给提案人记一行（TECHNICAL §2.4 步③：打回不断线）。
+   *  成功推送不另落 inbox——续问内容已入 reworks 账、会话消息本身即送达凭证。
+   *  任何异常不冒泡（AC-8 同义）。 */
+  const rejectFollowup = async (kv, result) => {
+    try {
+      const d = (result && result.decision) || {};
+      const ref = result && result.subagentRef;
+      // 被问人一律走 askedOf 读取回退（新记录直读 askedFill；老记录 transfer⇒toFill、
+      // 其余⇒byFill）——与 notify.mjs 口径一致，防 transfer 决策的降级行错记提案人。
+      const asked = askedOf(d);
+      let humanId = null;
+      if (asked) {
+        try { const f = await getFill(kv, asked); humanId = (f && f.humanId) || null; } catch { /* 解析不到留 null */ }
+      }
+      const base = {
+        id: `rjx-${d.id || 'unknown'}-${Date.now()}`,
+        decisionId: d.id || null,
+        askedFill: asked, humanId,
+      };
+      if (!ref) {
+        await putInbox(kv, {
+          ...base, channel: 'inbox', result: 'skipped',
+          reason: 'subagent_ref 缺失（无法向原会话续问，收件箱承载；AC-10 打回不断线）',
+        });
+        return;
+      }
+      const reworks = Array.isArray(d.reworks) ? d.reworks : [];
+      const last = reworks.length ? reworks[reworks.length - 1] : null;
+      const text = [
+        '[roleflow] 待答决策被打回，请修改后再提交',
+        `决策: ${d.id || '-'}`, `任务: ${d.taskId || '-'}`, `轮次: ${result.round}`,
+        `打回反馈: ${(last && last.feedback) || '（见 reworks 账）'}`,
+        `如何处理: roleflow_decision_revise 原地再提交（decisionId=${d.id || '-'}）`,
+      ].join('\n');
+      const push = await transport.pushSummary(ref, text);
+      if (!push.ok) {
+        await putInbox(kv, {
+          ...base, channel: `subagent:${ref}`, result: 'failed',
+          reason: `原会话投递失败（${push.reason || '未知'}），收件箱承载（AC-11 明示原因）`,
+        });
+      }
+    } catch { /* 续问环节异常不冒泡 */ }
+  };
+
   const handlers = {
     roleflow_role_list: () => withStore(async (kv) => ({ ok: true, ...(await roleSummary(kv)) })),
     roleflow_role_grant: (a) => withStore((kv) => grantRole(kv, a)),
@@ -86,15 +196,29 @@ export function apply(ctx, config = {}) {
 
     // ---- M3：任务卡与状态机（★ 全是两段式：本组工具只产 pending，写状态由 commit 做）----
     roleflow_task_create: (a) => withStore((kv) => createTask(kv, a)),
-    roleflow_task_claim: (a) => withStore((kv) => claimTask(kv, a)),
-    roleflow_task_advance: (a) => withStore((kv) => advanceTask(kv, a)),
-    roleflow_task_transfer: (a) => withStore((kv) => transferTask(kv, a)),
+    // M4（AC-7）：ok 后两级投递——inbox 必落 + 会话推送 best-effort；投递失败不改主回执。
+    roleflow_task_claim: async (a) => withStore(async (kv) => {
+      const r = await claimTask(kv, a);
+      if (r && r.ok === true && r.decisionId) await deliverPending(kv, r.decisionId);
+      return r;
+    }),
+    roleflow_task_advance: async (a) => withStore(async (kv) => {
+      const r = await advanceTask(kv, a);
+      if (r && r.ok === true && r.decisionId) await deliverPending(kv, r.decisionId);
+      return r;
+    }),
+    roleflow_task_transfer: async (a) => withStore(async (kv) => {
+      const r = await transferTask(kv, a);
+      if (r && r.ok === true && r.decisionId) await deliverPending(kv, r.decisionId);
+      return r;
+    }),
     // board() 只回 {tasks,pending}；输出 schema 还要求 ok（descriptors required:[ok,tasks,pending]）。
     // 漏 ok 会被 DSH 判 invalid output（missing required property value.ok）——同 role_list/soa_violations 在 handler 补 ok 的写法。
     roleflow_task_board: (a) => withStore(async (kv) => ({
       ok: true,
       ...(await board(kv, {
         kind: a.kind || null, status: a.status || null, space: a.space || null,
+        askedFill: a.askedFill || null, // M4：按被问人过滤决策队列（AC-2）
       })),
     })),
     // 只读权限校验（dry-run authorize）：先问「能不能」，不落 pending、不写违规行、不改任务。
@@ -107,11 +231,30 @@ export function apply(ctx, config = {}) {
      *   分派读的是 `decision.type`，不是调用方自报的 kind —— 自报就能挑一条宽松的支路。
      */
     roleflow_commit: async (a) => withStore(async (kv) => {
-      const { getDecision } = await import('./lib/store.mjs');
       const d = await getDecision(kv, a.decisionId);
       if (!d) return { ok: false, error: '没有这条决策（decision_not_found）：先 roleflow_task_board 看 pending 里的 id' };
-      return d.type === 'transfer' ? acceptTransfer(kv, a) : commitDecision(kv, a);
+      // M4（AC-4/5）：a 携带 sessionKey/type/externalId，host 身份闸 whoami 解析后与
+      // askedFill.humanId 比对；deps 注入真适配（fail-closed：解析不到一律拒绝）。
+      return d.type === 'transfer'
+        ? acceptTransfer(kv, a, identityDeps)
+        : commitDecision(kv, a, identityDeps);
     }),
+
+    // ---- M4：决策队列出口（AC-9/10/11；闸全在 host 层 whoami 比对，handler 只做装配 + 投递）----
+    roleflow_decision_reject: async (a) => withStore(async (kv) => {
+      const r = await rejectDecision(kv, a, identityDeps);
+      if (r && r.ok === true) await rejectFollowup(kv, r); // 向 subagent_ref 原会话续问；失败降级收件箱
+      return r;
+    }),
+    roleflow_decision_revise: (a) => withStore((kv) => reviseDecision(kv, a, identityDeps)),
+    roleflow_decision_close: (a) => withStore((kv) => closeDecision(kv, a, identityDeps)),
+    roleflow_decision_inbox: (a) => withStore(async (kv) => ({
+      ok: true,
+      items: await listInbox(kv, {
+        humanId: a.human || null, askedFill: a.askedFill || null,
+        undeliveredOnly: a.undeliveredOnly === true,
+      }),
+    })),
   };
 
   for (const def of TOOL_DEFINITIONS) {
@@ -146,6 +289,7 @@ export function apply(ctx, config = {}) {
           positions, fills,
           tasks: b.tasks.slice(0, 20),
           pending: b.pending,
+          queue: b.queue, // M4（AC-13）：身份面板按 askedHuman 聚合待答数读这里
         };
       });
       return new Response(JSON.stringify(body), {

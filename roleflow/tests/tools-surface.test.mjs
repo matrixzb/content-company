@@ -15,14 +15,27 @@ import { apply, ROUTES } from '../index.js';
 import {
   TOOL_DEFINITIONS, TOOL_NAMES, STORE_UNIT, TABLE_ROLES, TABLE_HOLDS, TABLE_VIOLATIONS,
 } from '../lib/descriptors.mjs';
-import { TABLE_POSITIONS, TABLE_FILLS, TABLE_TASKS, TABLE_DECISIONS } from '../lib/store.mjs';
+import { TABLE_POSITIONS, TABLE_FILLS, TABLE_TASKS, TABLE_DECISIONS, TABLE_INBOX } from '../lib/store.mjs';
 
-/** 假 kv：形状照 roleflow-identity/tests/identity.test.mjs:23 的 fakeStore，但三张表都要。 */
+/** M4 身份闸：identity 宿主（roleflow-identity/lib/host.mjs）与 roleflow 同进程共用同一份假 kv
+ *  （模块级 handle 绑在第一个触发 ensureIdentity 的假 kv 上，identity 的 releaseStore 从不清）。
+ *  whoami 读 persons 表（loadAll 活读）——所以每份假 kv 都带同一份固定身份种子：
+ *  不管 identity handle 绑到哪个 kv，解析结果都一样，用例之间不依赖运行顺序。
+ *  person.id 与 fill.humanId 同口径＝人名（闸的比对口径）。 */
+const PERSON_SEED = [
+  { id: '小陈', name: '小陈', roles: [], channels: [{ type: 'cli', externalId: 'dev-1', sessionKey: 'sk-dev' }] },
+  { id: '小周', name: '小周', roles: [], channels: [{ type: 'cli', externalId: 'qa-1', sessionKey: 'sk-qa' }] },
+];
+
+/** 假 kv：形状照 roleflow-identity/tests/identity.test.mjs:23 的 fakeStore；M4 增两张表：
+ *  inbox（queueDelivery 必落一行，anti-goal 5）与 persons（identity whoami 读它）。 */
 function fakeKv() {
   const tables = new Map([
     [TABLE_ROLES, new Map()], [TABLE_HOLDS, new Map()], [TABLE_VIOLATIONS, new Map()],
     [TABLE_POSITIONS, new Map()], [TABLE_FILLS, new Map()], [TABLE_TASKS, new Map()], [TABLE_DECISIONS, new Map()],
+    [TABLE_INBOX, new Map()], ['persons', new Map()],
   ]);
+  for (const person of PERSON_SEED) tables.get('persons').set(person.id, structuredClone(person));
   return {
     tables,
     async loadAll() {
@@ -106,6 +119,8 @@ test('全部工具都注册：descriptor 名与 handler 表一一对应（钉住
       'roleflow_task_create', 'roleflow_task_claim', 'roleflow_task_advance',
       'roleflow_task_transfer', 'roleflow_commit', 'roleflow_task_board',
       'roleflow_permission_check',
+      // M4（AC-2/7/10/11）：决策队列四个出口（顺序照 descriptors.mjs 的声明序）
+      'roleflow_decision_reject', 'roleflow_decision_revise', 'roleflow_decision_close', 'roleflow_decision_inbox',
     ]);
     assert.equal(p.registered.size, TOOL_NAMES.length);
   } finally { await p.dispose(); }
@@ -122,16 +137,16 @@ test('每个注册项都带 execute 与 output（schema + render）——面板�
   } finally { await p.dispose(); }
 });
 
-test('kv 按 STORE_UNIT + 七张表打开（表名漏一个就是读空表）', async () => {
+test('kv 按 STORE_UNIT + 八张表打开（表名漏一个就是读空表）', async () => {
   const p = plugin();
   try {
     await p.call('roleflow_role_list', {});
     assert.equal(p.opened.length, 1);
     assert.equal(p.opened[0].name, STORE_UNIT);
-    // M3 起同一 unit 里 7 张表（store.mjs:73）；★ 表名写死在这里是刻意的：
+    // M4 起同一 unit 里 8 张表（store.mjs tables 清单，含 inbox）；★ 表名写死在这里是刻意的：
     // 只加常量忘了改 openStore 的清单，用常量断言会一起错，字面量才会红。
     assert.deepEqual(p.opened[0].tables, [
-      TABLE_ROLES, TABLE_HOLDS, TABLE_VIOLATIONS, 'positions', 'fills', 'tasks', 'decisions',
+      TABLE_ROLES, TABLE_HOLDS, TABLE_VIOLATIONS, 'positions', 'fills', 'tasks', 'decisions', 'inbox',
     ]);
   } finally { await p.dispose(); }
 });
@@ -246,7 +261,8 @@ test('两段式走通：claim 只产 pending，状态由 commit 改', async () =
     const mid = await p.call('roleflow_task_board', {});
     assert.equal(mid.tasks[0].status, '待办', '★ 第一段不许改状态');
 
-    const cm = await p.call('roleflow_commit', { decisionId: cl.decisionId, fill });
+    // M4：commit 带 sessionKey——身份闸解析出 小陈（PERSON_SEED），与 askedFill.humanId 一致才放行
+    const cm = await p.call('roleflow_commit', { decisionId: cl.decisionId, fill, sessionKey: 'sk-dev' });
     assert.equal(cm.ok, true, JSON.stringify(cm));
     assert.equal(cm.task.status, '开发中');
   } finally { await p.dispose(); }
@@ -270,16 +286,76 @@ test('移交：发起人自己认不算，接收方 commit 才换持有人', asy
     const qaFill = await seedPosition(p, '小周', 'qa');
     const c = await p.call('roleflow_task_create', { kind: 'task', title: '换手' });
     const cl = await p.call('roleflow_task_claim', { taskId: c.task.id, fill: devFill });
-    await p.call('roleflow_commit', { decisionId: cl.decisionId, fill: devFill });
+    // M4：commit 必须带 sessionKey（身份闸 fail-closed，缺身份参数一律拒）；断言失败原因要看得见
+    const cmr = await p.call('roleflow_commit', { decisionId: cl.decisionId, fill: devFill, sessionKey: 'sk-dev' });
+    assert.equal(cmr.ok, true, `认领 commit 应成功：${JSON.stringify(cmr)}`);
 
     const tr = await p.call('roleflow_task_transfer', { taskId: c.task.id, fromFill: devFill, toFill: qaFill });
     assert.equal(tr.ok, true, JSON.stringify(tr));
 
-    const self = await p.call('roleflow_commit', { decisionId: tr.decisionId, fill: devFill });
+    // M4：自认会话解析出 小陈 ≠ 被问人 小周 ⇒ 闸拒（ok:false，断言语义不变；
+    // taskflow 层的 only_target_accepts 由 host.test.mjs 覆盖，not_asked 由 decision-queue.test.mjs 覆盖）
+    const self = await p.call('roleflow_commit', { decisionId: tr.decisionId, fill: devFill, sessionKey: 'sk-dev' });
     assert.equal(self.ok, false, '★ 发起人不能替接收方认');
-    const byQa = await p.call('roleflow_commit', { decisionId: tr.decisionId, fill: qaFill });
+    const byQa = await p.call('roleflow_commit', { decisionId: tr.decisionId, fill: qaFill, sessionKey: 'sk-qa' });
     assert.equal(byQa.ok, true, JSON.stringify(byQa));
     assert.equal(byQa.task.assigneeFill, qaFill);
+  } finally { await p.dispose(); }
+});
+
+test('M4 四个新工具走 handler：inbox 投递行／reject 带反馈入账／revise 原地再提交／close 终态出队', async () => {
+  const p = plugin();
+  try {
+    const fill = await seedPosition(p, '小陈', 'dev');
+    const c = await p.call('roleflow_task_create', { kind: 'task', title: '决策队列' });
+    const cl = await p.call('roleflow_task_claim', { taskId: c.task.id, fill });
+    assert.equal(cl.ok, true, JSON.stringify(cl));
+
+    // AC-7/8：有 pending 必有 inbox 行——假宿主没有 sessions/subagents 服务 ⇒ 推送如实记 failed、收件箱承载
+    const ib = await p.call('roleflow_decision_inbox', {});
+    assert.equal(ib.ok, true, JSON.stringify(ib));
+    assert.equal(ib.items.length, 1, 'claim 投递必落一行 inbox（anti-goal 5 防投递静默）');
+    assert.equal(ib.items[0].decisionId, cl.decisionId);
+    assert.equal(ib.items[0].askedFill, fill);
+    assert.equal(ib.items[0].humanId, '小陈');
+    assert.equal(ib.items[0].result, 'failed');
+    assert.match(ib.items[0].reason, /宿主服务不可用/, '推送失败要如实记录原因（AC-8「如实记录」）');
+
+    // inbox 按人过滤：小周名下没有投递行
+    const ibQa = await p.call('roleflow_decision_inbox', { human: '小周' });
+    assert.equal(ibQa.items.length, 0);
+
+    // reject：被问人会话带反馈打回 ⇒ 仍 pending、rework 入账、awaiting 拨回 proposer（AC-10）
+    const rj = await p.call('roleflow_decision_reject', { decisionId: cl.decisionId, feedback: '验收标准要改', sessionKey: 'sk-dev' });
+    assert.equal(rj.ok, true, JSON.stringify(rj));
+    assert.equal(rj.round, 1);
+    assert.equal(rj.decision.status, 'pending', '打回不改状态——再提交后仍由被问人批准');
+    assert.equal(rj.decision.reworkRound, 1);
+    assert.equal(rj.decision.awaiting, 'proposer');
+
+    // reject 不带反馈 ⇒ feedback_required（要说清要改什么）
+    const noFb = await p.call('roleflow_decision_reject', { decisionId: cl.decisionId, sessionKey: 'sk-dev' });
+    assert.equal(noFb.ok, false);
+    assert.equal(noFb.rule, 'feedback_required');
+
+    // reject 续问降级：claim 决策没带 subagent_ref ⇒ 收件箱给被问人记一行、原因明示（AC-10/11 打回不断线）
+    const ib2 = await p.call('roleflow_decision_inbox', { human: '小陈' });
+    assert.ok(ib2.items.some((r) => /subagent_ref 缺失/.test(r.reason || '')), 'ref 缺失降级收件箱要明示原因');
+
+    // revise：提案人（byFill=小陈）原地再提交 ⇒ awaiting 拨回 asked、仍是同一条 pending 记录（AC-10）
+    const rv = await p.call('roleflow_decision_revise', { decisionId: cl.decisionId, reason: '已按反馈修改', sessionKey: 'sk-dev' });
+    assert.equal(rv.ok, true, JSON.stringify(rv));
+    assert.equal(rv.decision.status, 'pending');
+    assert.equal(rv.decision.awaiting, 'asked');
+
+    // close：被问人关掉死案决策 ⇒ closed 终态、立即出 pending/queue（AC-3）
+    const cs = await p.call('roleflow_decision_close', { decisionId: cl.decisionId, reason: '需求取消', sessionKey: 'sk-dev' });
+    assert.equal(cs.ok, true, JSON.stringify(cs));
+    assert.equal(cs.decision.status, 'closed');
+    assert.ok(cs.decision.closedAt, 'close 要落时间');
+    const b = await p.call('roleflow_task_board', {});
+    assert.equal(b.pending.length, 0, 'closed 必须立即出 pending 队列');
+    assert.equal(b.queue.length, 0);
   } finally { await p.dispose(); }
 });
 
@@ -313,7 +389,7 @@ test('面板路由的 payload：四组数组键 + pending 行带归一后的 typ
     const route = p.routes.find((r) => r.path === ROUTES.overview);
     const body = await (await route.fetch()).json();
     assert.equal(body.ok, true, JSON.stringify(body));
-    for (const k of ['positions', 'fills', 'tasks', 'pending']) {
+    for (const k of ['positions', 'fills', 'tasks', 'pending', 'queue']) {
       assert.ok(Array.isArray(body[k]), `${k} 必须是数组，面板按数组渲染`);
     }
     assert.equal(body.positions.length, 1);
@@ -324,6 +400,9 @@ test('面板路由的 payload：四组数组键 + pending 行带归一后的 typ
     assert.equal(body.pending[0].claim, true, 'claim 与 advance 靠 claim:true 区分');
     assert.equal(body.pending[0].taskId, c.task.id);
     assert.equal(body.pending[0].status, 'pending');
+    // M4（AC-13）：queue 键——identity 面板按被问人聚合「待答决策数」就读它
+    assert.equal(body.queue.length, 1);
+    assert.equal(body.queue[0].askedFill, fill);
   } finally { await p.dispose(); }
 });
 

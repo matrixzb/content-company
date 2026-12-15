@@ -27,6 +27,8 @@ export const TABLE_POSITIONS = 'positions';
 export const TABLE_FILLS = 'fills';
 export const TABLE_TASKS = 'tasks';
 export const TABLE_DECISIONS = 'decisions';
+/** M4 决策队列：inbox（第 8 张表，只增不改；行结构与投递语义见 TECHNICAL.md §1.2）。 */
+export const TABLE_INBOX = 'inbox';
 import {
   evaluate, activeHoldCount, quotaAllows, delegationAllowed, mutualMap, holdActive, parseTarget,
   conflictingHoldings, RULES,
@@ -84,7 +86,7 @@ export async function openStore(ctx) {
       name: STORE_UNIT,
       version: 1,
       layout: 'per-record',
-      tables: [TABLE_ROLES, TABLE_HOLDS, TABLE_VIOLATIONS, TABLE_POSITIONS, TABLE_FILLS, TABLE_TASKS, TABLE_DECISIONS],
+      tables: [TABLE_ROLES, TABLE_HOLDS, TABLE_VIOLATIONS, TABLE_POSITIONS, TABLE_FILLS, TABLE_TASKS, TABLE_DECISIONS, TABLE_INBOX],
     });
     sharedHandle = store;
     return { store, error: null };
@@ -545,4 +547,34 @@ export async function listDecisions(store, { status, taskId } = {}) {
 export async function putDecision(store, decision) {
   await store.putRecord(TABLE_DECISIONS, safeKey(decision.id), { ...decision, updatedAt: now() });
   return decision;
+}
+
+/**
+ * M4 决策队列：inbox（第 8 张表）——**只增不改**（TECHNICAL.md §1.2）。
+ * 行形状：{ id, decisionId, askedFill, humanId, channel,
+ *   result: 'delivered'|'failed'|'skipped', reason, createdAt }
+ * · reason 在 result !== 'delivered' 时必填（AC-8「如实记录」/ AC-11「明示原因」）；
+ * · 行的拼装是写侧（notify.mjs queueDelivery）的职责，本层只管落账与查询；
+ * · createdAt 缺省补当前时间（照 putViolation 的追加型行惯例，不加 updatedAt——只增不改）。
+ */
+export async function putInbox(store, row) {
+  const record = { ...row, createdAt: row.createdAt || now() };
+  await store.putRecord(TABLE_INBOX, safeKey(record.id), record);
+  return record;
+}
+
+export async function getInbox(store, id) {
+  const state = await store.loadAll();
+  const row = rowsOf(state, TABLE_INBOX).find((r) => r && r.id === id);
+  return row && !row.removed ? row : null;
+}
+
+export async function listInbox(store, { humanId = null, askedFill = null, undeliveredOnly = false } = {}) {
+  const state = await store.loadAll();
+  return live(rowsOf(state, TABLE_INBOX))
+    .filter((r) =>
+      (!humanId || r.humanId === humanId) &&
+      (!askedFill || r.askedFill === askedFill) &&
+      (!undeliveredOnly || r.result !== 'delivered'))
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
 }

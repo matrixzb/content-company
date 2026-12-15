@@ -15,13 +15,21 @@ import {
 } from '../lib/host.mjs';
 import {
   getTask, putTask, getDecision, listFills, listViolations,
-  TABLE_POSITIONS, TABLE_FILLS, TABLE_TASKS, TABLE_DECISIONS,
+  TABLE_POSITIONS, TABLE_FILLS, TABLE_TASKS, TABLE_DECISIONS, TABLE_INBOX,
 } from '../lib/store.mjs';
 import { TABLE_ROLES, TABLE_HOLDS, TABLE_VIOLATIONS } from '../lib/descriptors.mjs';
 
-const ALL_TABLES = [TABLE_ROLES, TABLE_HOLDS, TABLE_VIOLATIONS, TABLE_POSITIONS, TABLE_FILLS, TABLE_TASKS, TABLE_DECISIONS];
+const ALL_TABLES = [TABLE_ROLES, TABLE_HOLDS, TABLE_VIOLATIONS, TABLE_POSITIONS, TABLE_FILLS, TABLE_TASKS, TABLE_DECISIONS, TABLE_INBOX];
 
-/** 假 store：七张表都收（表名漏收就是读空表，TOOLS-SURFACE 那条测试记过同一个坑）。 */
+/** M4 身份闸 stub（AC-4/5）：commitDecision/acceptTransfer 现在在 stale/authorize/soa 之前先过
+ *  identityGate——不注入就一律 identity_unavailable（fail-closed）。本夹具机械补 stub：
+ *  会话解析成「被问人」身份（person.id 与 fill.humanId 同口径＝人名），闸通过，
+ *  各用例断言仍打原来的检查维度；not_asked / 身份解析不到的路径由 decision-queue.test.mjs 覆盖。 */
+function stubIdentityAs(personId) {
+  return { resolveIdentity: async () => ({ ok: true, person: { id: personId, name: personId, roles: [] } }) };
+}
+
+/** 假 store：八张表都收（表名漏收就是读空表，TOOLS-SURFACE 那条测试记过同一个坑）。 */
 function fakeStore() {
   const tables = new Map(ALL_TABLES.map((t) => [t, new Map()]));
   return {
@@ -85,7 +93,8 @@ test('两段式：第一段只存 Decision 不动任务，commit 后状态才改
   const before = await getTask(store, task.id);
   assert.equal(before.status, '待办', '第一段绝不能改任务状态');
 
-  const c = await commitDecision(store, { decisionId: p.decisionId, fill: dev.id });
+  // M4：身份闸解析成被问人（askedFill=byFill=dev，humanId=小陈）——闸通过，断言语义不变
+  const c = await commitDecision(store, { decisionId: p.decisionId, fill: dev.id, sessionKey: 'sk-dev' }, stubIdentityAs('小陈'));
   assert.equal(c.ok, true);
   const after = await getTask(store, task.id);
   assert.equal(after.status, '开发中');
@@ -108,7 +117,7 @@ test('commit 前撤权：决策标 rejected，任务状态不动', async () => {
   const revoked = await grantPosition(store, { roleId: 'dev', scope: '*', grants: { mayClaim: [], mayTransition: [] } });
   assert.ok(revoked.ok);
 
-  const c = await commitDecision(store, { decisionId: q.decisionId, fill: dev.id });
+  const c = await commitDecision(store, { decisionId: q.decisionId, fill: dev.id, sessionKey: 'sk-dev' }, stubIdentityAs('小陈'));
   assert.equal(c.ok, false);
   assert.equal(c.rule, 'claim_not_granted');
   assert.equal((await getTask(store, task.id)).status, '待办');
@@ -134,17 +143,18 @@ test('移交：接收方本人认才生效，别人代认被拒', async () => {
   const { store, dev, qa } = await seeded();
   const { task } = await createTask(store, { kind: 'task', title: '移交' });
   const cl = await claimTask(store, { taskId: task.id, fill: dev.id });
-  await commitDecision(store, { decisionId: cl.decisionId, fill: dev.id });
+  await commitDecision(store, { decisionId: cl.decisionId, fill: dev.id, sessionKey: 'sk-dev' }, stubIdentityAs('小陈'));
 
   const t = await transferTask(store, { taskId: task.id, fromFill: dev.id, toFill: qa.id, reason: '我这边卡住' });
   assert.equal(t.ok, true);
   assert.equal((await getTask(store, task.id)).assigneeFill, dev.id, 'Decision 没被认之前不换持有人');
 
-  const wrong = await acceptTransfer(store, { decisionId: t.decisionId, fill: dev.id });
+  // M4：身份闸设为通过（会话解析成被问人＝小验），用例断言仍打 taskflow 层的 only_target_accepts
+  const wrong = await acceptTransfer(store, { decisionId: t.decisionId, fill: dev.id, sessionKey: 'sk-qa' }, stubIdentityAs('小验'));
   assert.equal(wrong.ok, false);
   assert.equal(wrong.rule, 'only_target_accepts');
 
-  const ok = await acceptTransfer(store, { decisionId: t.decisionId, fill: qa.id });
+  const ok = await acceptTransfer(store, { decisionId: t.decisionId, fill: qa.id, sessionKey: 'sk-qa' }, stubIdentityAs('小验'));
   assert.equal(ok.ok, true);
   assert.equal((await getTask(store, task.id)).assigneeFill, qa.id);
 });
@@ -156,7 +166,8 @@ test('proposal 过期：第一段到第二段之间任务被推动 → stale_pro
   const mine = await getTask(store, task.id);
   await putTask(store, { ...mine, status: '开发中', assigneeFill: qa.id, assigneePosition: 'qa.*' });
 
-  const c = await commitDecision(store, { decisionId: p.decisionId, fill: dev.id });
+  // M4：闸通过（被问人＝小陈），断言仍打 stale_proposal
+  const c = await commitDecision(store, { decisionId: p.decisionId, fill: dev.id, sessionKey: 'sk-dev' }, stubIdentityAs('小陈'));
   assert.equal(c.ok, false);
   assert.equal(c.rule, 'stale_proposal');
   assert.equal((await getTask(store, task.id)).assigneeFill, qa.id, '过期 proposal 不得把别人的持有人盖掉');
@@ -167,7 +178,8 @@ test('确认人必须是提案人本人：别人的 fill 确认不了这条决�
   const { store, dev, qa } = await seeded();
   const { task } = await createTask(store, { kind: 'task', title: '代确认' });
   const p = await claimTask(store, { taskId: task.id, fill: dev.id });
-  const c = await commitDecision(store, { decisionId: p.decisionId, fill: qa.id });
+  // M4：闸通过（会话解析成被问人＝小陈），断言仍打 fill 维度的 not_proposer
+  const c = await commitDecision(store, { decisionId: p.decisionId, fill: qa.id, sessionKey: 'sk-dev' }, stubIdentityAs('小陈'));
   assert.equal(c.ok, false);
   assert.equal(c.rule, 'not_proposer');
   assert.equal((await getTask(store, task.id)).status, '待办');
@@ -177,14 +189,14 @@ test('移交期间任务被换持有人：这条 Decision 过期，不把新持�
   const { store, dev, qa } = await seeded();
   const { task } = await createTask(store, { kind: 'task', title: '并发移交' });
   const cl = await claimTask(store, { taskId: task.id, fill: dev.id });
-  await commitDecision(store, { decisionId: cl.decisionId, fill: dev.id });
+  await commitDecision(store, { decisionId: cl.decisionId, fill: dev.id, sessionKey: 'sk-dev' }, stubIdentityAs('小陈'));
 
   const t = await transferTask(store, { taskId: task.id, fromFill: dev.id, toFill: qa.id });
   const mid = await getTask(store, task.id);
   await putTask(store, { ...mid, assigneeFill: dev.id, assigneePosition: 'dev.*' });
   await putTask(store, { ...mid, assigneeFill: 'fill-other', assigneePosition: 'dev.*' });
 
-  const a = await acceptTransfer(store, { decisionId: t.decisionId, fill: qa.id });
+  const a = await acceptTransfer(store, { decisionId: t.decisionId, fill: qa.id, sessionKey: 'sk-qa' }, stubIdentityAs('小验'));
   assert.equal(a.ok, false);
   assert.equal(a.rule, 'stale_transfer');
   assert.equal((await getTask(store, task.id)).assigneeFill, 'fill-other');
@@ -199,5 +211,11 @@ test('board()：待办决策与任务一起给出（面板与巡检读同一个�
   assert.equal(b.tasks.length, 1);
   assert.equal(b.pending.length, 1);
   assert.equal(b.pending[0].id, p.decisionId);
+  // M4（AC-2）：board 增 queue 键——pending 决策按被问人归组（被问人/等待时长/轮次/方向）
+  assert.ok(Array.isArray(b.queue), 'board 必须给出 queue 数组');
+  assert.equal(b.queue.length, 1);
+  assert.equal(b.queue[0].decisionId, p.decisionId);
+  assert.equal(b.queue[0].askedFill, dev.id);
+  assert.equal(b.queue[0].askedHuman, '小陈');
   assert.equal((await listFills(store, { human: '小陈' })).length, 1);
 });

@@ -6,6 +6,11 @@
  *
  * ★ 落库顺序（D25 第 3 条）：先 putDecision(pending) 再 putTask。
  *   反过来写，第二段崩了就是一条改了状态但查不到依据的任务。
+ *
+ * M4 决策队列：decision 行携带 askedFill（该问谁）与 subagent_ref（打回续问目标会话）；
+ * 第二段 commit/accept 先过身份闸（deps.resolveIdentity 注入，缺省 fail-closed，
+ * 不一致 → not_asked + 审计行）；reject/revise/close 给出打回/再提交/关闭出口；
+ * board() 增按人 queue（含孤儿组显式可见，防僵尸队列）。
  */
 import {
   getTask, putTask, listTasks,
@@ -21,6 +26,7 @@ import {
   prepareClaim, commitClaim,
   prepareTransfer, applyTransfer,
   newTask,
+  askedOf,
 } from './taskflow.mjs';
 
 const iso = () => new Date().toISOString();
@@ -137,15 +143,19 @@ export async function createTask(store, { kind = 'task', title = '', space = nul
  *    只有 `kind`（`taskflow.mjs:165`/:213）。落库时补一个 `type`，读侧
  *    （`index.js:100` 的 commit 分派、面板的待批队列）只按 `type` 分一支；
  *    claim 与 advance 的区分留给 `claim:true`。
+ * ③ M4（AC-1）：落库时补 `askedFill`＝byFill（claim/advance 的默认被问人）；
+ *    `subagent_ref`（打回续问目标）可选携带，缺省不写键（别给旧形状强加 null）。
  */
-async function persistProposal(store, proposal, task) {
+async function persistProposal(store, proposal, task, { subagent_ref = null } = {}) {
   await putDecision(store, {
     ...proposal,
     type: proposal.kind || 'advance',
     status: 'pending',
     taskId: task.id,
+    askedFill: proposal.byFill || null,
     decidedBy: null,
     decidedAt: null,
+    ...(subagent_ref ? { subagent_ref } : {}),
   });
 }
 
@@ -153,7 +163,7 @@ async function persistProposal(store, proposal, task) {
  * 第一段：认领（`待办→开发中` 这类待认领态）。
  * 成功只 putDecision，**不动任务行** —— 状态由 commit 改。
  */
-export async function claimTask(store, { taskId, fill = null, human = null, position = null, reason = '', at = null } = {}) {
+export async function claimTask(store, { taskId, fill = null, human = null, position = null, reason = '', at = null, subagent_ref = null } = {}) {
   const actor = await resolveActor(store, { fill, human, position });
   if (actor.fill === undefined) return actor;
   const task = await getTask(store, taskId);
@@ -161,7 +171,7 @@ export async function claimTask(store, { taskId, fill = null, human = null, posi
 
   const r = prepareClaim(task, { fill: actor.fill, position: actor.position, reason, at });
   if (!r.pending) return err(r.error.rule, r.error.why);
-  await persistProposal(store, r.proposal, task);
+  await persistProposal(store, r.proposal, task, { subagent_ref });
   return { ok: true, pending: true, decisionId: r.proposal.id, from: r.proposal.from, to: r.proposal.to };
 }
 
@@ -169,7 +179,7 @@ export async function claimTask(store, { taskId, fill = null, human = null, posi
  * 第一段：推进状态。SOA 在这段就查一次（早点拒，省一次 commit），
  * 但**不等于这段过了第二段就一定过** —— commit 会再核对一次 fill/position/grants。
  */
-export async function advanceTask(store, { taskId, to, fill = null, human = null, position = null, reason = '', at = null } = {}) {
+export async function advanceTask(store, { taskId, to, fill = null, human = null, position = null, reason = '', at = null, subagent_ref = null } = {}) {
   const actor = await resolveActor(store, { fill, human, position });
   if (actor.fill === undefined) return actor;
   const task = await getTask(store, taskId);
@@ -196,13 +206,13 @@ export async function advanceTask(store, { taskId, to, fill = null, human = null
 
   const r = prepareAdvance(task, { fill: actor.fill, position: actor.position, to, reason, at });
   if (!r.pending) return err(r.error.rule, r.error.why);
-  await persistProposal(store, r.proposal, task);
+  await persistProposal(store, r.proposal, task, { subagent_ref });
   return { ok: true, pending: true, decisionId: r.proposal.id, from: r.proposal.from, to: r.proposal.to };
 }
 
 /** 第一段：移交。只产 Decision，改持有人由接收方 acceptTransfer 认。 */
 export async function transferTask(store, {
-  taskId, toFill, fromFill = null, human = null, position = null, reason = '', at = null,
+  taskId, toFill, fromFill = null, human = null, position = null, reason = '', at = null, subagent_ref = null,
 } = {}) {
   const actor = await resolveActor(store, { fill: fromFill, human, position });
   if (actor.fill === undefined) return actor;
@@ -213,17 +223,33 @@ export async function transferTask(store, {
 
   const r = prepareTransfer(task, { fromFill: actor.fill, toFill: target, toPosition: null, reason, at });
   if (!r.pending) return err(r.error.rule, r.error.why);
-  await putDecision(store, { ...r.decision, decidedBy: null, decidedAt: null });
+  // ★ M4（AC-1）：移交的被问人＝接收方；subagent_ref 可选携带（打回续问目标会话）。
+  await putDecision(store, {
+    ...r.decision,
+    askedFill: target.id,
+    decidedBy: null, decidedAt: null,
+    ...(subagent_ref ? { subagent_ref } : {}),
+  });
   return { ok: true, pending: true, decisionId: r.decision.id, question: r.decision.question };
 }
 
-/** 接收方认下移交 —— 只有 decision.toFill 本人能认（taskflow:255）。 */
-export async function acceptTransfer(store, { decisionId, fill = null, human = null, position = null, at = null } = {}) {
-  const actor = await resolveActor(store, { fill, human, position });
-  if (actor.fill === undefined) return actor;
+/**
+ * 接收方认下移交 —— 只有 decision.toFill 本人能认（taskflow:255）。
+ * M4：认领先过身份闸（AC-4/5）——会话解析出的人必须是 askedFill（⇒ toFill）绑定的那个人。
+ */
+export async function acceptTransfer(store, {
+  decisionId, fill = null, human = null, position = null, at = null,
+  sessionKey = null, type = null, externalId = null,
+} = {}, deps = {}) {
   const decision = await getDecision(store, decisionId);
   if (!decision) return err('decision_not_found', `没有决策 ${decisionId}`);
   if (decision.status !== 'pending') return err('decision_not_pending', `决策 ${decisionId} 已是 ${decision.status}`);
+
+  const gate = await identityGate(store, decision, { at, sessionKey, type, externalId }, deps);
+  if (!gate.ok) return gate;
+
+  const actor = await resolveActor(store, { fill, human, position });
+  if (actor.fill === undefined) return actor;
   const task = await getTask(store, decision.taskId);
   if (!task) return err('task_not_found', `决策指向的任务 ${decision.taskId} 不存在`);
 
@@ -246,14 +272,24 @@ export async function acceptTransfer(store, { decisionId, fill = null, human = n
  * ★ 这里重新解析 fill + 重新 authorize：第一段到第二段之间可能撤了权、换了人。
  *   taskflow 的 commitAdvance 只核对 from 是否还等于当前状态（`stale_proposal`），
  *   授权它不管 —— 所以授权必须在 host 层重放。
+ * ★ M4（AC-4/5/6）：重放之前先过身份闸（identityGate，fail-closed）；
+ *   第三参 deps={resolveIdentity} 由 index.js 注入真实实现，测试注入 stub。
  */
-export async function commitDecision(store, { decisionId, fill = null, human = null, position = null, at = null } = {}) {
+export async function commitDecision(store, {
+  decisionId, fill = null, human = null, position = null, at = null,
+  sessionKey = null, type = null, externalId = null,
+} = {}, deps = {}) {
   const decision = await getDecision(store, decisionId);
   if (!decision) return err('decision_not_found', `没有决策 ${decisionId}`);
   if (decision.status !== 'pending') return err('decision_not_pending', `决策 ${decisionId} 已是 ${decision.status}`);
   if (decision.type === 'transfer') return err('use_accept_transfer', '移交决策走 acceptTransfer，不走 commitDecision');
 
-  const actor = await resolveActor(store, { fill: fill || decision.byFill, human, position });
+  // ★ M4 身份闸（AC-4/5）：会话绑定核验插在 stale/authorize 之前，fail-closed。
+  const gate = await identityGate(store, decision, { at, sessionKey, type, externalId }, deps);
+  if (!gate.ok) return gate;
+
+  // ★ M4（AC-5）：移除 `fill || decision.byFill` 隐式默认——「没传人」不再等于「提出者自己」。
+  const actor = await resolveActor(store, { fill, human, position });
   if (actor.fill === undefined) {
     await putDecision(store, { ...decision, status: 'rejected', rejectRule: actor.rule, decidedAt: at || iso() });
     return actor;
@@ -307,11 +343,194 @@ export async function commitDecision(store, { decisionId, fill = null, human = n
   return { ok: true, task: r.task, decisionId: decision.id };
 }
 
-/** 面板/巡检读这块用：待办决策 + 任务看板一次给全。 */
-export async function board(store, { status = null, kind = null, space = null } = {}) {
+/**
+ * ★ M4 身份闸（AC-4/5/6，TECHNICAL §2.1）：第二段确认前的会话绑定核验。
+ * 流程：deps.resolveIdentity 解析会话 → person；解析不到一律拒绝
+ * （identity_unavailable / not_bound，fail-closed，anti-goal 1）；
+ * 解析到则比对 getFill(被问 fill).humanId === person.id，不一致 → not_asked + 审计行。
+ * ★ 身份参数（sessionKey/type/externalId）由调用方显式传——不假设 exec 携带会话上下文。
+ * ★ 拒绝时决策保持 pending（与 not_proposer 同构：错的人是「这次不行」，不是「案子作废」；
+ *   被问人之后仍可处理，出口另有 reject/close）。
+ * @param {object} deps `{ resolveIdentity(args) → {ok:true,person}|{ok:false,rule,...} }`；缺省 fail-closed
+ * @param {{expectedFill?:string|null, label?:string}} opts revise 的闸是提案人（byFill），其余是被问人（askedOf）
+ */
+async function identityGate(store, decision, args, deps, { expectedFill = null, label = '被问人' } = {}) {
+  const at = (args && args.at) || iso();
+  const resolveIdentity = deps && typeof deps.resolveIdentity === 'function' ? deps.resolveIdentity : null;
+  if (!resolveIdentity) {
+    const why = 'deps.resolveIdentity 未注入：身份闸 fail-closed，一律拒绝（AC-5）';
+    await auditIdentityReject(store, decision, 'identity_unavailable', why, null, at);
+    return err('identity_unavailable', why);
+  }
+  let res;
+  try {
+    res = await resolveIdentity({
+      sessionKey: (args && args.sessionKey) || null,
+      type: (args && args.type) || null,
+      externalId: (args && args.externalId) || null,
+    });
+  } catch (e) {
+    res = { ok: false, rule: 'identity_unavailable', error: `resolveIdentity 抛错：${e && e.message ? e.message : e}` };
+  }
+  if (!res || res.ok !== true || !res.person || !res.person.id) {
+    const rule = res && res.rule === 'not_bound' ? 'not_bound' : 'identity_unavailable';
+    const why = (res && (res.error || res.why)) || '会话身份解析不到';
+    await auditIdentityReject(store, decision, rule, why, null, at);
+    return err(rule, `身份核验未通过：${why}`);
+  }
+  const personId = res.person.id;
+  const asked = expectedFill || askedOf(decision);
+  if (!asked) {
+    const why = `决策没有 askedFill 且无回退来源，无法核验${label}（孤儿记录，拒绝是 fail-closed 的唯一安全方向）`;
+    await auditIdentityReject(store, decision, 'not_asked', why, personId, at);
+    return err('not_asked', why);
+  }
+  const askedRow = await getFill(store, asked);
+  if (!askedRow) {
+    const why = `被问 fill ${asked} 不存在，无法核验${label}`;
+    await auditIdentityReject(store, decision, 'not_asked', why, personId, at);
+    return err('not_asked', why);
+  }
+  if (askedRow.humanId !== personId) {
+    const why = `实际身份 ${personId} 不是本决策的${label}（askedFill=${asked}，humanId=${askedRow.humanId}）`;
+    await auditIdentityReject(store, decision, 'not_asked', why, personId, at);
+    return err('not_asked', why);
+  }
+  return { ok: true, person: res.person, askedFill: asked };
+}
+
+/** 身份闸拒绝的审计行（AC-4「落审计（含实际身份与 askedFill）」）：rule ∈ not_asked/not_bound/identity_unavailable。 */
+async function auditIdentityReject(store, decision, rule, why, personId, at) {
+  await putViolation(store, {
+    humanId: personId || null,
+    rule,
+    taskId: decision.taskId || null,
+    detail: `${why}｜实际身份=${personId || '(未解析出)'}｜askedFill=${askedOf(decision) || '(无)'}`,
+    at,
+  });
+}
+
+/**
+ * M4 打回（AC-10）：被问人本人带反馈打回。
+ * ★ 打回不改状态（仍 pending），只累加 reworks/reworkRound 并把 awaiting 拨到 'proposer'；
+ *   续问（向 subagent_ref 原会话 send_message、不新建子代理）由 index.js handler 层
+ *   凭返回的 subagentRef 组装投递，本函数只管落账。
+ */
+export async function rejectDecision(store, {
+  decisionId, feedback = null, at = null,
+  sessionKey = null, type = null, externalId = null,
+} = {}, deps = {}) {
+  if (feedback == null || !String(feedback).trim()) return err('feedback_required', '打回必须带反馈（要改什么）');
+  const decision = await getDecision(store, decisionId);
+  if (!decision) return err('decision_not_found', `没有决策 ${decisionId}`);
+  if (decision.status !== 'pending') return err('decision_not_pending', `决策 ${decisionId} 已是 ${decision.status}，不能打回`);
+
+  const gate = await identityGate(store, decision, { at, sessionKey, type, externalId }, deps);
+  if (!gate.ok) return gate;
+
+  const stamp = at || iso();
+  const round = (decision.reworkRound || 0) + 1;
+  const reworks = [...(Array.isArray(decision.reworks) ? decision.reworks : []), {
+    round, feedback: String(feedback).trim(), at: stamp, byFill: gate.askedFill,
+  }];
+  const updated = { ...decision, reworks, reworkRound: round, awaiting: 'proposer' };
+  await putDecision(store, updated);
+  return { ok: true, decision: updated, round, subagentRef: decision.subagent_ref || null };
+}
+
+/**
+ * M4 再提交（AC-10）：打回后原提案人（byFill）原地更新同一条 pending 决策。
+ * ★ 同记录、轮次账留在 reworks——续问轮次可追溯；awaiting 拨回 'asked'（再提交后轮到被问人）。
+ * ★ 闸与 reject/close 不同口：比对的是提案人（byFill 的 humanId），不是被问人。
+ */
+export async function reviseDecision(store, {
+  decisionId, to = null, reason = null, at = null,
+  sessionKey = null, type = null, externalId = null,
+} = {}, deps = {}) {
+  if (to == null && (reason == null || String(reason).trim() === '')) {
+    return err('nothing_to_revise', 'to / reason 至少给一个');
+  }
+  const decision = await getDecision(store, decisionId);
+  if (!decision) return err('decision_not_found', `没有决策 ${decisionId}`);
+  if (decision.status !== 'pending') return err('decision_not_pending', `决策 ${decisionId} 已是 ${decision.status}，不能再提交`);
+
+  const gate = await identityGate(store, decision, { at, sessionKey, type, externalId }, deps, {
+    expectedFill: decision.byFill || null, label: '提案人',
+  });
+  if (!gate.ok) return gate;
+
+  const updated = {
+    ...decision,
+    ...(to != null ? { to } : {}),
+    ...(reason != null ? { reason } : {}),
+    awaiting: 'asked',
+  };
+  await putDecision(store, updated);
+  return { ok: true, decision: updated };
+}
+
+/**
+ * M4 关闭出口（TECHNICAL §2.3）：被问人本人关掉死案决策。
+ * ★ closed 是终态：立即出 pending 队列（AC-3）；reason 入账、关的人落账，不留死无对证的关闭。
+ */
+export async function closeDecision(store, {
+  decisionId, reason = '', at = null,
+  sessionKey = null, type = null, externalId = null,
+} = {}, deps = {}) {
+  const decision = await getDecision(store, decisionId);
+  if (!decision) return err('decision_not_found', `没有决策 ${decisionId}`);
+  if (decision.status !== 'pending') return err('decision_not_pending', `只能关闭 pending 决策，${decisionId} 已是 ${decision.status}`);
+
+  const gate = await identityGate(store, decision, { at, sessionKey, type, externalId }, deps);
+  if (!gate.ok) return gate;
+
+  const stamp = at || iso();
+  const updated = {
+    ...decision,
+    status: 'closed',
+    closedAt: stamp,
+    closeReason: reason ? String(reason) : null,
+    decidedBy: gate.askedFill,
+    decidedAt: stamp,
+  };
+  await putDecision(store, updated);
+  return { ok: true, decision: updated };
+}
+
+/**
+ * 面板/巡检读这块用：待办决策 + 任务看板一次给全。
+ * M4（AC-2/3）：增 `queue` 键——pending 决策按被问人归组的明细
+ * （decisionId/type/taskId/question/askedFill/askedHuman/waitingSec/reworkRound/awaiting）；
+ * `askedFill` 入参按人过滤；空队列回 [] 不报错；applied/rejected/stale/closed 自然出流。
+ * ★ 孤儿防护：askedOf() 解析不到的记录以 askedFill:null 进队显式可见，不静默丢失。
+ */
+export async function board(store, { status = null, kind = null, space = null, askedFill = null } = {}) {
   const tasks = await listTasks(store, { kind, status, space });
   const pending = await listDecisions(store, { status: 'pending' });
-  return { tasks, pending };
+  const now = Date.now();
+  const queue = [];
+  for (const d of pending) {
+    const af = askedOf(d);
+    if (askedFill && af !== askedFill) continue;
+    let askedHuman = null;
+    if (af) {
+      const f = await getFill(store, af);
+      askedHuman = f ? f.humanId : null;
+    }
+    const created = d.createdAt ? Date.parse(d.createdAt) : NaN;
+    queue.push({
+      decisionId: d.id,
+      type: d.type || 'advance',
+      taskId: d.taskId,
+      question: d.question || null,
+      askedFill: af,
+      askedHuman,
+      waitingSec: Number.isNaN(created) ? null : Math.max(0, Math.round((now - created) / 1000)),
+      reworkRound: d.reworkRound || 0,
+      awaiting: d.awaiting || 'asked',
+    });
+  }
+  return { ok: true, tasks, pending, queue };
 }
 
 /**
