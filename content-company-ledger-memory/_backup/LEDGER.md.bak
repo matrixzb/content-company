@@ -177,11 +177,16 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 4 缺省假设按批准生效：Person 级批准粒度 / 独立收件箱记录 / 打回双出口（续问＋关闭）/ 记忆目录恢复入库。用户如要改口径可从 PRD 重跑。
 - teamflow_merge 不适用（全程在 main，无 feature branch）。方向 B 第三步＝收官，M4 四件（按人队列/两级投递/打回续问/被问人批准）落地。
 
+## 2026-12-15 19:58 [72a9] 推送完成
+- 用户指示「推送」：git push origin main 成功，de1cf34..1ab362e（含 fd4e6f5 启动收编＋1ab362e M4 完工等 13 提交）已上 github.com/matrixzb/content-company。
+- main 与 origin/main 齐平，无待推提交。方向 B/M4 全线收官（代码＋文档＋远端）。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-15 19:58:44 (append) [72a9] +4 行 → 182 行 · revision→362
 - 2026-12-15 19:36:20 (append) [72a9] +7 行 → 178 行 · revision→361
 - 2026-12-15 19:16:51 (append) [72a9] +6 行 → 171 行 · revision→360
 - 2026-12-15 18:11:11 (append) [72a9] +7 行 → 165 行 · revision→359
@@ -193,4 +198,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-15 16:51:34 (append) [6fbb] +4 行 → 135 行 · revision→353
 - 2026-12-15 16:50:57 (append) [6fbb] +4 行 → 131 行 · revision→352
 - 2026-12-15 16:50:14 (append) [6fbb] +4 行 → 127 行 · revision→351
-- 2026-12-15 16:49:13 (append) [6fbb] +4 行 → 123 行 · revision→350
