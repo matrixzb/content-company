@@ -57,3 +57,4 @@
 - 2026-12-15 19:58:44 (ledger-write) [72a9] active append → `LEDGER.md` 200 行 · revision→362 · `session-72a960d8-93cc-47c9-bb71-bb351778b26b`
 - 2026-12-15 20:04:53 (ledger-write) [72a9] active append → `LEDGER.md` 207 行 · revision→363 · `session-72a960d8-93cc-47c9-bb71-bb351778b26b`
 - 2026-12-15 20:05:21 (ledger-write) [72a9] active append → `LEDGER.md` 210 行 · revision→364 · `session-72a960d8-93cc-47c9-bb71-bb351778b26b`
+- 2026-12-15 20:10:28 (ledger-write) [72a9] active append → `LEDGER.md` 213 行 · revision→365 · `session-72a960d8-93cc-47c9-bb71-bb351778b26b`
