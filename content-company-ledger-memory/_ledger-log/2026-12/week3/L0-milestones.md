@@ -65,3 +65,5 @@
 - 2026-12-15 20:34:23 (workspace/changes) 工作区有变更
 - 2026-12-15 20:34:23 (turn/end) 回合结束（completed）
 - 2026-12-15 21:03:15 (workspace/changes) 工作区有变更
+- 2026-12-15 21:03:51 (workspace/changes) 工作区有变更
+- 2026-12-15 21:03:51 (turn/end) 回合结束（completed）
