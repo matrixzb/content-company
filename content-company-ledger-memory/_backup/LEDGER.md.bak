@@ -218,11 +218,17 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 ## 2026-12-15 22:28 [72a9] 收尾增量
 - rev371 答复（路线图总分期四期表＋现状）已交付；台账＋分流随提交 f5265ed 入库推送，main 与 origin 齐平。本条随本轮末次提交收编（既有约定）。
 
+## 2026-12-15 22:36 [72a9] focus 视图补全·根因已定位（开工中）
+- 用户指令「工作台 A『今日焦点』视图补全」⇒ 开工修 missing-view:focus（此前 14:10 暂缓项）。
+- **根因（实查宿主 asar 模块系统文档）**：宿主 `__ModuleLoader__` 的 factory `require` 只认「注册模块 id／graph 行／本包已注册 chunk（`client.<name>.js`）」，其它 specifier 一律 throw；`panel.js:241` 的动态 `require(\`./views/${name}.js\`)` 必然 throw → 被 catch 吞掉 → `__DSH_CC_VIEWS__` 永远空 → loadView 返回 null → **五个视图（focus/tree/gates/costs）全部 missing-view**（seats 有 SeatsTable 兜底所以看着正常）。views/*.js 从未被任何机制装载。
+- **修法**：把五个视图工厂内联进 client/panel.js（宿主单产物约束，装饰模板同款形态），loadView 顺序＝全局注册表→内联表→require→null；views/*.js 留档加「已内联」注记。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-15 22:35:05 (append) [72a9] +5 行 → 224 行 · revision→373
 - 2026-12-15 22:27:36 (append) [72a9] +3 行 → 219 行 · revision→372
 - 2026-12-15 22:26:57 (append) [72a9] +3 行 → 216 行 · revision→371
 - 2026-12-15 21:03:18 (append) [72a9] +3 行 → 213 行 · revision→370
@@ -234,4 +240,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-15 20:05:21 (append) [72a9] +3 行 → 192 行 · revision→364
 - 2026-12-15 20:04:53 (append) [72a9] +7 行 → 189 行 · revision→363
 - 2026-12-15 19:58:44 (append) [72a9] +4 行 → 182 行 · revision→362
-- 2026-12-15 19:36:20 (append) [72a9] +7 行 → 178 行 · revision→361

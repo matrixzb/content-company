@@ -223,11 +223,20 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - **根因（实查宿主 asar 模块系统文档）**：宿主 `__ModuleLoader__` 的 factory `require` 只认「注册模块 id／graph 行／本包已注册 chunk（`client.<name>.js`）」，其它 specifier 一律 throw；`panel.js:241` 的动态 `require(\`./views/${name}.js\`)` 必然 throw → 被 catch 吞掉 → `__DSH_CC_VIEWS__` 永远空 → loadView 返回 null → **五个视图（focus/tree/gates/costs）全部 missing-view**（seats 有 SeatsTable 兜底所以看着正常）。views/*.js 从未被任何机制装载。
 - **修法**：把五个视图工厂内联进 client/panel.js（宿主单产物约束，装饰模板同款形态），loadView 顺序＝全局注册表→内联表→require→null；views/*.js 留档加「已内联」注记。
 
+## 2026-12-15 22:45 [72a9] ★ focus 视图补全完成：五页签 missing-view 根因修复（全测试绿，已推送 fd29406）
+- **修复落盘（7 文件）**：`client/panel.js` 内联五视图工厂 createFocusView/createTreeView/createGatesView/createSeatsView/createCostsView（逐字转写自 views/*.js），factory 求值时自注册 `window.__DSH_CC_VIEWS__`（只补空缺，宿主注入版优先）；新 loadView＝全局注册表→内联表→null，**移除必 throw 的相对 require 分支**；DICT zh/en 各补 noOutputs 键（tree.js 引用）。`client/views/*.js` 五文件加「已内联」注记留档（panel-payload-contract P4/P5 仍读它们，契约不破）。
+- **新增回归**：`tests/client-views-inline.test.js` V1-V4（new Function 模拟浏览器跑 factory、require 只应答 react 其余按宿主语义 throw）——钉住注册完整性／{id,render} 调用约定／focus 空状态渲染（原故障现场）／旧装载分支移除。
+- **验证**：npm run check ✅；`node --test` 新旧共 **10 pass / 0 fail**（V1-V4＋P1-P6）。
+- 提交 fd29406 已推 origin/main（47614ff..fd29406，15 文件 +617/−17）。
+- ★ apply_patch 教训（L13 已记）：hunk 上下文必须与文件逐行连续——首次被拒因跳过被删块与尾随上下文之间的空行；DICT 单行改键值必须写「-旧/+新」替换而非「上下文＋新增」（会重复键）。改前先 grep 核实锚点原文。
+- 余：用户侧刷新面板目视确认五页签（环境限制，AC-13 同类人工补测）；确认后路线图 P0 例外项清零。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-15 22:44:50 (append) [72a9] +8 行 → 232 行 · revision→374
 - 2026-12-15 22:35:05 (append) [72a9] +5 行 → 224 行 · revision→373
 - 2026-12-15 22:27:36 (append) [72a9] +3 行 → 219 行 · revision→372
 - 2026-12-15 22:26:57 (append) [72a9] +3 行 → 216 行 · revision→371
@@ -239,4 +248,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-15 20:10:28 (append) [72a9] +3 行 → 195 行 · revision→365
 - 2026-12-15 20:05:21 (append) [72a9] +3 行 → 192 行 · revision→364
 - 2026-12-15 20:04:53 (append) [72a9] +7 行 → 189 行 · revision→363
-- 2026-12-15 19:58:44 (append) [72a9] +4 行 → 182 行 · revision→362
