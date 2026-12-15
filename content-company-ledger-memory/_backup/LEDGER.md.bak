@@ -181,11 +181,19 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 用户指示「推送」：git push origin main 成功，de1cf34..1ab362e（含 fd4e6f5 启动收编＋1ab362e M4 完工等 13 提交）已上 github.com/matrixzb/content-company。
 - main 与 origin/main 齐平，无待推提交。方向 B/M4 全线收官（代码＋文档＋远端）。
 
+## 2026-12-15 20:04 [72a9] 全量成果推送完成（df32153）
+- 用户指示「整个目前成果推到 github 仓库」：按已批缺省④执行——.gitignore 删除 dsh-ledger-memory 追加的覆盖行（原 51 行），恢复 2026-12-13 批准：content-company-ledger-memory/ 纳入版本控制。
+- 提交 df32153（316 文件 +9208/−3）：记忆全目录（LEDGER/DECISIONS 26 卡/LESSONS 15 卡/GOALS/JOURNAL/SECURITY/_handoff 6 单/_ledger-archive/_ledger-log/_stash 233/_backup）＋ .gitignore ＋ .memsearch 当日记忆；已核无凭据文件（*.pem/*.key/secrets/.env 仍被拦）。
+- 推送成功 1ab362e..df32153 → github.com/matrixzb/content-company，main 与 origin 齐平，工作区干净。
+- ★ 新事实：记忆目录已被 git 跟踪——今后每轮 ledger_write 都会弄脏工作区，需随轮提交或定期收编（避免堆积）。
+- ⚠️ 遗留提醒：若跑 ledger_conform/ledger_migrate 带 apply，插件 v3 合规判据会把忽略规则加回来（.gitignore 43-45 行注释已注明），届时需重新放开。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-15 20:04:53 (append) [72a9] +7 行 → 189 行 · revision→363
 - 2026-12-15 19:58:44 (append) [72a9] +4 行 → 182 行 · revision→362
 - 2026-12-15 19:36:20 (append) [72a9] +7 行 → 178 行 · revision→361
 - 2026-12-15 19:16:51 (append) [72a9] +6 行 → 171 行 · revision→360
@@ -197,4 +205,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-15 17:01:46 (append) [72a9] +6 行 → 141 行 · revision→354
 - 2026-12-15 16:51:34 (append) [6fbb] +4 行 → 135 行 · revision→353
 - 2026-12-15 16:50:57 (append) [6fbb] +4 行 → 131 行 · revision→352
-- 2026-12-15 16:50:14 (append) [6fbb] +4 行 → 127 行 · revision→351
