@@ -1,7 +1,8 @@
 # 项目台账 · 当前状态
 
 > 结构：项目目标 → 当前状态 → 进行中 → 下一步 → 关键锚点。条目行首 `[ccN]` = 会话编号。
-> ★ 2026-12-15 16:10 深清理：12-15 05:17～10:01 已完结史实（roleflow 激活＋task_board 修复／D13 结案／A1A2 结案／简报首触发）逐字移进 `_ledger-archive/2026-12/week3/`；12-13～12-14 的 M1 收口／D18–D20 裁定／M3 落地／激活修复史实压缩为下方指针段（明细在 `decisions/D18–D26`、压缩块 b43–b57、JOURNAL.md）。
+> ★ 2026-12-15 16:10 深清理：12-15 05:17～10:01 已完结史实逐字移进 `_ledger-archive/2026-12/week3/`；12-13～12-14 的 M1 收口／D18–D20 裁定／M3 落地／激活修复史实压缩为下方指针段。
+> ★ 2026-12-15 23:00 深清理②：12-15 13:31～13:38 图片上传模态修复（halogen 补 input 模态、探针验证生效）已完结，逐字移进 `_ledger-archive/2026-12/week3/`。
 
 ## 项目目标
 
@@ -12,34 +13,8 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 - M1 三件套（① 身份 CRUD／② 面板两列只读／③ `stage_log` 署名双键 12/12）全部落盘；裁定 D18（面板只读查询台）／D19（保持两包、路由各挂各的）／D20（与 teamflow 并存、各管各的域）／D22（撞车去重＋单一写者纪律）。
 - M2（角色/持有/SOA/违规行/7 工具 + `docs/ACCEPT-M2.md`）＋ M3（岗位层 Position/PositionFill + 任务状态机 + 两段式 roleflow_commit，`roleflow/lib/host.mjs`，16 工具，决策卡 D25/D26）落盘。
-- roleflow 包激活修复：`package.json` dsh.bundle 撞名／`index.js` 补 inject／`descriptors.mjs:287` type 数组 → 单值；`set_bundle` toggle 热重载（当时的经验：不需要重启 DSH——12-15 15:02 后此经验有修正，见 15:10 条）。
+- roleflow 包激活修复：`package.json` dsh.bundle 撞名／`index.js` 补 inject／`descriptors.mjs:287` type 数组 → 单值；`set_bundle` toggle 热重载。
 - 测试基线（12-14 晚）：`node --test tests/` 278/278；`roleflow-identity/tests/` 15/15；教训 L7/L8/L9（成员自报不当盘上事实／单产出物不派工／不按旧快照干活）。
-
-## 2026-12-15 13:31 [6fbb] 答用户「服务端支持图片为何上传被拒」——机制已查明，修法已给，等用户是否要我改配置
-
-- 判定闸：`dsh-api-session-controller/src/commands.ts:379` —— `inputModalities !== undefined && !includes('image')` ⇒ 拒（reason `MODEL_DOES_NOT_SUPPORT_IMAGES`）；UI 文案 `dsh-client-ui-conversation/src/client/locales.ts:60`「当前模型不支持图片」。
-- 模态来源链：`dsh-llm-pi-ai/src/catalog.ts:1079` `input: declaredInput(entry.input) ?? base?.input ?? [...request.defaultInput]`＝配置声明 → 内置目录基线 → 路由默认。`iq3_s` 为自定义模型：无基线、配置未声明 input ⇒ 落默认纯文本 ⇒ 被拒。
-- 关键机制（catalog.ts:739-744 注释）：DSH **不探测网关能力**，全靠本地声明；声明 image 即可用，若服务端实际不收图会在请求时被 provider 拒（mid-turn）。
-- 修法：模型配置里声明 `input: ["text","image"]`（schema `dsh-llm-pi-ai/src/config.ts:365`；settings→模型→展开该行）。
-- 待用户表态：是否由我直接改配置（需用户给出提供商配置文件位置，或允许我在 `~/.dsh/profiles/desktop/` 下找）。
-
-## 2026-12-15 13:32 [6fbb] 用户说「继续」⇒ 着手代改模型配置：正在定位提供商配置文件（profile=desktop，`~/.dsh/profiles/desktop/` 已列出，含 cordis.yml / cordis.patch.yml）
-
-## 2026-12-15 13:34 [6fbb] 图片上传被拒：根因修正＋已修——在用模型 halogen 缺 input 模态声明
-
-- 用户纠正（m01445）：「现在用的模型是halogen-qwen4-35b-a3b不是iq3_s」——OpenViking 里 iq3_s/47832 的记忆是 Hermes 应用的，不是 DSH；我此前「iq3_s 在用」的假设错。DSH 会话模型＝halogen（cordis.patch.yml:54-58 agent-default-model）。
-- 根因：`~/.dsh/profiles/desktop/cordis.patch.yml` 里 halogen 模型条目（:31-34）只有 id/name/contextWindow，**无 `input`** ⇒ 回落路由默认纯文本 ⇒ `dsh-api-session-controller/src/commands.ts:379` 闸拒（MODEL_DOES_NOT_SUPPORT_IMAGES）。iq3_s 条目（:17-19）已有 `input:[text,image]`，不受影响。
-- 修正（已落盘）：halogen 模型条目补 `input: [text, image]`（edit 成功）；另生成 1x1 探针图 `/tmp/dsh-img-probe.png`（70B）备验。
-- 待验：运行中进程是否热重载 cordis.patch.yml——用 read_image 探针实测；不生效则需重启 DSH。另：DSH 不探测网关（catalog.ts:739-744），若 halogen 服务端实际不收图，会在请求时被 provider 拒（mid-turn）。
-
-## 2026-12-15 13:37 [6fbb] 图片修复已验证：探针图读图成功，halogen 图像模态生效
-
-- 验证：read_image 读 `/tmp/dsh-img-probe.png`（1x1 红像素）成功，无 MODEL_DOES_NOT_SUPPORT_IMAGES，图片随工具结果进入本会话上下文——该图走了 halogen 会话的完整附件管线，说明活跃模型 inputModalities 已含 image，cordis.patch.yml 的改动**无需重启已生效**。
-- 盘上复查：halogen 条目 input:[text,image] 在位（与 iq3_s 条目 :17-19 同款写法）。
-- 余：GUI 附件上传路径（commands.ts:379）与工具路径共用同一模型信息解析，理应同过；最终确认请用户在面板重试上传图片。若仍被拒 → 重启 DSH 再试；仍拒则查是否有其他配置层覆盖。
-
-## 2026-12-15 13:38 [6fbb] 用户重申在用模型＝halogen-qwen4-35b-a3b（与既有记录一致）
-- 修复本就落在 halogen 条目（cordis.patch.yml:31-37，已验证在盘＋探针通过）；iq3_s 仅在回复中作「本来就有正确写法」的参照提及，未改动它。无新配置改动。
 
 ## 2026-12-15 13:44 [6fbb] A3 面板目视确认通过；发现「今日焦点」视图缺失
 - 用户 3 张截图（m01496/m01498/m01500）核完，面板渲染正常。身份与角色：4 人已登记（小陈/小林/小周/wingzb），全部「无会话绑定(IM 桥未接,见 D15)」「待 M4(见 §9)」。
@@ -263,11 +238,18 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 ## 2026-12-15 22:59 [72a9] 收尾增量
 - 探针复核：52061 根路径与 /api/content-company/views 仍 401（待用户从桌面应用取 token 登录）；rev384 标记已随 b6e4047 推送。
 
+## 2026-12-15 23:02 [72a9] 台账深清理②＋修复归档时引入的乱码行
+- 深清理②：12-15 13:31～13:38 图片上传模态修复已完结史实（halogen 补 input 模态、探针验证生效）逐字移进 `_ledger-archive/2026-12/week3/LEDGER-archive.md`；活跃台账 282→257 行（rev 386），上限 300，留 43 行余量。
+- ★ 归档副作用：newActive 手抄时把「模型 `Work ── Stage ── Seat ── Handoff`」一行抄成乱码（Seat 后混入 U+FFFD）；已用 python 定向替换修回（LEDGER.md:10）。教训：archive 的 newActive 是逐字重抄，长文易引入字符损坏——改完应 grep 复核关键行。
+- 章节编辑器对 section:2 替换两次回 409（疑乱码字节干扰 section 匹配），故走文件级 python 修复。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-15 23:02:44 (append) [72a9] +5 行 → 244 行 · revision→387
+- 2026-12-15 23:01:36 (archive) [72a9] -7 行 → 257 行 · revision→386
 - 2026-12-15 22:59:35 (append) [72a9] +3 行 → 264 行 · revision→385
 - 2026-12-15 22:59:21 (append) [72a9] +3 行 → 261 行 · revision→384
 - 2026-12-15 22:58:37 (append) [72a9] +3 行 → 258 行 · revision→383
@@ -278,5 +260,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-15 22:50:23 (append) [72a9] +3 行 → 241 行 · revision→378
 - 2026-12-15 22:46:11 (append) [72a9] +3 行 → 238 行 · revision→377
 - 2026-12-15 22:45:43 (append) [72a9] +3 行 → 235 行 · revision→376
-- 2026-12-15 22:44:50 (append) [72a9] +8 行 → 232 行 · revision→374
-- 2026-12-15 22:35:05 (append) [72a9] +5 行 → 224 行 · revision→373

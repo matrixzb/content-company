@@ -146,3 +146,32 @@ rev313 之后无新增代码/文档改动。用户问「卡住了？」（m00488
 - 本会话为定时投递的独立简报会话（new_once），按任务约定**只读盘点、未改任何项目文件、未提交未推送**。
 - 盘点结果：过去 24h 共 4 个提交（`0e67e47` roleflow M2/M3 入库、`807f906`+`339b630` D13 结案、`d3f9da9` A1 收编），全部 09:16–09:46 由本人提交；工作区仅 `.memsearch/*` 脏（刻意排除）；**main 领先 origin/main 11 个提交未推送**（已向用户提示推送决定）；`gh` 未安装 ⇒ PR/CI 检查标注「未配置」跳过。
 - 待用户跟进项原样转达：推送决定、A3 面板目视确认、B/C 线方向。本条为变相履行（简报会话自身不写盘，仅经插件回执留痕）。
+
+
+## 2026-12-15 23:01 归档（归档 12-15 13:31–13:38 图片上传模态修复已完结史实） <!-- batch:1bc1414607af -->
+
+## 2026-12-15 13:31 [6fbb] 答用户「服务端支持图片为何上传被拒」——机制已查明，修法已给，等用户是否要我改配置
+
+- 判定闸：`dsh-api-session-controller/src/commands.ts:379` —— `inputModalities !== undefined && !includes('image')` ⇒ 拒（reason `MODEL_DOES_NOT_SUPPORT_IMAGES`）；UI 文案 `dsh-client-ui-conversation/src/client/locales.ts:60`「当前模型不支持图片」。
+- 模态来源链：`dsh-llm-pi-ai/src/catalog.ts:1079` `input: declaredInput(entry.input) ?? base?.input ?? [...request.defaultInput]`＝配置声明 → 内置目录基线 → 路由默认。`iq3_s` 为自定义模型：无基线、配置未声明 input ⇒ 落默认纯文本 ⇒ 被拒。
+- 关键机制（catalog.ts:739-744 注释）：DSH **不探测网关能力**，全靠本地声明；声明 image 即可用，若服务端实际不收图会在请求时被 provider 拒（mid-turn）。
+- 修法：模型配置里声明 `input: ["text","image"]`（schema `dsh-llm-pi-ai/src/config.ts:365`；settings→模型→展开该行）。
+- 待用户表态：是否由我直接改配置（需用户给出提供商配置文件位置，或允许我在 `~/.dsh/profiles/desktop/` 下找）。
+
+## 2026-12-15 13:32 [6fbb] 用户说「继续」⇒ 着手代改模型配置：正在定位提供商配置文件（profile=desktop，`~/.dsh/profiles/desktop/` 已列出，含 cordis.yml / cordis.patch.yml）
+
+## 2026-12-15 13:34 [6fbb] 图片上传被拒：根因修正＋已修——在用模型 halogen 缺 input 模态声明
+
+- 用户纠正（m01445）：「现在用的模型是halogen-qwen4-35b-a3b不是iq3_s」——OpenViking 里 iq3_s/47832 的记忆是 Hermes 应用的，不是 DSH；我此前「iq3_s 在用」的假设错。DSH 会话模型＝halogen（cordis.patch.yml:54-58 agent-default-model）。
+- 根因：`~/.dsh/profiles/desktop/cordis.patch.yml` 里 halogen 模型条目（:31-34）只有 id/name/contextWindow，**无 `input`** ⇒ 回落路由默认纯文本 ⇒ `dsh-api-session-controller/src/commands.ts:379` 闸拒（MODEL_DOES_NOT_SUPPORT_IMAGES）。iq3_s 条目（:17-19）已有 `input:[text,image]`，不受影响。
+- 修正（已落盘）：halogen 模型条目补 `input: [text, image]`（edit 成功）；另生成 1x1 探针图 `/tmp/dsh-img-probe.png`（70B）备验。
+- 待验：运行中进程是否热重载 cordis.patch.yml——用 read_image 探针实测；不生效则需重启 DSH。另：DSH 不探测网关（catalog.ts:739-744），若 halogen 服务端实际不收图，会在请求时被 provider 拒（mid-turn）。
+
+## 2026-12-15 13:37 [6fbb] 图片修复已验证：探针图读图成功，halogen 图像模态生效
+
+- 验证：read_image 读 `/tmp/dsh-img-probe.png`（1x1 红像素）成功，无 MODEL_DOES_NOT_SUPPORT_IMAGES，图片随工具结果进入本会话上下文——该图走了 halogen 会话的完整附件管线，说明活跃模型 inputModalities 已含 image，cordis.patch.yml 的改动**无需重启已生效**。
+- 盘上复查：halogen 条目 input:[text,image] 在位（与 iq3_s 条目 :17-19 同款写法）。
+- 余：GUI 附件上传路径（commands.ts:379）与工具路径共用同一模型信息解析，理应同过；最终确认请用户在面板重试上传图片。若仍被拒 → 重启 DSH 再试；仍拒则查是否有其他配置层覆盖。
+
+## 2026-12-15 13:38 [6fbb] 用户重申在用模型＝halogen-qwen4-35b-a3b（与既有记录一致）
+- 修复本就落在 halogen 条目（cordis.patch.yml:31-37，已验证在盘＋探针通过）；iq3_s 仅在回复中作「本来就有正确写法」的参照提及，未改动它。无新配置改动。
