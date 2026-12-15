@@ -197,11 +197,16 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 ## 2026-12-15 20:11 [72a9] 收尾增量
 - rev365 台账＋分流单已随轮收编：提交 19b80a8 推送成功（48c9d74..19b80a8），main 与 origin 齐平，工作区干净。本条增量留待下轮随工作收编（既有约定）。
 
+## 2026-12-15 20:33 [72a9] 两线进度盘点（用户问「网文线＋视频线整体进度和未完成任务」）
+- 实测 company_status＋works 落盘＋handoffs/stage_log 后汇报：底座（M1–M4＋P1 T1–T8）全部建成入远端；网文线 probe-sop-20261208 卡 brief 闸（editor-in-chief interrupted，2 个 open handoff 无 assignee，draft 缺 script.md，4 人工闸待过）；视频线 publisher-tool 卡 G7-publish-confirm（smoke-t7-20261210）；数据分析线暂停中。
+- 结论：未完成任务全是人工闸待办与暂停/暂缓项，无卡死技术债。等用户定：继续推进探针作品／清理／恢复数据线。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-15 20:33:27 (append) [72a9] +4 行 → 202 行 · revision→367
 - 2026-12-15 20:11:03 (append) [72a9] +3 行 → 198 行 · revision→366
 - 2026-12-15 20:10:28 (append) [72a9] +3 行 → 195 行 · revision→365
 - 2026-12-15 20:05:21 (append) [72a9] +3 行 → 192 行 · revision→364
@@ -213,4 +218,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-15 17:33:08 (append) [72a9] +3 行 → 158 行 · revision→358
 - 2026-12-15 17:32:37 (append) [72a9] +6 行 → 155 行 · revision→357
 - 2026-12-15 17:09:02 (append) [72a9] +5 行 → 149 行 · revision→356
-- 2026-12-15 17:02:23 (append) [72a9] +3 行 → 144 行 · revision→355
