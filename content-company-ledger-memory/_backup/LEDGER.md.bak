@@ -276,11 +276,14 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 【收尾·无实质新增】分支协调方案已录 rev431；现等用户答①「T2 数据回流先决是否满足」——漫画线未开工、feat/comic-line 未建。台账近上限（293/300），下轮若再增须先归档最旧条目。
 
+【小说工作台流水线完成·待合回】teamflow tf-mxowad5u-df6jsf 十阶段全完成、验收通过；feat/novel-writing-workbench 领先 main 1 提交（已存档可整体撤销）。假设（agent 替用户判断、可从 PRD 重跑）：Q1 扩展38席位／Q2 bridge 起步整合／Q3 三 novel 插件保留并存／Q4 数据留 novel-workbench／Q5 小说工坊质感／Q6 挂载形态。待办：①装插件进 profile（pnpm add，路径待查）②合回待用户（①host②command③keep）。Token：miss 3.32M/hit 66.56M/out 935k、479 调用、95% 缓存。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-16 03:38:37 (append) [72a9] +2 行 → 279 行 · revision→433
 - 2026-12-16 01:55:12 (append) [72a9] +2 行 → 277 行 · revision→432
 - 2026-12-16 01:53:30 (append) [72a9] +2 行 → 275 行 · revision→431
 - 2026-12-16 01:49:11 (append) [72a9] +2 行 → 273 行 · revision→430
@@ -292,4 +295,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-16 01:27:55 (append) [72a9] +2 行 → 261 行 · revision→424
 - 2026-12-16 01:19:44 (append) [72a9] +2 行 → 259 行 · revision→423
 - 2026-12-16 01:16:31 (append) [72a9] +2 行 → 257 行 · revision→422
-- 2026-12-16 01:15:27 (append) [72a9] +2 行 → 255 行 · revision→421

@@ -278,11 +278,14 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 【小说工作台流水线完成·待合回】teamflow tf-mxowad5u-df6jsf 十阶段全完成、验收通过；feat/novel-writing-workbench 领先 main 1 提交（已存档可整体撤销）。假设（agent 替用户判断、可从 PRD 重跑）：Q1 扩展38席位／Q2 bridge 起步整合／Q3 三 novel 插件保留并存／Q4 数据留 novel-workbench／Q5 小说工坊质感／Q6 挂载形态。待办：①装插件进 profile（pnpm add，路径待查）②合回待用户（①host②command③keep）。Token：miss 3.32M/hit 66.56M/out 935k、479 调用、95% 缓存。
 
+【小说工作台·已合回 main·待重启生效】用户选「你帮我合」→ main=1d48d60（Merge feat/novel-writing-workbench：aada828 工作台＋f10a877 台账），工作区干净。**安装实查**：content-company 早已 `link:` 挂进 profile desktop（node_modules 软链→开发目录），流水线说的 pnpm add **不必**——新代码已就位，只差**重启宿主**加载（重启会结束本会话，用户定时机）。**.gitignore 冲突**：aada828 让 ledger 插件把 /content-company-ledger-memory/ 重新写回忽略（第54行，与 df32153「记忆目录恢复入库·用户指示」冲突）；存量台账文件仍被追踪＋已提交（接续模型未坏），但该目录新文件（_stash 等）不再自动入库——修否待用户定。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-16 08:30:34 (append) [72a9] +2 行 → 281 行 · revision→434
 - 2026-12-16 03:38:37 (append) [72a9] +2 行 → 279 行 · revision→433
 - 2026-12-16 01:55:12 (append) [72a9] +2 行 → 277 行 · revision→432
 - 2026-12-16 01:53:30 (append) [72a9] +2 行 → 275 行 · revision→431
@@ -294,4 +297,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-16 01:28:13 (append) [72a9] +2 行 → 263 行 · revision→425
 - 2026-12-16 01:27:55 (append) [72a9] +2 行 → 261 行 · revision→424
 - 2026-12-16 01:19:44 (append) [72a9] +2 行 → 259 行 · revision→423
-- 2026-12-16 01:16:31 (append) [72a9] +2 行 → 257 行 · revision→422
