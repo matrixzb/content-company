@@ -1023,17 +1023,19 @@ window.__ModuleLoader__.load({
           gOpen ? h('div', { className: `${NS}-treeKids` },
             (g.items && g.items.length) ? g.items.map((it) => {
               const ik = `r:${it.reqId}`;
+              const hasKids = !!(it.tasks && it.tasks.length);
               const iOpen = isTreeOpen(ik, false);
               return h('div', { key: it.reqId, className: `${NS}-treeItem` },
-                h('div', { className: `${NS}-treeRow lv2${iOpen ? ' is-open' : ''}`, onClick: () => toggleKey(ik) },
-                  h('span', { className: `${NS}-treeCaret` }, iOpen ? '▾' : '▸'),
+                h('div', { className: `${NS}-treeRow lv2${iOpen && hasKids ? ' is-open' : ''}`, onClick: hasKids ? () => toggleKey(ik) : undefined, style: hasKids ? undefined : { cursor: 'default' } },
+                  h('span', { className: `${NS}-treeCaret` }, hasKids ? (iOpen ? '▾' : '▸') : ''),
                   h('span', { className: `${NS}-treeTitle`, title: it.title }, `${it.reqId} ${it.title}`),
                   badge(stLabel[it.status] || it.status || '?'),
-                  h('span', { className: `${NS}-treeCount` }, it.total ? `任务 ${it.done}/${it.total}` : '无任务')),
-                iOpen ? h('div', { className: `${NS}-treeTasks` },
+                  h('span', { className: `${NS}-treeCount` }, it.total ? `任务 ${it.done}/${it.total}` : (it.source ? '' : '无任务'))),
+                hasKids && iOpen ? h('div', { className: `${NS}-treeTasks` },
                   (it.tasks || []).map((tk) => h('div', { key: tk.id, className: `${NS}-treeTask${tk.type === 'subtask' ? ' is-sub' : ''}`, title: `${tk.id} ${tk.title}` },
-                    `${tk.type === 'subtask' ? '└ ' : ''}${tk.id} ${tk.title} · ${stLabel[tk.status] || tk.status}`))) : null);
-            }) : h('p', { className: `${NS}-empty` }, '本阶段无子项记录（工作在 teamflow 之外完成，见台账）')) : null);
+                    `${tk.type === 'subtask' ? '└ ' : ''}${tk.id} ${tk.title} · ${stLabel[tk.status] || tk.status}`))) : null,
+                !hasKids && it.source ? h('div', { className: `${NS}-treeSource` }, it.source) : null);
+            }) : h('p', { className: `${NS}-empty` }, '本阶段无子项记录（计划在台账／目标树里，见出处）')) : null);
       });
       const zone1 = h('section', { className: `${NS}-card` },
         h('h4', null, t('pZ1')),
@@ -1754,6 +1756,7 @@ window.__ModuleLoader__.load({
 .${NS}-treeTasks{border-left:1px dashed #d8cfbf;margin-left:14px;padding:2px 0 2px 10px}
 .${NS}-treeTask{color:#4a453d;font-size:12px;overflow:hidden;padding:2px 0;text-overflow:ellipsis;white-space:nowrap}
 .${NS}-treeTask.is-sub{color:#8a8177}
+.${NS}-treeSource{color:#8a8177;font-size:12px;padding:0 6px 4px 20px}
 `;
 
     function injectCss() {

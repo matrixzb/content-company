@@ -41,11 +41,16 @@ function renderHtml(snap) {
     const [label, cls] = phaseChip[p.status] || ['?', 'idle'];
     const items = (p.items || []).map((it) => {
       const [il, ic] = stChip(it.status);
-      const tks = (it.tasks || []).map((tk) => {
+      if (!(it.tasks || []).length) {
+        return it.source
+          ? `<div class="tree-item-static"><b>${esc(it.reqId)}</b> ${esc(it.title)} <span class="chip ${ic}">${il}</span> <span class="tree-src">${esc(it.source)}</span></div>`
+          : `<div class="tree-item-static"><b>${esc(it.reqId)}</b> ${esc(it.title)} <span class="chip ${ic}">${il}</span> <span class="tree-src">无任务</span></div>`;
+      }
+      const tks = it.tasks.map((tk) => {
         const [tl, tc] = stChip(tk.status);
         return `<div class="tree-task${tk.type === 'subtask' ? ' is-sub' : ''}">${tk.type === 'subtask' ? '└ ' : ''}<b>${esc(tk.id)}</b> ${esc(tk.title)} <span class="chip ${tc}">${tl}</span></div>`;
       }).join('');
-      return `<details class="phase-item"><summary><b>${esc(it.reqId)}</b> ${esc(it.title)} <span class="chip ${ic}">${il}</span> <span class="tree-count">任务 ${it.done}/${it.total}</span></summary>${tks || '<div class="phase-note">无任务</div>'}</details>`;
+      return `<details class="phase-item"><summary><b>${esc(it.reqId)}</b> ${esc(it.title)} <span class="chip ${ic}">${il}</span> <span class="tree-count">任务 ${it.done}/${it.total}</span></summary>${tks}</details>`;
     }).join('');
     const count = (p.items || []).length ? `<span class="tree-count">子项 ${p.doneItems}/${p.items.length} 完成</span>` : '<span class="tree-count">无 teamflow 记录</span>';
     return `<details class="phase ${cls}"${p.status === 'active' ? ' open' : ''}><summary class="phase-head"><b>${esc(p.id)}</b> ${esc(p.name)} <span class="chip ${cls}">${label}</span> ${count}</summary><div class="phase-note">${esc(p.note || '')}</div>${items || '<div class="phase-note">本阶段无子项记录</div>'}</details>`;
@@ -165,6 +170,8 @@ h1{font-size:19px;margin:0}h2{font-size:14px;margin:0 0 8px;color:var(--mut);fon
 .tree-task{color:var(--mut);font-size:12px;overflow:hidden;padding:2px 0 2px 14px;text-overflow:ellipsis;white-space:nowrap}
 .tree-task.is-sub{opacity:.85;padding-left:28px}
 .tree-count{color:var(--mut);font-size:12px;margin-left:6px}
+.tree-item-static{padding:3px 0 3px 6px;font-size:13px}
+.tree-src{color:var(--mut);font-size:12px;margin-left:6px}
 .focus{margin-top:10px;padding:8px 10px;border-left:3px solid var(--act);background:#1b212c;border-radius:0 8px 8px 0}
 /* 区2 */
 .line{margin-bottom:12px}.line-title{margin-bottom:6px}

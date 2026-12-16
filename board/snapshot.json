@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-16T05:31:53.158Z",
+ "generatedAt": "2026-12-16T05:46:45.016Z",
  "teamflow": {
   "tasks": [
    {
@@ -2796,7 +2796,45 @@
    "id": "g1",
    "status": "done",
    "title": "P1 影像线最小治理闭环（T1–T8 全部入库；不存在 T9）",
-   "updatedAt": "2026-12-11 19:43"
+   "updatedAt": "2026-12-11 19:43",
+   "krs": [
+    {
+     "text": "T1 ✅ 4cc055c 视频段台账可数 + 写权守卫生效",
+     "done": true
+    },
+    {
+     "text": "T2 ✅ 983a00a /tree 节点带 metrics",
+     "done": true
+    },
+    {
+     "text": "T3 ✅ 712a148 shots_ready 内容级校验",
+     "done": true
+    },
+    {
+     "text": "T4 ✅ 002bbdd 四岗编成与实况对齐",
+     "done": true
+    },
+    {
+     "text": "T5 ✅ 83798fb /costs 预算读数（estimateSource）",
+     "done": true
+    },
+    {
+     "text": "T6 ✅ seats/publisher-tool.json 有 tools_allow+paths；canvas-tool / production-planner 为 write_authority:none（本次实测）",
+     "done": true
+    },
+    {
+     "text": "T7 ✅ f60baf5 发布前置合规审读清单",
+     "done": true
+    },
+    {
+     "text": "T8 ✅ de1b856 闸清单带「期望产出 vs 实际落盘」对照",
+     "done": true
+    },
+    {
+     "text": "回流三路由 ✅ de1cf34（HEAD，ahead 0）；但用户已暂停数据分析线（m00211），此项不再推进",
+     "done": true
+    }
+   ]
   }
  ],
  "ledger": {
@@ -2878,16 +2916,44 @@
     "date": "2026-12-16 13:30",
     "tag": "d9de",
     "title": "用户新需求：进度看板三级下钻（大项→子项→任务）"
+   },
+   {
+    "line": 139,
+    "date": "2026-12-16 13:32",
+    "tag": "d9de",
+    "title": "★ 进度看板三级下钻完工（f97308f）——阶段→子项→任务，点击逐级展开"
+   },
+   {
+    "line": 146,
+    "date": "2026-12-16 13:33",
+    "tag": "d9de",
+    "title": "本轮无实质更新（rev460 之后仅台账提交 cd91a55＋向用户汇报完工，均已被 rev460 覆盖）"
+   },
+   {
+    "line": 148,
+    "date": "2026-12-16 13:40",
+    "tag": "d9de",
+    "title": "用户反馈三级树：要看到 M1-M4 这类命名子项的完成/未完成（开工）"
    }
   ],
-  "revision": 459,
-  "lineCount": 156
+  "revision": 462,
+  "lineCount": 171
  },
  "git": {
-  "ahead": 22,
+  "ahead": 24,
   "behind": 0,
-  "dirty": 13,
+  "dirty": 18,
   "commits": [
+   {
+    "hash": "cd91a55",
+    "date": "12-16 13:32",
+    "subject": "ledger(d9de): 三级下钻完工条 rev460＋L1＋日志"
+   },
+   {
+    "hash": "f97308f",
+    "date": "12-16 13:31",
+    "subject": "feat(board): 进度看板三级下钻（阶段→子项→任务，点击逐级展开）"
+   },
    {
     "hash": "609a7e9",
     "date": "12-16 13:11",
@@ -2937,16 +3003,6 @@
     "hash": "373f098",
     "date": "12-16 11:40",
     "subject": "chore(ledger): 分流单补录（conform 干跑细节）"
-   },
-   {
-    "hash": "f9a9293",
-    "date": "12-16 11:39",
-    "subject": "chore(memsearch): 当日记忆更新"
-   },
-   {
-    "hash": "c5f8e5d",
-    "date": "12-16 11:39",
-    "subject": "chore(ledger): 用户裁定不执行 conform 忽略行（维持记忆目录入库）＋分流单"
    }
   ]
  },
@@ -2975,10 +3031,20 @@
    "skipped": true
   },
   "git": {
-   "ahead": 22,
+   "ahead": 24,
    "behind": 0,
-   "dirty": 13,
+   "dirty": 18,
    "commits": [
+    {
+     "hash": "cd91a55",
+     "date": "12-16 13:32",
+     "subject": "ledger(d9de): 三级下钻完工条 rev460＋L1＋日志"
+    },
+    {
+     "hash": "f97308f",
+     "date": "12-16 13:31",
+     "subject": "feat(board): 进度看板三级下钻（阶段→子项→任务，点击逐级展开）"
+    },
     {
      "hash": "609a7e9",
      "date": "12-16 13:11",
@@ -3028,16 +3094,6 @@
      "hash": "373f098",
      "date": "12-16 11:40",
      "subject": "chore(ledger): 分流单补录（conform 干跑细节）"
-    },
-    {
-     "hash": "f9a9293",
-     "date": "12-16 11:39",
-     "subject": "chore(memsearch): 当日记忆更新"
-    },
-    {
-     "hash": "c5f8e5d",
-     "date": "12-16 11:39",
-     "subject": "chore(ledger): 用户裁定不执行 conform 忽略行（维持记忆目录入库）＋分流单"
     }
    ]
   },
@@ -3120,10 +3176,28 @@
      "date": "2026-12-16 13:30",
      "tag": "d9de",
      "title": "用户新需求：进度看板三级下钻（大项→子项→任务）"
+    },
+    {
+     "line": 139,
+     "date": "2026-12-16 13:32",
+     "tag": "d9de",
+     "title": "★ 进度看板三级下钻完工（f97308f）——阶段→子项→任务，点击逐级展开"
+    },
+    {
+     "line": 146,
+     "date": "2026-12-16 13:33",
+     "tag": "d9de",
+     "title": "本轮无实质更新（rev460 之后仅台账提交 cd91a55＋向用户汇报完工，均已被 rev460 覆盖）"
+    },
+    {
+     "line": 148,
+     "date": "2026-12-16 13:40",
+     "tag": "d9de",
+     "title": "用户反馈三级树：要看到 M1-M4 这类命名子项的完成/未完成（开工）"
     }
    ],
-   "revision": 459,
-   "lineCount": 156
+   "revision": 462,
+   "lineCount": 171
   }
  },
  "roadmap": [
@@ -3158,8 +3232,72 @@
    "name": "基础治理",
    "status": "done",
    "note": "三插件激活修复／身份登记／角色授权／IM 桥接通／A3 面板目视确认（12-15，目标树＋台账）",
-   "items": [],
-   "doneItems": 0
+   "items": [
+    {
+     "reqId": "M1",
+     "title": "M1 三件套（身份 CRUD／面板两列只读／stage_log 署名双键）",
+     "status": "done",
+     "source": "台账 12-13～14 史实指针（D18-D20 裁定）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "M2",
+     "title": "M2 角色/持有/SOA/违规行＋7 工具",
+     "status": "done",
+     "source": "docs/ACCEPT-M2.md（12-14）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "M3",
+     "title": "M3 岗位层＋任务状态机＋两段式 commit（16 工具）",
+     "status": "done",
+     "source": "roleflow/lib/host.mjs·决策卡 D25/D26（12-14）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "M4",
+     "title": "M4 决策队列＋三级投递＋按人通知",
+     "status": "done",
+     "source": "提交 1ab362e（12-15 19:36）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "P0-fix",
+     "title": "三插件激活修复（bundle 撞名／inject／descriptors type）",
+     "status": "done",
+     "source": "台账 12-15（descriptors.mjs:287 等）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "P0-im",
+     "title": "IM 桥微信绑定＋whoami 回测",
+     "status": "done",
+     "source": "台账 12-15 15:28（decisions/D15）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "P0-a3",
+     "title": "A3 面板目视确认（P0 全绿）",
+     "status": "done",
+     "source": "台账 12-15 23:03（用户目视）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    }
+   ],
+   "doneItems": 7
   },
   {
    "id": "P1",
@@ -3167,6 +3305,96 @@
    "status": "active",
    "note": "T1–T8 全部入库（目标 g1 · 12-11 done）；数据回流代码就绪（de1cf34）但用户已暂停；共用层岗会话化无验收记录",
    "items": [
+    {
+     "reqId": "P1-share",
+     "title": "共用层岗会话化",
+     "status": "pending",
+     "source": "台账 P1 note（无验收记录）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "T1",
+     "title": "T1 ✅ 4cc055c 视频段台账可数 + 写权守卫生效",
+     "status": "done",
+     "source": "目标 g1 关键结果",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "T2",
+     "title": "T2 ✅ 983a00a /tree 节点带 metrics",
+     "status": "done",
+     "source": "目标 g1 关键结果",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "T3",
+     "title": "T3 ✅ 712a148 shots_ready 内容级校验",
+     "status": "done",
+     "source": "目标 g1 关键结果",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "T4",
+     "title": "T4 ✅ 002bbdd 四岗编成与实况对齐",
+     "status": "done",
+     "source": "目标 g1 关键结果",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "T5",
+     "title": "T5 ✅ 83798fb /costs 预算读数（estimateSource）",
+     "status": "done",
+     "source": "目标 g1 关键结果",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "T6",
+     "title": "T6 ✅ seats/publisher-tool.json 有 tools_allow+paths；canvas-tool / production-planner 为 write_authority:none（本次实测）",
+     "status": "done",
+     "source": "目标 g1 关键结果",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "T7",
+     "title": "T7 ✅ f60baf5 发布前置合规审读清单",
+     "status": "done",
+     "source": "目标 g1 关键结果",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "T8",
+     "title": "T8 ✅ de1b856 闸清单带「期望产出 vs 实际落盘」对照",
+     "status": "done",
+     "source": "目标 g1 关键结果",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "回流三路由",
+     "title": "回流三路由 ✅ de1cf34（HEAD，ahead 0）；但用户已暂停数据分析线（m00211），此项不再推进",
+     "status": "done",
+     "source": "目标 g1 关键结果",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
     {
      "reqId": "req-1",
      "title": "继续 content-company 的活（工作目录 /Users/wingzb/deepseek-harness/content-company；项目状态详见项目台账 content-company-ledger-memory/LEDGE",
@@ -3261,14 +3489,51 @@
      ]
     }
    ],
-   "doneItems": 1
+   "doneItems": 10
   },
   {
    "id": "P1.5",
    "name": "漫画线",
    "status": "pending",
    "note": "未开工；先决：T2 数据回流拍板悬＋feat/comic-line 分支未建（见等待清单）",
-   "items": [],
+   "items": [
+    {
+     "reqId": "C1",
+     "title": "代码层开第三条线（LINES＋LINE_STAGES.comic＋works line）",
+     "status": "pending",
+     "source": "PLAN §10.6／台账漫画线盘点 rev420",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "C2",
+     "title": "现有 11 席 stages 补 comic 段名",
+     "status": "pending",
+     "source": "同上（seats/*.json，stage 须在 STAGES 并集 lib/tools.js:42）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "C3",
+     "title": "新增专家 panel-artist 分格师＋letterer 字形对白",
+     "status": "pending",
+     "source": "同上（36→38 岗，§10.0-③ 三件套）",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    },
+    {
+     "reqId": "C4",
+     "title": "工作台 C 页面复用一页五区骨架",
+     "status": "pending",
+     "source": "同上",
+     "total": 0,
+     "done": 0,
+     "tasks": []
+    }
+   ],
    "doneItems": 0
   },
   {
