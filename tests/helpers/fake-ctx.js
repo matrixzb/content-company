@@ -62,7 +62,9 @@ export function makeFakeCtx({ seatsRoot, worksRoot, knowledgeRoot, config = {}, 
     async loadAll() { return { tables: rows }; },
     async putRecord(table, id, record) {
       if (!TABLES.includes(table)) throw new Error(`unknown table: ${table}`);
-      rows.get(table).set(id, { ...record, id });
+      // 镜像真宿主：存储键必须 path-safe（漏包 safeKey 的回归当场红，见 lib/store.js safeKey）。
+      if (!/^[A-Za-z0-9_-]+$/.test(String(id))) throw new Error(`per-record key '${id}' is not path-safe (must match /^[a-zA-Z0-9_-]+$/)`);
+      rows.get(table).set(id, { ...record });
     },
     async removeRecord(table, id) { rows.get(table)?.delete(id); },
     closeCalls: 0,
