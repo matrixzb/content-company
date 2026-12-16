@@ -99,3 +99,7 @@
 - 2026-12-16 10:28:17 (M) /Users/wingzb/deepseek-harness/content-company/lib/store.js  [edit]
 - 2026-12-16 10:28:17 (M) /Users/wingzb/deepseek-harness/content-company/tests/helpers/fake-ctx.js  [edit]
 - 2026-12-16 11:31:15 (R) /Users/wingzb/deepseek-harness/content-company/content-company-ledger-memory/LEDGER.md  [read]
+- 2026-12-16 11:45:50 (M) docs/BOARD-DESIGN.md  [write]
+- 2026-12-16 11:46:30 (R) content-company-ledger-memory/LEDGER.md  [read]
+- 2026-12-16 11:47:34 (M) docs/BOARD-DESIGN.md  [edit]
+- 2026-12-16 11:47:50 (M) docs/BOARD-DESIGN.md  [edit]

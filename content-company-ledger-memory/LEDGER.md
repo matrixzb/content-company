@@ -18,17 +18,6 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - roleflow 包激活修复：`package.json` dsh.bundle 撞名／`index.js` 补 inject／`descriptors.mjs:287` type 数组 → 单值；`set_bundle` toggle 热重载。
 - 测试基线（12-14 晚）：`node --test tests/` 278/278；`roleflow-identity/tests/` 15/15；教训 L7/L8/L9（成员自报不当盘上事实／单产出物不派工／不按旧快照干活）。
 
-## 2026-12-15 13:44 [6fbb] A3 面板目视确认通过；发现「今日焦点」视图缺失
-- 用户 3 张截图（m01496/m01498/m01500）核完，面板渲染正常。身份与角色：4 人已登记（小陈/小林/小周/wingzb），全部「无会话绑定(IM 桥未接,见 D15)」「待 M4(见 §9)」。
-- 角色与权限：待批 0；5 角色(accept/dev/qa-gate/qa/review)已定义，但「还没有角色授权」、当前持有全「—」、无 SOA 被拒。
-- 公司：1作品/36席位/2派单/0方法论/1人工闸待办；worksRoot=/Users/wingzb/deepseek-harness/works；⚠️「今日焦点」报「该视图不可用: missing-view:focus」（疑似 bug）。
-- 遗留：focus 视图待修、角色授权空、IM 桥未接、M4 未建；下一步等用户定方向。
-
-## 2026-12-15 14:10 [6fbb] 用户选定方向 B：角色授权 → 接 IM 桥 → 建 M4
-- User said (m01517):「先做角色授权 / 接 IM 桥 / 建 M4」——按此顺序做角色授权（roleflow_role_grant）、接 IM 桥（decisions/D15.md）、建 M4 决策队列（§9）；missing-view:focus bug 暂缓。
-- 现状：角色授权为空（5 角色 accept/dev/qa/review/qa-gate 已定义、0 持有）；4 人已登记（小陈 p-mxktdndo/小林 p-mxkdnee/小周 p-mxktdnfb/wingzb）但无会话绑定；IM 桥未接（D15）；M4 未建（§9）。
-- 下一步：读 roleflow 现状（role_list/position_list/role_holds）+ D15 + §9，搞清授权对象与角色映射，先执行角色授权。
-
 ## 2026-12-15 14:23 [6fbb] 角色授权开工：现状核实 + 授权方案
 - 现状（roleflow_role_list/position_list/role_holds 实测）：5 角色已定义但 **activeHolds=0、positions=[]、fills=[]** ⇒ 岗位层也空。
 - ★ 授权对象裁定：只有 wingzb 是真实会话用户（有 web:wingzb 绑定）；小陈/小林/小周是样例数据（qq:10001-10004，无会话绑定）。故先给 wingzb 授权。
@@ -67,22 +56,10 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - D15 判据②回测过：roleflow_whoami({type:wechat, externalId:o9cq80-…}) → matched:true 命中 wingzb。
 - M0 样本（小陈/小林/小周）保留作回归样本（archive 裁定：真实 Person 另建、不删样本）。
 
-## 2026-12-15 16:05 [6fbb] M4 开工：范围已核清（PLAN:286 ＋ §10-1:295 ＋ §11:315）
-- M4＝决策队列＋按人通知：Decision＋三级投递（会话→IM→收件箱）＋两段式 roleflow_commit；验收＝打回带反馈续问同一子代理（subagent_ref）＋批准只在被要求人的会话里可提交。
-- §10-1 裁定：M4 先做会话内＋收件箱（IM 级等桥接通——桥现已接通，但非 M4 前提）；§10-2：不 patch core、走两段式（D16）。
-- 已有底座（M3/D26）：Decision(pending)＋roleflow_commit 两段式（stale_proposal 校验）＋待批队列 UI（roleflow/client.js）＋task_board 返 pending ⇒ M4 增量＝三级投递机制＋subagent_ref 打回续问＋批准限被问人会话。
-- §11 风险线：通知不串人——三级投递按 notify.order；决策 quorum 记 requiredRespondents，非名单内回答只记不生效。
-
 ## 2026-12-15 16:34 [6fbb] 台账深清理落盘（归档重试成功）
 - 首次归档（16:10）未生效（工具回执被弃、台账仍 295 行）；本次重试成功：12-15 05:17～10:01 的 89 行完结史实逐字进 `_ledger-archive/2026-12/week3/LEDGER-archive.md`（archivedSegment L119-207），活跃台账 295→103 行（rev 344），12-13～12-14 史实压缩为指针段。
 
-## 2026-12-15 16:40 [6fbb] M4 摸底：decision 代码地图已摸清（grep 实测）＋语义增量定位
-- store.mjs：TABLE_DECISIONS :29、putDecision :545（safeKey 已包）。
-- host.mjs：claim/advance 第一段 :165/:200（回 pending decisionId）；ask :216-217（putDecision question、decidedBy:null）；acceptTransfer :221-239（仅 toFill 认/stale_transfer/applied）；commitDecision :250-307（decision_not_pending :253、transfer→use_accept_transfer :254、★not_proposer :261 actor.fill.id!==decision.byFill、stale_proposal :270-272、authorize :279、soaGate :282-290、applied :305）。
-- taskflow.mjs：commitAdvance :178、decision 产出 :250（kind:'decision'）、applyTransfer :267（only_target_accepts :270）。descriptors.mjs：claim :354（第一段只写 pending）、commit :433（只有被要求 fill 能认＋stale_proposal）。
-- ★ M4 语义增量（关键）：现有 not_proposer＝「**提出者本人**确认自己的两段式提案」；M4「批准只在**被要求人**的会话里可提交」是另一套语义 ⇒ decision 需新增 askedFill/被问人字段＋会话绑定（whoami/person_bind）核验，不是复用 not_proposer 就完事。
-- M4 四件：①按人决策队列（谁该动作）②三级投递 会话→IM→收件箱（§10-1 裁＝先会话内＋收件箱；IM 级桥已通）③subagent_ref 打回带反馈续问同一子代理 ④批准限被问人会话。
-- 下一步：读 host.mjs :200-250 ask 全段＋descriptors 工具清单＋会话绑定链（whoami/person_bind 落点）→ 设计 decision 队列 schema＋三级投递钩子 → 实现。
+【合并·12-15 上午过程条目×4（13:44 A3 面板确认／14:10 方向 B 选定／16:05 M4 范围／16:40 代码地图，均 [6fbb]）】均已被后续条目取代（focus 修复 22:45／方向 B 三步完成 15:28／M4 完工 19:36），明细可回读 git 历史与 docs/teamflow/20261215-r1-m4-decision-queue/；按深清理惯例就地合并（未另归档，git 为全量底账）。
 
 ## 2026-12-15 16:44 [6fbb] 交接单落盘，用户切新会话续做 M4
 - ledger_handoff → `_handoff/2026-12-15-1644-roleflow-M4-决策队列开工.md`（did/state/next/files/blocked 五段）；新会话开在本项目时插件会自动提示先读这份。
@@ -279,11 +256,19 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 【回合末记账】conform 裁定条（rev445）已随 c5f8e5d 提交（含 memsearch 当日记忆＋分流单补录），工作区干净；main 领先 origin 11、未推送。无其他新工作。
 
+## 2026-12-16 11:50 [d9de] 进度看板设计方案落盘（待用户拍板范围）
+- 用户要(m00146)「给这个项目做一个动态的进度推进和任务看板，你想想看板上要反应哪些内容」。
+- 方案全文 docs/BOARD-DESIGN.md：看板回答三问（走到哪了／每件事在谁手上卡在哪／现在该谁动），五区＝①总体进度（路线图四期 P0→P2＋当前焦点＋目标树摘要）②三线流水线（网文九段／视频画布十态／漫画未开工＋人工闸待办数）③任务看板（teamflow 状态机列＋devAssign/qaAssign/acceptBy＋token 消耗＋在当前列停留时长）④等待与阻塞（待拍板决策按人分组＋人工闸「期望产出 vs 实际落盘」对照＋外部等待清单——把「等用户」变成可见的账）⑤活动流＋健康度（stage_log/git/台账自动时间线＋测试基线＋git/台账健康）。
+- 数据源全部现成落盘（teamflow_backlog／company_status／roleflow_task_board／ledger_goals／LEDGER／stage_log／git），零新后端；动态＝刷新即重新聚合、单一事实源不手抄。
+- 待拍板三件：①MVP 范围（五区全做 vs 先①③④）②挂载形态（A DSH 面板第 7 页签、走 TeamFlow／B 独立 HTML 静态快照／C 先 B 后 A）③交互深度（只读 vs 可认卡/批准打回）。
+- 同轮：台账合并 12-15 上午过程条目×4（298→275 行，见【合并·12-15 上午过程条目×4】指针行）。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-16 11:47:38 (append) [d9de] +7 行 → 264 行 · revision→447
 - 2026-12-16 11:40:19 (append) [d9de] +2 行 → 280 行 · revision→446
 - 2026-12-16 11:39:47 (append) [d9de] +2 行 → 278 行 · revision→445
 - 2026-12-16 11:34:47 (append) [d9de] +7 行 → 276 行 · revision→444
@@ -295,4 +280,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-16 08:50:27 (append) [72a9] +2 行 → 264 行 · revision→438
 - 2026-12-16 08:49:33 (append) [72a9] +2 行 → 262 行 · revision→437
 - 2026-12-16 08:47:16 (append) [72a9] +2 行 → 260 行 · revision→436
-- 2026-12-16 08:45:12 (archive) [72a9] -5 行 → 276 行 · revision→435
