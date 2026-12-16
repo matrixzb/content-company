@@ -223,13 +223,16 @@ test('enabled:false 一个工具都不注册，面板路由也不注册（关掉
   } finally { await p.dispose(); }
 });
 
-test('面板只读路由按 POST + buffered 登记（GET 没登记会 HTTP 400，roleflow-identity 记过这个坑）', async () => {
+test('面板路由全部按 POST + buffered 登记（r2 = overview + 5 条决策路由；GET 没登记会 HTTP 400，roleflow-identity 记过这个坑）', async () => {
   const p = plugin();
   try {
-    assert.equal(p.routes.length, 1);
-    assert.equal(p.routes[0].path, ROUTES.overview);
-    assert.deepEqual(p.routes[0].methods, ['POST']);
-    assert.equal(p.routes[0].requestBody, 'buffered');
+    assert.equal(p.routes.length, Object.keys(ROUTES).length);
+    assert.equal(p.routes.length, 6);
+    assert.deepEqual(p.routes.map((r) => r.path).sort(), Object.values(ROUTES).sort());
+    for (const r of p.routes) {
+      assert.deepEqual(r.methods, ['POST']);
+      assert.equal(r.requestBody, 'buffered');
+    }
   } finally { await p.dispose(); }
 });
 

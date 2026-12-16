@@ -1,18 +1,33 @@
 /**
- * content-company — 看板前端（形态借 dsh-company/client.js 的 load → {name, inject, apply}）。
+ * content-company — 小说创作可视化工作台 client（r2 重写，TECHNICAL §3）。
  *
- * 标题走 locale：这里用 ctx.locale.register 注册内联词典（zh/en）。
- * 说明：包内 locale/*.json 只用于插件详情页的 meta.title/meta.description；
- * 本次文件白名单不含 locale/*.json，故 UI 文案在此注册（见回复里的不确定项）。
+ * 形态：两段式 slot 挂载（sidebar.footer.action order10 + shell.overlay order26，
+ * inject 参数与 register.name 逐字同名——AC-15 硬判据）；旧 sidebar.panellist/main
+ * 挂载退役（DESIGN D6：focus/tree→并入 M2，gates→升级 M9，seats→升级 M7，costs 原样保留）。
+ *
+ * 单文件内联是交付契约硬约束：宿主 ModuleLoader 的 factory require 只解析注册过的
+ * 模块 id，相对路径动态装载 views/*.js 在宿主从未成功过（旧 panel.js:236 注释实锤）。
+ *
+ * 结构：BUILD_TAG → window 守卫（AC-20：node 动态 import 不抛错）→ factory 内
+ * DICT/call/callGet/studioCall/callRoleflow/report → M0–M11 组件 → INLINE_VIEWS
+ * 注册表（window.__DSH_CC_VIEWS__，契约测试锚点）→ token CSS → apply。
+ *
+ * 写作力学（M10）直连 novel-workbench bridge RPC：POST /novel-studio/api/ body {a:<action>,…}；
+ * 503→「工坊停用」、fetch 失败→「工坊不可用」，仅 M10 受影响（probe 缓存 30s）；
+ * 写后读一律 force:true（服务端 30s 缓存）。
  */
 
+if (typeof window !== 'undefined' && window.__ModuleLoader__) {
 window.__ModuleLoader__.load({
   id: 'content-company',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
     const NS = 'content-company';
+    const BUILD_TAG = 'cc-workbench-20261216';
     const API = new URL('api/content-company', document.baseURI).pathname;
+    const STUDIO_API = new URL('novel-studio/api/', document.baseURI).pathname;
+    const ROLEFLOW_API = new URL('api/roleflow', document.baseURI).pathname;
 
     // 自诊断：宿主里看不到 DevTools 时，把本模块的异常回传到 Host 落盘
     // （Host 侧写到包目录 client-diag.log）。诊断通道自身绝不抛。
@@ -21,151 +36,151 @@ window.__ModuleLoader__.load({
         fetch(`${API}/diag`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ kind, detail: String(detail && detail.stack || detail || '') }),
+          body: JSON.stringify({ kind, detail: String(detail && detail.stack || detail || ''), build: BUILD_TAG }),
         }).catch(() => {});
       } catch { /* ignore */ }
     };
-    report('boot', 'factory evaluated');
+    report('boot', `factory evaluated ${BUILD_TAG}`);
+
+    // apply 时注入 locale 绑定（Entry/Shell 由宿主经 h(Entry)/h(ShellView) 无 props 渲染，
+    // 文案经模块级 lang.t 闭包取；未注册时退回键名，绝不白屏）。
+    const lang = { t: (k) => k };
 
     const DICT = {
       zh: {
-        title: '内容创作公司',
-        works: '作品', seats: '席位', handoffs: '派单', knowledge: '方法论',
-        stage: '当前阶段', humanGates: '人工闸待办', missing: '缺失前置',
-        noWorks: '尚未登记作品（works 表为空）', loading: '读取中…',
-        error: '读取失败', retry: '重试', busy: '在席', idle: '闲置', interrupted: '被打断',
-        // 页签 + 本次三项交付（闸面板 / 席位状态列 / 花费占位）
-        tabWorks: '作品', tabSeats: '席位', tabGates: '人工闸', tabCosts: '花费',
-        reload: '刷新',
-        claimedAt: '认领于', lastHandoffAt: '最近派单', stuckSince: '卡闸于',
-        session: '会话', openSession: '打开', noSession: '无会话引用',
-        seatWork: '当前作品', seatKind: '类型', seatStatus: '状态',
-        gatesTitle: '待人工闸', noGates: '没有待处理的人工闸',
-        approve: '批准', approveSelected: '批量批准（{n}）',
-        gateWork: '作品', gateStage: '阶段', gateReason: '原因', gateAt: '登记于',
-        gateRoute: '路由', gateBusy: '提交中…',
-        gateHint: '单条与批量同走 POST gates/approve；路由未上线时只提示，不落盘、不假成功。',
+        title: '小说工作台', entryLabel: '小说工作台',
+        loading: '读取中…', error: '读取失败', retry: '重试', reload: '刷新', close: '关闭',
+        source: '数据源', needWork: '请先在顶栏选择作品',
+        needOperator: '请先在顶栏填写署名（台账双键硬门：谁委托 + 哪个会话）',
+        operator: '署名', operatorPh: '谁委托的（人名）',
+        m1: '作品', m2: '流水线', m3: '题材', m4: '招募', m5: '流程', m6: '看板',
+        m7: '岗位', m8: '讨论', m9: '拍板台', m10: '写作环', m11: '开关', costsTab: '花费',
+        // M1 作品
+        worksTitle: '作品列表', noWorks: '尚未登记作品（works 表为空）', newWork: '开新书',
+        workName: '作品名', projectDir: '项目目录（缺省 worksRoot/<id>）', create: '创建', selectWork: '选为当前',
+        // M2 流水线
+        pipelineTitle: '流水线总览（题材→大纲→章节→修订→发布）', focusMissing: '缺失前置', pendingCount: '待拍板',
+        stageLockedHint: '题材未确定，本段锁定——topics/confirm 是唯一解锁点',
+        statusNotStarted: '未开始', statusActive: '进行中', statusWaiting: '待拍板', statusFinalized: '已定稿',
+        sealFinalized: '已定稿', tasks: '任务', outputs: '产出', noOutputs: '没有产物', noTasks: '没有任务',
+        topicConfirmed: '题材已确定', topicUnconfirmed: '题材未确定（后续四段锁定）',
+        // M3 题材
+        topicsTitle: '题材讨论与确定', topicTitle: '标题', topicIntro: '简介',
+        topicSupports: '支撑（逗号分隔）', topicSource: '来源', addTopic: '添加候选',
+        confirmTopic: '确定此题材', confirmAsk: '确定以此题材为准？此后大纲/章节/修订/发布解锁。',
+        sealConfirmed: '已确定', confirmedOnly: '已确定',
+        // M4 招募
+        recruitTitle: '专家招募', libUnavailable: '专家库不可用', libMissingHint: '未找到专家库（roster.json）——库缺失是预期降级，不抛错',
+        searchPh: '搜索姓名/头衔/岗位', occupation: '岗位', allOccupations: '全部岗位', recruit: '招募',
+        seatIdPh: '绑定席位 slug（可选）', fillIdPh: '绑定 fill id（可选）', team: '团队名单',
+        // M5 流程
+        flowTitle: '流程设定（闸可配置，真实驱动派工）',
+        flowHint: '取消勾选＝该阶段派工不再要求这道闸（覆盖表进 company_next/company_assign/guardDispatch）；缺省＝r1 默认闸表。',
+        noGates: '本阶段无闸', saveFlow: '保存闸覆盖',
+        // M6 看板
+        boardTitle: '任务看板（tasks 表；台账统一走 stage_log）',
+        colTodo: '待认', colClaimed: '在办', colDone: '已完工',
+        claim: '认领', assign: '指派', done: '完工', seatPh: '席位', noTasks: '没有任务卡', unit: '单元',
+        // M7 岗位
+        seatsTitle: '岗位工作台', noSeats: '没有席位', problems: '校验问题', queue: '队列',
+        handoffs: '派工', writeAuthority: '写权', onDemand: '按需岗',
+        // M8 讨论
+        discussTitle: '创作团队内部讨论', newDiscussion: '发起讨论', discTopic: '议题',
+        discSeats: '席位（逗号分隔）', createDisc: '创建', reply: '续聊', replyPh: '发言内容',
+        conclude: '结论', concludeTo: '结论去向', toDecision: '转决策（落 stage_log 台账）', toTask: '转任务',
+        msgCount: '发言', noDiscussions: '还没有讨论', concluded: '已结论', conclusionPh: '结论内容',
+        // M9 拍板台
+        decisionTitle: '拍板台（roleflow 决策队列；M4 身份闸绝不代批）', pendingQueue: '待拍板',
+        noPending: '没有待拍板决策', approve: '批准', reject: '打回', rejectFeedback: '打回理由（必填）',
+        revise: '再提交', reviseTo: '目标状态（可留空）', reviseReason: '再提交理由（可留空）',
+        closeD: '关闭', closeReason: '关闭理由（可留空）', inbox: '收件箱', noInbox: '收件箱为空',
+        identityHint: '拍板须被问人本人身份：浏览器身份未绑定到 roleflow Person 时报 identity_unavailable / not_bound——请先在身份面板绑定（type=web）。',
+        degraded: '续问已降级收件箱', ruleNotAsked: '您不是本决策的被问人',
+        ruleIdentity: '身份未解析或未绑定——绝不代批',
+        askedBy: '被问人', status: '状态', round: '轮次', to: '目标',
+        // M10 写作环
+        studioTitle: '章节写作环（直连 novel-workbench bridge RPC）',
+        studioDisabled: '工坊停用（503）', studioUnavailable: '工坊不可用（未安装或不可达）',
+        tabPack: '写作包', tabBoard: '章节看板', tabDraft: '抽卡合稿', tabLibrary: '成品书库', tabHealth: '情节体检',
+        runAction: '执行', paramsPh: 'JSON 参数（可 {}）', writeForceHint: '写操作后自动带 force:true 重读 state（破 30s 缓存）',
+        probe: '探测工坊', bookSwitchWarn: 'book.switch 返回的 projectDir 不是项目目录（缺 正文/ 或 剧情/ 或 大纲.md）——请改用 work.init',
+        // M11 开关
+        switchTitle: '全局开关（意图声明 + 落盘证据，反死开关）',
+        switchFade: '长篇记忆（novel-fade）', switchConductor: '故事总控（conductor）',
+        on: '开', off: '关', evidenceFade: '最近事件卡', evidenceConductor: '落盘运行',
+        notTriggered: '尚未触发',
+        switchHint: '开关只声明意图：novel-fade/conductor 无 HTTP 入口、按会话生效，GUI 不能远程开启。生效路径＝开关 on → 派工 brief 注入「/memo on」要求 → 写作会话生效 → 落盘 → 证据更新。',
+        // 保留：costs 视图（原样保留，入口移入浮层导航）
         costsTitle: '花费', costsUnavailable: '暂无花费流水',
         costsUnavailableDetail: '花费流水未实现（costs 路由返回 available:false）',
         costsTokens: 'tokens', costsUsd: 'USD', costsAt: '时间', costsScope: '范围',
-        costsUnavailableNote: '说明',
-        pendingRoute: '路由未上线', missingRouteLabel: '缺失路由',
-        // 路由回 200 但逐条拒收时用它（gates/approve 的 refused 清单）
-        gateRefused: '闸未通过',
-        viewUnavailable: '该视图不可用',
-        // views/seats.js 用到的键（zh 侧原先缺，t() 会退回键名）
-        viewSeats: '席位', noSeats: '没有席位', source: '数据源',
-        since: '起始', currentWork: '当前作品', stuckAtGate: '卡在闸',
-        sessionMissing: '无会话引用', release: '释放', reclaim: '重新认领',
-        releaseReason: '由看板释放', reclaimReason: '由看板重新认领',
-        noReclaimBasis: '在席但没有 claimedAt：无法计算在席时长（后端字段缺失）',
-        reclaimGap: '标记「在席但无认领依据」的席位；这里不发明新的状态语义。',
-        // 工作台 A：今日焦点 + 拆解树（PLAN §十一 P0）
-        tabFocus: '今日焦点', tabTree: '拆解树',
-        viewFocus: '今日焦点', viewTree: '拆解树',
-        nextStep: '下一步', seatCanTake: '可接席位',
-        advance: '推进本轮', skipReason: '跳过（写原因）',
-        canvasLink: '打开画布', canvasLinkMissing: '未绑定画布项目',
-        costsTotal: '合计 tokens', noCosts: '暂无流水',
-        units: '分场/单元', noHandoffs: '没有派单', noSeat: '本阶段无席位', noOutputs: '没有产物',
-        pathPending: '产物路径待接入（/tree）',
-        treeFallback: '/tree 不可用，已按 state.works 兜底', treeLive: '/tree 已接通',
-        waTitle: '写权边界', waCol: '写权', waPaths: '授权路径',
-        waNone: '零写权', waByContract: '按契约：{n} 条授权路径', waUndeclared: '未声明', waPending: '未提供（字段缺失）',
-        waHint: '「零写权」＝任何落盘都被打回；「按契约」＝只打回越出这些路径的落盘；「未声明」＝岗未声明写权，按 output_contract.paths 判定。未声明 ≠ 无权限。',
+        costsUnavailableNote: '说明', noCosts: '暂无流水',
+        pendingRoute: '路由未上线', missingRouteLabel: '缺失路由', viewUnavailable: '该视图不可用',
+        gateRefused: '闸未过，操作被拒',
       },
       en: {
-        title: 'Content Company',
-        works: 'Works', seats: 'Seats', handoffs: 'Dispatches', knowledge: 'Knowledge',
-        stage: 'Stage', humanGates: 'Human gates', missing: 'Missing inputs',
-        noWorks: 'No works registered (works table empty)', loading: 'Loading…',
-        error: 'Load failed', retry: 'Retry', busy: 'busy', idle: 'idle', interrupted: 'interrupted',
-        tabWorks: 'Works', tabSeats: 'Seats', tabGates: 'Gates', tabCosts: 'Costs',
-        reload: 'Reload',
-        claimedAt: 'Claimed', lastHandoffAt: 'Last dispatch', stuckSince: 'Stuck since',
-        session: 'Session', openSession: 'Open', noSession: 'No session ref',
-        seatWork: 'Work', seatKind: 'Kind', seatStatus: 'Status',
-        gatesTitle: 'Pending human gates', noGates: 'No pending human gates',
-        approve: 'Approve', approveSelected: 'Approve selected ({n})',
-        gateWork: 'Work', gateStage: 'Stage', gateReason: 'Reason', gateAt: 'Logged',
-        gateRoute: 'Route', gateBusy: 'Submitting…',
-        gateHint: 'Single and batch both go through POST gates/approve; a missing route is only reported, never persisted locally, never faked as success.',
+        title: 'Novel Workbench', entryLabel: 'Novel Workbench',
+        loading: 'Loading…', error: 'Load failed', retry: 'Retry', reload: 'Reload', close: 'Close',
+        source: 'Source', needWork: 'Pick a work in the top bar first',
+        needOperator: 'Fill in the operator name in the top bar first (attribution double-key gate)',
+        operator: 'Operator', operatorPh: 'who commissioned (a person name)',
+        m1: 'Works', m2: 'Pipeline', m3: 'Topics', m4: 'Recruit', m5: 'Flow', m6: 'Board',
+        m7: 'Seats', m8: 'Discuss', m9: 'Decisions', m10: 'Studio', m11: 'Switches', costsTab: 'Costs',
+        worksTitle: 'Works', noWorks: 'No works registered', newWork: 'New work',
+        workName: 'Work name', projectDir: 'Project dir (default worksRoot/<id>)', create: 'Create', selectWork: 'Select',
+        pipelineTitle: 'Pipeline (topic → outline → chapters → revision → publish)', focusMissing: 'Missing inputs', pendingCount: 'Pending',
+        stageLockedHint: 'Topic not confirmed — this stage is locked; topics/confirm is the only unlock point',
+        statusNotStarted: 'not started', statusActive: 'active', statusWaiting: 'waiting decision', statusFinalized: 'finalized',
+        sealFinalized: 'FINALIZED', tasks: 'tasks', outputs: 'outputs', noOutputs: 'No outputs', noTasks: 'No tasks',
+        topicConfirmed: 'Topic confirmed', topicUnconfirmed: 'Topic unconfirmed (next four stages locked)',
+        topicsTitle: 'Topics & confirmation', topicTitle: 'Title', topicIntro: 'Intro',
+        topicSupports: 'Supports (comma separated)', topicSource: 'Source', addTopic: 'Add candidate',
+        confirmTopic: 'Confirm topic', confirmAsk: 'Confirm this topic? Outline/chapters/revision/publish unlock.',
+        sealConfirmed: 'CONFIRMED', confirmedOnly: 'confirmed',
+        recruitTitle: 'Expert recruiting', libUnavailable: 'Expert library unavailable', libMissingHint: 'No roster.json found — graceful degradation, no throw',
+        searchPh: 'Search name/title/occupation', occupation: 'Occupation', allOccupations: 'All occupations', recruit: 'Recruit',
+        seatIdPh: 'Seat slug (optional)', fillIdPh: 'Fill id (optional)', team: 'Team',
+        flowTitle: 'Flow settings (configurable gates actually drive dispatch)',
+        flowHint: 'Unchecking = dispatch of this stage no longer requires that gate (overrides feed company_next/company_assign/guardDispatch); absent = r1 default gates.',
+        noGates: 'No gates for this stage', saveFlow: 'Save gate overrides',
+        boardTitle: 'Task board (tasks table; ledger all goes to stage_log)',
+        colTodo: 'To claim', colClaimed: 'Claimed', colDone: 'Done',
+        claim: 'Claim', assign: 'Assign', done: 'Done', seatPh: 'Seat', noTasks: 'No task cards', unit: 'unit',
+        seatsTitle: 'Seat workbench', noSeats: 'No seats', problems: 'Problems', queue: 'Queue',
+        handoffs: 'Dispatches', writeAuthority: 'Write scope', onDemand: 'On-demand',
+        discussTitle: 'Internal discussions', newDiscussion: 'New discussion', discTopic: 'Topic',
+        discSeats: 'Seats (comma separated)', createDisc: 'Create', reply: 'Reply', replyPh: 'Message',
+        conclude: 'Conclusion', concludeTo: 'Conclusion goes to', toDecision: 'To decision (stage_log ledger)', toTask: 'To task',
+        msgCount: 'messages', noDiscussions: 'No discussions yet', concluded: 'Concluded', conclusionPh: 'Conclusion text',
+        decisionTitle: 'Decision board (roleflow queue; M4 identity gate, never proxy-approve)', pendingQueue: 'Pending',
+        noPending: 'No pending decisions', approve: 'Approve', reject: 'Reject', rejectFeedback: 'Reject feedback (required)',
+        revise: 'Revise', reviseTo: 'Target state (optional)', reviseReason: 'Revise reason (optional)',
+        closeD: 'Close', closeReason: 'Close reason (optional)', inbox: 'Inbox', noInbox: 'Inbox empty',
+        identityHint: 'Approval requires the asked person\'s own identity: unbound web identity reports identity_unavailable / not_bound — bind it in the identity panel first (type=web).',
+        degraded: 'Follow-up degraded to inbox', ruleNotAsked: 'You are not the asked person of this decision',
+        ruleIdentity: 'Identity unresolved or unbound — never proxy-approve',
+        askedBy: 'Asked', status: 'Status', round: 'Round', to: 'To',
+        studioTitle: 'Chapter studio (direct novel-workbench bridge RPC)',
+        studioDisabled: 'Studio disabled (503)', studioUnavailable: 'Studio unavailable (not installed / unreachable)',
+        tabPack: 'Writing pack', tabBoard: 'Chapter board', tabDraft: 'Draft cards', tabLibrary: 'Library', tabHealth: 'Health check',
+        runAction: 'Run', paramsPh: 'JSON params ({} ok)', writeForceHint: 'After a write action, state is re-read with force:true (30s cache broken)',
+        probe: 'Probe studio', bookSwitchWarn: 'book.switch projectDir is not a project dir (missing 正文/ or 剧情/ or 大纲.md) — use work.init instead',
+        switchTitle: 'Global switches (intent declaration + on-disk evidence)',
+        switchFade: 'Long memory (novel-fade)', switchConductor: 'Story conductor',
+        on: 'on', off: 'off', evidenceFade: 'Last event card', evidenceConductor: 'Runs on disk',
+        notTriggered: 'not triggered yet',
+        switchHint: 'Switches only declare intent: novel-fade/conductor have no HTTP entry and take effect per session — the GUI cannot enable them remotely. Path = switch on → dispatch brief injects "/memo on" → writing session → on-disk → evidence updates.',
         costsTitle: 'Costs', costsUnavailable: 'No cost records yet',
         costsUnavailableDetail: 'Cost ledger not implemented (costs route returns available:false)',
         costsTokens: 'tokens', costsUsd: 'USD', costsAt: 'Time', costsScope: 'Scope',
-        costsUnavailableNote: 'Note',
-        pendingRoute: 'Route not live', missingRouteLabel: 'Missing route',
-        gateRefused: 'Gate refused',
-        viewUnavailable: 'This view is unavailable',
-        // views/seats.js 用到的键（原先缺注册，t() 会退回键名）
-        viewSeats: 'Seats', noSeats: 'No seats', source: 'Source',
-        since: 'since', currentWork: 'Work', stuckAtGate: 'Stuck at gate',
-        sessionMissing: 'No session ref', release: 'Release', reclaim: 'Reclaim',
-        releaseReason: 'released by board', reclaimReason: 'reclaimed by board',
-        noReclaimBasis: 'busy without claimedAt: on-seat duration cannot be computed (backend field missing)',
-        reclaimGap: 'Seats stuck busy without a reclaim basis are flagged; no new status semantics invented here.',
-        // Workbench A: today focus + breakdown tree (PLAN §十一 P0)
-        tabFocus: 'Focus', tabTree: 'Tree',
-        viewFocus: 'Today focus', viewTree: 'Breakdown tree',
-        nextStep: 'Next step', seatCanTake: 'Seats can take',
-        advance: 'Advance round', skipReason: 'Skip (with reason)',
-        canvasLink: 'Open canvas', canvasLinkMissing: 'No canvas project bound',
-        costsTotal: 'tokens total', noCosts: 'No ledger yet',
-        units: 'scenes/units', noHandoffs: 'No dispatches', noSeat: 'No seat for this stage', noOutputs: 'No outputs',
-        pathPending: 'Output paths pending (/tree)',
-        treeFallback: '/tree unavailable, fell back to state.works', treeLive: '/tree is live',
-        waTitle: 'Write authority', waCol: 'Write scope', waPaths: 'Authorized paths',
-        waNone: 'No write rights', waByContract: 'By contract: {n} authorized path(s)', waUndeclared: 'Not declared', waPending: 'Not provided (field missing)',
-        waHint: '"No write rights" = any write-back is rejected; "By contract" = only writes outside these paths are rejected; "Not declared" = the seat declares no write authority, judged by output_contract.paths. Not declared ≠ no permission.',
+        costsUnavailableNote: 'Note', noCosts: 'No ledger yet',
+        pendingRoute: 'Route not live', missingRouteLabel: 'Missing route', viewUnavailable: 'This view is unavailable',
+        gateRefused: 'Gate not passed — action refused',
       },
     };
 
-    const STAGES = ['brief', 'bible', 'script', 'draft', 'verify', 'qc', 'assets', 'post', 'publish'];
+    // ── 基础设施（沿用 r1：call/callGet/report/toast/dash/age/chip/SeatIcon/GATE_LABELS）──
 
-    // 两线的阶段序：镜像 lib/tools.js:35-38 的 LINE_STAGES（client 不能 import lib/）。
-    // 改名或漏线都会让拆解树兜底渲染排错序，所以这里保持与后端字面一致。
-    const LINE_STAGES = {
-      novel: ['brief', 'bible', 'script', 'draft', 'verify', 'qc', 'assets', 'post', 'publish'],
-      video: ['brief', 'bible', 'assets', 'script', 'storyboard', 'shots_ready', 'generating', 'qc', 'post', 'publish'],
-    };
-    // views/tree.js 的 fromState() 会调 ui.lineStages(line, stage)：
-    // 未知 line 时退回两线并集（与后端 lib/tools.js:44 的保守做法一致），不猜序。
-    const UNION_STAGES = Array.from(new Set([...LINE_STAGES.video, ...LINE_STAGES.novel]));
-    function lineStages(line) {
-      const seq = LINE_STAGES[line];
-      return seq ? seq.slice() : UNION_STAGES.slice();
-    }
-
-    async function call(op, body) {
-      const res = await fetch(`${API}/${op}`, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body || {}),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!payload || payload.ok !== true) {
-        throw new Error((payload && payload.error && payload.error.message) || 'request failed');
-      }
-      return payload.value;
-    }
-
-    function SeatIcon(props) {
-      return h('svg', { viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6 },
-        h('rect', { x: 3, y: 4, width: 18, height: 12, rx: 2 }),
-        h('path', { d: 'M8 20h8M12 16v4' }));
-    }
-
-    function StageBar(props) {
-      const idx = STAGES.indexOf(props.stage);
-      return h('div', { className: `${NS}-stages` },
-        STAGES.map((s, i) => h('span', {
-          key: s,
-          className: `${NS}-stage${i === idx ? ' is-now' : ''}${i < idx ? ' is-done' : ''}`,
-          title: s,
-        }, s)));
-    }
-
-    // 后端的三个闸位字段可能回 null：null 一律渲染成「—」，不能渲染成空或 0。
-    // 只判 nullish —— 0 是合法值（例如计数 0），不该被吞成「—」。
     const DASH = '—';
     function dash(v) {
       if (v === null || v === undefined || v === '') return DASH;
@@ -181,9 +196,35 @@ window.__ModuleLoader__.load({
       if (hr < 48) return `${hr}h`;
       return `${Math.round(hr / 24)}d`;
     }
-    // GET 优先（契约里 gates 是 GET）；宿主 route() 助手只注册 POST
-    // （index.js:359 `methods:['POST']`），所以 GET 拿不到 2xx 时回退 POST，
-    // 两条都失败才报 missing-route:<路由名>。
+    function chip(label, value) {
+      return h('span', { className: `${NS}-chip`, key: label }, h('b', null, value), h('span', null, label));
+    }
+    const noteListeners = new Set();
+    function toast(message, kind) {
+      noteListeners.forEach((fn) => { try { fn(message, kind || 'info'); } catch { /* 提示通道不制造新故障 */ } });
+    }
+
+    /**
+     * POST /api/content-company/<op>。宿主 route() 包双层：{ok:true,value} / 400 {ok:false,error}。
+     * 内层 value.ok===false（如 task already done）也当失败抛出——绝不把被拒条目显示成成功。
+     */
+    async function call(op, body) {
+      const res = await fetch(`${API}/${op}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!payload || payload.ok !== true) {
+        throw new Error((payload && payload.error && payload.error.message) || `request failed (${res.status})`);
+      }
+      const value = payload.value;
+      if (value && typeof value === 'object' && value.ok === false) {
+        throw new Error(String(value.error || 'rejected'));
+      }
+      return value;
+    }
+
+    // GET 优先、失败回退 POST（宿主 route() 只注册 POST）；两条都失败才报 missing-route:<op>。
     async function callGet(op) {
       let getMessage = '';
       try {
@@ -209,16 +250,94 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function chip(label, value) {
-      return h('span', { className: `${NS}-chip`, key: label },
-        h('b', null, value), h('span', null, label));
+    /**
+     * roleflow 决策路由（§2.2 五条 transport）：响应体即 handler 结果（不包 value）。
+     * ok:false 时把 rule/why/error 原样带回（not_asked / identity_unavailable / not_bound /
+     * decision_not_found），拍板台按 rule 显示诚实文案——绝不代批、绝不假成功。
+     */
+    async function callRoleflow(routeName, body) {
+      const res = await fetch(`${ROLEFLOW_API}/${routeName}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (payload && payload.ok === false) {
+        const err = new Error(String(payload.error || payload.why || payload.rule || `roleflow ${routeName} rejected`));
+        err.rule = payload.rule || null;
+        err.payload = payload;
+        throw err;
+      }
+      if (!res.ok && !payload.ok) throw new Error(`roleflow ${routeName} HTTP ${res.status}`);
+      return payload;
     }
 
-    // toast：视图（views/*.js）与 Panel 共用的轻量提示通道。
-    // 面板是唯一持有状态的地方，视图只调用 toast()，订阅在 Panel 里注册。
-    const noteListeners = new Set();
-    function toast(message, kind) {
-      noteListeners.forEach((fn) => { try { fn(message, kind || 'info'); } catch { /* 提示通道不制造新故障 */ } });
+    /**
+     * novel-workbench bridge RPC 直连：POST /novel-studio/api/ body {a:<action>,…}。
+     * 503 → code 'studio-disabled'（工坊停用）；fetch 失败 → 'studio-unreachable'（工坊不可用）。
+     * 其余 10 个模块不受影响（TECHNICAL §5.9 错误隔离）。
+     */
+    async function studioCall(action, body) {
+      let res;
+      try {
+        res = await fetch(STUDIO_API, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ a: action, ...(body || {}) }),
+        });
+      } catch (e) {
+        const err = new Error('studio-unreachable');
+        err.code = 'studio-unreachable';
+        throw err;
+      }
+      if (res.status === 503) {
+        const err = new Error('studio-disabled');
+        err.code = 'studio-disabled';
+        throw err;
+      }
+      const payload = await res.json().catch(() => null);
+      if (payload && payload.ok === false) {
+        throw new Error(String((payload.error && payload.error.message) || payload.message || 'studio rejected'));
+      }
+      if (!res.ok && !payload) throw new Error(`studio HTTP ${res.status}`);
+      return payload && payload.value !== undefined ? payload.value : payload;
+    }
+
+    // 工坊探测缓存 30s（TECHNICAL §4.1：浮层打开时拉一次 state；异常只影响 M10）。
+    const studioProbe = { at: 0, ok: null, err: null };
+    async function probeStudio(force) {
+      if (!force && studioProbe.ok !== null && Date.now() - studioProbe.at < 30000) return studioProbe;
+      try {
+        await studioCall('state', { force: true });
+        studioProbe.ok = true; studioProbe.err = null;
+      } catch (e) {
+        studioProbe.ok = false;
+        studioProbe.err = e && e.code === 'studio-disabled' ? 'studioDisabled' : 'studioUnavailable';
+      }
+      studioProbe.at = Date.now();
+      return studioProbe;
+    }
+
+    // 浏览器身份（M9 拍板）：type:'web' + 持久 externalId（localStorage）。
+    // 未绑定到 roleflow Person 时路由诚实报 identity_unavailable / not_bound——绝不代批。
+    function webIdentity() {
+      let id = '';
+      try { id = localStorage.getItem('cc-web-identity') || ''; } catch { /* 隐私模式 */ }
+      if (!id) {
+        id = `web-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+        try { localStorage.setItem('cc-web-identity', id); } catch { /* ignore */ }
+      }
+      return { type: 'web', externalId: id };
+    }
+
+    // 署名双键（D17 硬门）：写路由（topics/confirm、board/*、discussions/conclude、flow/save）
+    // 缺 on_behalf_of/session_key 一律 400。operator 由用户在顶栏填写（人名/Person id）。
+    function attributionOf(operator) {
+      return { on_behalf_of: String(operator || ''), session_key: 'web-gui' };
+    }
+
+    function SeatIcon() {
+      return h('svg', { viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6 },
+        h('rect', { x: 3, y: 4, width: 18, height: 12, rx: 2 }),
+        h('path', { d: 'M8 20h8M12 16v4' }));
     }
 
     // 闸 id 用 lib/tools.js 的字面值，不改名（契约名不许改）。
@@ -229,396 +348,974 @@ window.__ModuleLoader__.load({
       'G6-doubao-confirm': '生成确认闸', 'G7-publish-confirm': '发布确认闸', 'G-list': '清单闸',
     };
 
-    // ─────────────────────────────────────────────────────────────────────
-    // 内联视图（2026-12-15 补全）：五个视图工厂整体移入本文件。
-    // 缘由：宿主 ModuleLoader 的 factory require 只解析注册过的模块 id／graph 行／
-    // 本包 chunk（client.<name>.js），其它 specifier 一律 throw——旧版按相对路径
-    // 动态装载 views/*.js 在宿主里从未成功过，五个页签全部 missing-view:<name>
-    //（seats 恰有 SeatsTable 兜底才显得正常）。views/*.js 源文件留档与契约测试，
-    // 运行时以本文件为准；将来宿主若全局注入同名视图，仍以注入版优先（见 loadView）。
-    // ─────────────────────────────────────────────────────────────────────
+    // 浮层开关总线：Entry（侧栏按钮）与 Shell（浮层壳）是两处独立 slot 注册，
+    // 经模块级总线互通；everOpen＝首次打开后只 display:none 不卸载（TECHNICAL §4.1）。
+    const shellBus = {
+      open: false,
+      subs: new Set(),
+      setOpen(v) { this.open = v; this.subs.forEach((fn) => { try { fn(v); } catch { /* 提示通道不制造新故障 */ } }); },
+      toggle() { this.setOpen(!this.open); },
+      subscribe(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
+    };
 
-    // 视图 1「今日焦点」（源：views/focus.js；PLAN §三① / §四 A2-A4）。
-    // 数据源：POST /state（company_status）+ POST /next（company_next，逐作品取一次）。
-    // 只读 + 触发调用，绝不落盘；缺路由就 /diag 回报 missing-route:*。
-    function createFocusView(ui) {
-      const { React, h, NS, t, call, report } = ui;
-
-      // 推进/跳过本轮无后端（lead 裁决：budget/advance/stage.skip 本轮不做）
-      const pending = (route, ev) => {
-        if (ev && ev.preventDefault) ev.preventDefault();
-        report(`missing-route:${route}`, 'focus view action clicked but route not implemented');
-        ui.toast(`${t('pendingRoute')} → POST ${route}`);
-      };
-
-      function NextLine(props) {
-        const n = props.next;
-        if (!n) return h('p', { className: `${NS}-muted` }, t('loading'));
-        if (n.blocked && n.blocked.length) {
-          return h('p', { className: `${NS}-missing` },
-            `${t('missing')}: ${n.blocked.map((b) => `${b.stage} → ${(b.files || []).join(', ')}`).join(' | ')}`);
-        }
-        const seats = (n.seats || []).map((s) => s.name || s.slug).join(' / ');
-        return h('p', { className: `${NS}-next` },
-          h('b', null, t('nextStep')), ': ',
-          n.nextStage || n.stage || '—',
-          seats ? h('span', { className: `${NS}-muted` }, ` · ${t('seatCanTake')}: ${seats}`) : null,
-          n.reason ? h('span', { className: `${NS}-muted` }, ` · ${n.reason}`) : null);
-      }
-
-      function render(props) {
-        const { state, nextMap } = props;
-        const works = state.works || [];
-        const gates = works.filter((w) => (w.pendingHumanGates || []).length);
-
-        return h('div', { className: `${NS}-view` },
-          h('div', { className: `${NS}-chips` },
-            ui.chip(t('works'), state.counts && state.counts.works),
-            ui.chip(t('seats'), state.counts && state.counts.seats),
-            ui.chip(t('handoffs'), state.counts && state.counts.handoffs),
-            ui.chip(t('humanGates'), gates.length),
-            ui.costChip(state)),
-
-          works.length === 0
-            ? h('p', { className: `${NS}-empty` }, t('noWorks'))
-            : h('div', { className: `${NS}-focus-grid` }, works.map((w) => h('article', { key: w.work, className: `${NS}-focus-card` },
-              h('div', { className: `${NS}-work-head` },
-                h('b', null, w.work),
-                h('span', { className: `${NS}-badge` }, `${t('stage')}: ${w.stage}`),
-                w.line ? h('span', { className: `${NS}-muted` }, w.line) : null),
-              ui.StageBar({ stage: w.stage, line: w.line }),
-              NextLine({ next: nextMap[w.work] }),
-              (w.missingInputs || []).length
-                ? h('p', { className: `${NS}-missing` },
-                  `${t('missing')}: ${w.missingInputs.map((m) => `${m.stage} → ${(m.files || []).join(', ')}`).join(' | ')}`)
-                : null,
-              (w.pendingHumanGates || []).length
-                ? h('p', { className: `${NS}-gates` }, `${t('humanGates')}: ${w.pendingHumanGates.join(', ')}`)
-                : null,
-              h('div', { className: `${NS}-actions` },
-                h('button', { className: `${NS}-primary`, onClick: (ev) => pending('/advance', ev) }, t('advance')),
-                h('button', { onClick: (ev) => pending('/stage/skip', ev) }, t('skipReason')),
-                w.canvasProjectId
-                  ? h('a', { href: `#/canvas/${w.canvasProjectId}${w.canvasId ? `/${w.canvasId}` : ''}` }, t('canvasLink'))
-                  : h('span', { className: `${NS}-muted` }, t('canvasLinkMissing')))))),
-
-          h('p', { className: `${NS}-foot` },
-            `${t('source')}: POST /state + POST /next · worksRoot: ${(state.config && state.config.worksRoot) || '—'}`));
-      }
-
-      return { id: 'focus', label: () => t('viewFocus'), render };
+    function loadOperator() {
+      try { return localStorage.getItem('cc-operator') || ''; } catch { return ''; }
+    }
+    function saveOperator(name) {
+      try { localStorage.setItem('cc-operator', String(name || '')); } catch { /* ignore */ }
     }
 
-    // 视图 2「拆解树」（源：views/tree.js；PLAN §三② / §四 B2：作品 → 阶段 → 席位 → 产物路径）。
-    // 主数据源：POST /tree；兜底：POST /state 的 works[]（只展开到阶段 + 本阶段席位，
-    // 产物路径绝不猜、绝不编，缺失时标「待接入」）。
-    function createTreeView(ui) {
-      const { React, h, NS, t, call, report } = ui;
-      const [tree, setTree] = React.useState(null);
-      const [treeError, setTreeError] = React.useState(null);
-      const [open, setOpen] = React.useState({});
+    // 写权边界（沿用 r1 语义红线：null ≠ 无权限；字段整体缺失走 pending 占位，不编语义）。
+    function writeScope(seat) {
+      const hasAuth = Object.prototype.hasOwnProperty.call(seat, 'writeAuthority');
+      const hasPaths = Object.prototype.hasOwnProperty.call(seat, 'authorizedPaths');
+      if (!hasAuth && !hasPaths) return { kind: 'pending', paths: [] };
+      const paths = Array.isArray(seat.authorizedPaths) ? seat.authorizedPaths : [];
+      if (seat.writeAuthority === 'none') return { kind: 'none', paths };
+      if (seat.writeAuthority == null) {
+        return paths.length ? { kind: 'contract', paths } : { kind: 'undeclared', paths };
+      }
+      return { kind: 'pending', paths };
+    }
+    function waLabel(t, sc) {
+      if (sc.kind === 'none') return t('writeAuthority') + ': ' + DASH + '（零写权）';
+      if (sc.kind === 'contract') return `${t('writeAuthority')}: ${sc.paths.length} 条授权路径`;
+      if (sc.kind === 'undeclared') return `${t('writeAuthority')}: 未声明`;
+      return `${t('writeAuthority')}: ${DASH}`;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M0 入口 + 浮层壳（Entry / ShellView）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function Entry() {
+      const t = lang.t;
+      return h('button', {
+        className: `${NS}-entry`, onClick: () => shellBus.toggle(), title: t('title'),
+      }, h(SeatIcon), h('span', null, t('entryLabel')));
+    }
+
+    const NAV = [
+      ['M1', 'm1'], ['M2', 'm2'], ['M3', 'm3'], ['M4', 'm4'], ['M5', 'm5'], ['M6', 'm6'],
+      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['costs', 'costsTab'],
+    ];
+
+    function ShellView() {
+      const t = lang.t;
+      const [open, setOpen] = React.useState(shellBus.open);
+      const [view, setView] = React.useState('M2');
+      const [works, setWorks] = React.useState([]);
+      const [work, setWork] = React.useState('');
+      const [operator, setOperator] = React.useState(loadOperator());
       const [tick, setTick] = React.useState(0);
+      const [notes, setNotes] = React.useState([]);
+      const everOpen = React.useRef(false);
 
+      React.useEffect(() => shellBus.subscribe(setOpen), []);
       React.useEffect(() => {
+        const fn = (message, kind) => setNotes((prev) => [...prev.slice(-3), { key: `${Date.now()}-${prev.length}`, message, kind }]);
+        noteListeners.add(fn);
+        return () => { noteListeners.delete(fn); };
+      }, []);
+
+      // 作品列表：打开时 + 手动刷新拉一次（M1 创建/切换后 refresh 也走这里）
+      React.useEffect(() => {
+        if (!open) return undefined;
         let alive = true;
-        call('tree', {}).then((v) => { if (alive) { setTree(v); setTreeError(null); } })
-          .catch((e) => {
-            if (!alive) return;
-            setTreeError(e.message);
-            report('missing-route:tree', e.message);
-          });
+        call('works', {}).then((v) => {
+          if (!alive) return;
+          const list = (v && v.works) || [];
+          setWorks(list);
+          setWork((cur) => cur || String((list[0] && (list[0].id || list[0].work)) || ''));
+        }).catch((e) => { if (alive) report('works:fail', e.message); });
         return () => { alive = false; };
-      }, [tick]);
+      }, [open, tick]);
 
-      const toggle = (key) => setOpen((o) => ({ ...o, [key]: !o[key] }));
+      if (open) everOpen.current = true;
+      const refresh = () => setTick((n) => n + 1);
+      const Comp = VIEW_COMPONENTS[view] || null;
 
-      const row = (label, value, cls) => (value
-        ? h('div', { className: `${NS}-kv ${cls || ''}` }, h('span', null, label), h('code', null, String(value)))
-        : null);
-
-      function Handoff(ho, key) {
-        return h('div', { key, className: `${NS}-handoff` },
-          h('span', { className: `${NS}-badge` }, ho.stage || '—'),
-          h('span', null, ho.seat || '—'),
-          h('span', { className: `${NS}-muted` }, ho.status || 'open'),
-          (ho.outputs || []).length
-            ? h('div', { className: `${NS}-paths` }, ho.outputs.map((p) => h('code', { key: p }, p)))
-            : h('span', { className: `${NS}-muted` }, t('noOutputs')),
-          (ho.inputs || []).length ? row(t('missing'), (ho.inputs || []).join(', '), 'is-warn') : null);
-      }
-
-      function fromTree(data) {
-        return (data.works || []).map((w) => {
-          const wk = `w:${w.work}`;
-          return h('details', { key: wk, open: open[wk] !== false, className: `${NS}-node` },
-            h('summary', { onClick: () => toggle(wk) },
-              h('b', null, w.work), h('span', { className: `${NS}-muted` }, `${w.line || '—'} · ${t('units')}: ${(w.units || []).length}`)),
-            (w.units || []).map((u) => {
-              const uk = `${wk}/u:${u.unit}`;
-              return h('details', { key: uk, open: open[uk] !== false, className: `${NS}-node is-unit` },
-                h('summary', { onClick: () => toggle(uk) }, h('b', null, u.unit || '—'), h('span', { className: `${NS}-muted` }, u.stage || '')),
-                (u.handoffs || []).length
-                  ? h('div', { className: `${NS}-kids` }, u.handoffs.map((ho, i) => Handoff(ho, `${uk}/${ho.stage}#${i}`)))
-                  : h('p', { className: `${NS}-muted` }, t('noHandoffs')));
-            }));
-        });
-      }
-
-      // 兜底：/tree 缺失时用 state.works → 只展开到「阶段 + 本阶段席位」
-      function fromState(state) {
-        return (state.works || []).map((w) => {
-          const wk = `w:${w.work}`;
-          const stages = ui.lineStages(w.line, w.stage);
-          return h('details', { key: wk, open: open[wk] !== false, className: `${NS}-node` },
-            h('summary', { onClick: () => toggle(wk) },
-              h('b', null, w.work), h('span', { className: `${NS}-badge` }, w.stage),
-              h('span', { className: `${NS}-muted` }, `${t('handoffs')}: ${w.handoffs ?? 0}`)),
-            h('div', { className: `${NS}-kids` }, stages.map((s) => {
-              const seats = (state.seats || []).filter((x) => x.stage === s);
-              return h('div', { key: s, className: `${NS}-handoff${s === w.stage ? ' is-now' : ''}` },
-                h('span', { className: `${NS}-badge` }, s),
-                seats.length
-                  ? h('span', null, seats.map((x) => `${x.name}(${x.slug})`).join(' / '))
-                  : h('span', { className: `${NS}-muted` }, t('noSeat')),
-                h('span', { className: `${NS}-muted` }, t('pathPending')));
-            })));
-        });
-      }
-
-      function render(props) {
-        const body = tree ? fromTree(tree) : fromState(props.state);
-        return h('div', { className: `${NS}-view` },
-          h('div', { className: `${NS}-actions` },
-            h('button', { onClick: () => setTick((n) => n + 1) }, t('retry')),
-            treeError
-              ? h('span', { className: `${NS}-warn` }, `${t('treeFallback')}: ${treeError}`)
-              : h('span', { className: `${NS}-muted` }, t('treeLive'))),
-          body.length ? h('div', { className: `${NS}-tree` }, body) : h('p', { className: `${NS}-empty` }, t('noWorks')),
-          h('p', { className: `${NS}-foot` },
-            `${t('source')}: POST /tree → state.works 兜底 · 产物路径只在 /tree 回执里出现，缺失时标「待接入」`));
-      }
-
-      return { id: 'tree', label: () => t('viewTree'), render };
+      return h('div', {
+        className: `${NS}-overlay`,
+        style: { display: open ? 'flex' : 'none' }, // everOpen：关闭只隐藏不卸载
+        'aria-hidden': open ? undefined : 'true',
+      }, h('div', { className: `${NS}-scrim`, onClick: () => shellBus.setOpen(false) }),
+      h('section', { className: `${NS}-shell` },
+        h('header', { className: `${NS}-topbar` },
+          h('b', { className: `${NS}-topbar-title` }, t('title')),
+          h('select', {
+            className: `${NS}-work-select`, value: work,
+            onChange: (e) => setWork(e.target.value),
+          }, h('option', { value: '' }, t('needWork')), works.map((w) => {
+            const id = String(w.id || w.work || '');
+            return h('option', { key: id, value: id }, w.name || id);
+          })),
+          h('label', { className: `${NS}-operator` },
+            h('span', null, t('operator')),
+            h('input', {
+              className: `${NS}-operator-input`, placeholder: t('operatorPh'), value: operator,
+              onChange: (e) => { setOperator(e.target.value); saveOperator(e.target.value); },
+            })),
+          h(SwitchBarView, { compact: true, t, work, refresh, active: open }),
+          h('button', { className: `${NS}-close`, onClick: () => shellBus.setOpen(false) }, t('close'))),
+        h('div', { className: `${NS}-body` },
+          h('nav', { className: `${NS}-nav` }, NAV.map(([id, key]) => h('button', {
+            key: id, className: `${NS}-nav-item${view === id ? ' is-now' : ''}`,
+            onClick: () => setView(id),
+          }, t(key)))),
+          h('main', { className: `${NS}-content` },
+            notes.length
+              ? h('ul', { className: `${NS}-notes` }, notes.map((n) => h('li', { key: n.key, className: `${NS}-note is-${n.kind}` }, n.message)))
+              : null,
+            !work && view !== 'M1'
+              ? h('p', { className: `${NS}-empty` }, t('needWork'))
+              : Comp
+                ? h(Comp, { key: `${view}-${work}`, t, work, operator, refresh, tick, active: open, toast })
+                : h('p', { className: `${NS}-empty` }, `${t('viewUnavailable')}: missing-view:${view}`))),
+        h('footer', { className: `${NS}-foot` },
+          `${t('source')}: POST /api/content-company/* · POST /api/roleflow/* · POST /novel-studio/api/ · ${BUILD_TAG}`,
+          h('button', { className: `${NS}-reload`, onClick: refresh }, t('reload')))));
     }
 
-    // 闸面板（源：views/gates.js）：待人工闸列表 + 单条/批量批准。
-    // 契约：GET /gates → {ok, value:{gates:[…]}}；POST /gates/approve（署名双键见 docs/ATTRIBUTION-V0.md）。
-    // 路由未上线只提示 missing-route，绝不落盘、绝不假成功；闸 id 用 lib/tools.js 字面值（12 道）。
-    function createGatesView(ui) {
-      const { React, h, NS, t, call, callGet, report, toast, dash, age, GATE_LABELS } = ui;
-      const [rows, setRows] = React.useState(null);
-      const [note, setNote] = React.useState(null);
-      const [picked, setPicked] = React.useState(() => new Set());
+    // ─────────────────────────────────────────────────────────────────────
+    // M1 作品列表（works / works-create）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function WorksView(props) {
+      const { t, refresh, toast } = props;
+      const [data, setData] = React.useState(null);
+      const [err, setErr] = React.useState(null);
+      const [name, setName] = React.useState('');
+      const [projectDir, setProjectDir] = React.useState('');
       const [busy, setBusy] = React.useState(false);
 
       React.useEffect(() => {
         let alive = true;
-        callGet('gates').then((value) => {
-          if (!alive) return;
-          setRows(Array.isArray(value) ? value : ((value && value.gates) || []));
-        }).catch((e) => {
-          if (!alive) return;
-          setRows([]);
-          setNote(e.message);           // 形如 missing-route:gates (…)
-          report('gates:missing-route', e.message);
-        });
+        call('works', {}).then((v) => { if (alive) { setData(v); setErr(null); } })
+          .catch((e) => { if (alive) { setErr(e.message); report('works:fail', e.message); } });
         return () => { alive = false; };
-      }, []);
+      }, [props.tick]);
 
-      const gateId = (g) => g.gate || g.id || g.gateId || 'unknown';
-      const keyOf = (g, i) => `${g.work || '?'}|${g.stage || '?'}|${gateId(g)}|${i}`;
-      const toggle = (k) => setPicked((prev) => {
-        const next = new Set(prev);
-        if (next.has(k)) next.delete(k); else next.add(k);
-        return next;
-      });
-
-      // 单条与批量走同一路由，差别只在 items 长度
-      function approve(list) {
-        if (busy || list.length === 0) return;
+      function create() {
+        if (busy) return;
+        if (!name.trim()) { toast(t('workName'), 'error'); return; }
         setBusy(true);
-        call('gates/approve', {
-          items: list.map((g) => ({
-            work: g.work, stage: g.stage, gate: gateId(g),
-            unit: g.unit, seat: g.seat, gateAt: g.at || g.gateAt,
+        call('works/create', { name: name.trim(), projectDir: projectDir.trim() || undefined })
+          .then(() => { toast(`${t('create')}: ${name.trim()}`, 'ok'); setName(''); setProjectDir(''); refresh(); })
+          .catch((e) => { toast(`works/create · ${e.message}`, 'error'); report('works/create:fail', e.message); })
+          .finally(() => setBusy(false));
+      }
+
+      const list = (data && data.works) || [];
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('worksTitle')),
+        err ? h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`) : null,
+        data === null && !err ? h('p', null, t('loading')) : null,
+        list.length === 0 && !err
+          ? h('p', { className: `${NS}-empty` }, t('noWorks'))
+          : h('div', { className: `${NS}-card-grid` }, list.map((w) => {
+            const id = String(w.id || w.work || '');
+            return h('article', { key: id, className: `${NS}-card` },
+              h('b', null, w.name || id),
+              h('span', { className: `${NS}-badge` }, `${t('status')}: ${dash(w.stage)}`),
+              h('span', { className: `${NS}-muted` }, `${t('pendingCount')}: ${dash(w.pendingCount)} · ${dash(w.updatedAt)}`),
+              w.projectDir ? h('code', { className: `${NS}-muted` }, w.projectDir) : null);
           })),
-          reason: 'approved from panel', actor: 'panel',
-        }).then((value) => {
-          // 路由逐条返回 approved / refused（HTTP 仍 200）。只看请求成不成功就报「已批准」
-          // 会把被拒的条目显示成过闸——refused 非空必须显式显示，不刷成功 toast。
-          const approved = (value && value.approved) || [];
-          const refused = (value && value.refused) || [];
-          if (refused.length) {
-            setNote(`${t('gateRefused')}：${refused.map((r) => `${r.gate || '?'}（${r.reason}）`).join('；')}`);
-            toast(`${t('gateRefused')} × ${refused.length}`, 'error');
-            report('gates/approve:refused', JSON.stringify(refused));
-          } else {
-            setNote(null);
-            toast(`${t('approve')} × ${approved.length || list.length} ok`, 'ok');
+        h('div', { className: `${NS}-form` },
+          h('input', { className: `${NS}-input`, placeholder: t('workName'), value: name, onChange: (e) => setName(e.target.value) }),
+          h('input', { className: `${NS}-input`, placeholder: t('projectDir'), value: projectDir, onChange: (e) => setProjectDir(e.target.value) }),
+          h('button', { className: `${NS}-primary`, disabled: busy, onClick: create }, t('create'))));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M2 流水线总览（pipeline；并 focus/tree 旧视图——TECHNICAL §3.3 / DESIGN D6）
+    // ─────────────────────────────────────────────────────────────────────
+
+    const STAGE_STATUS_LABEL = {
+      not_started: 'statusNotStarted', active: 'statusActive',
+      waiting_decision: 'statusWaiting', finalized: 'statusFinalized',
+    };
+
+    function OverviewView(props) {
+      const { t, work, toast } = props;
+      const [data, setData] = React.useState(null);
+      const [err, setErr] = React.useState(null);
+      const [detail, setDetail] = React.useState(null);
+
+      React.useEffect(() => {
+        let alive = true;
+        call('pipeline', { work }).then((v) => { if (alive) { setData(v); setErr(null); } })
+          .catch((e) => { if (alive) { setErr(e.message); report('pipeline:fail', e.message); } });
+        return () => { alive = false; };
+      }, [work, props.tick]);
+
+      if (err) return h('div', { className: `${NS}-view` }, h('h3', null, t('pipelineTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!data) return h('div', { className: `${NS}-view` }, h('h3', null, t('pipelineTitle')), h('p', null, t('loading')));
+
+      const focus = data.focus || { missing: [], pendingCount: 0 };
+      const stages = data.stages || [];
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('pipelineTitle')),
+        h('p', { className: data.topicConfirmed ? `${NS}-ok` : `${NS}-warn` },
+          data.topicConfirmed ? t('topicConfirmed') : t('topicUnconfirmed')),
+        h('div', { className: `${NS}-focusbar` },
+          h('span', null, `${t('focusMissing')}: ${focus.missing && focus.missing.length ? focus.missing.join(', ') : DASH}`),
+          h('span', null, `${t('pendingCount')}: ${dash(focus.pendingCount)}`)),
+        h('div', { className: `${NS}-track` }, stages.map((s) => h('button', {
+          key: s.id,
+          className: `${NS}-track-stage is-${s.status}${s.locked ? ' is-locked' : ''}${detail === s.id ? ' is-now' : ''}`,
+          onClick: () => {
+            if (s.locked) { toast(t('stageLockedHint'), 'error'); return; }
+            setDetail(detail === s.id ? null : s.id);
+          },
+        },
+        h('b', null, s.label || s.id),
+        h('span', { className: `${NS}-muted` }, t(STAGE_STATUS_LABEL[s.status] || 'statusNotStarted')),
+        s.locked ? h('span', { className: `${NS}-lock` }, '🔒') : null,
+        (s.status === 'finalized') ? h('span', { className: `${NS}-seal` }, t('sealFinalized')) : null))),
+        detail
+          ? h('div', { className: `${NS}-stage-detail` }, (() => {
+            const s = stages.find((x) => x.id === detail);
+            if (!s) return null;
+            return h('div', null,
+              h('h4', null, s.label || s.id),
+              h('p', null, `${t('tasks')} (${(s.tasks || []).length}): ${dash((s.tasks || []).map((x) => x.title || x.id || x).join(', '))}`),
+              h('p', null, `${t('outputs')} (${(s.outputs || []).length}): ${dash((s.outputs || []).map((o) => (o && (o.path || o.id || o))).join(', '))}`));
+          })())
+          : null,
+        h('p', { className: `${NS}-muted` }, `${t('source')}: POST /pipeline`));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M3 题材讨论与确定（topics*；朱印「已确定」只在 confirm 后出现）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function TopicsView(props) {
+      const { t, work, operator, refresh, toast } = props;
+      const [data, setData] = React.useState(null);
+      const [err, setErr] = React.useState(null);
+      const [form, setForm] = React.useState({ title: '', intro: '', supports: '', source: '' });
+      const [busy, setBusy] = React.useState(false);
+
+      const load = React.useCallback(() => {
+        let alive = true;
+        call('topics', { work }).then((v) => { if (alive) { setData(v); setErr(null); } })
+          .catch((e) => { if (alive) { setErr(e.message); report('topics:fail', e.message); } });
+        return () => { alive = false; };
+      }, [work, props.tick]);
+      React.useEffect(load, [load]);
+
+      function add() {
+        if (busy) return;
+        if (!form.title.trim()) { toast(t('topicTitle'), 'error'); return; }
+        setBusy(true);
+        call('topics/add', {
+          work, title: form.title.trim(), intro: form.intro,
+          supports: form.supports.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+          source: form.source,
+        }).then(() => {
+          toast(`${t('addTopic')}: ${form.title.trim()}`, 'ok');
+          setForm({ title: '', intro: '', supports: '', source: '' });
+          refresh();
+        }).catch((e) => { toast(`topics/add · ${e.message}`, 'error'); report('topics/add:fail', e.message); })
+          .finally(() => setBusy(false));
+      }
+
+      function confirm(id, title) {
+        if (busy) return;
+        if (!operator.trim()) { toast(t('needOperator'), 'error'); return; }
+        if (typeof window !== 'undefined' && window.confirm && !window.confirm(t('confirmAsk'))) return;
+        setBusy(true);
+        call('topics/confirm', { work, id, ...attributionOf(operator) })
+          .then(() => { toast(`${t('sealConfirmed')}: ${title}`, 'ok'); refresh(); })
+          .catch((e) => { toast(`topics/confirm · ${e.message}`, 'error'); report('topics/confirm:fail', e.message); })
+          .finally(() => setBusy(false));
+      }
+
+      if (err) return h('div', { className: `${NS}-view` }, h('h3', null, t('topicsTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!data) return h('div', { className: `${NS}-view` }, h('h3', null, t('topicsTitle')), h('p', null, t('loading')));
+
+      const topics = data.topics || [];
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('topicsTitle')),
+        h('p', { className: data.confirmed ? `${NS}-ok` : `${NS}-warn` },
+          data.confirmed ? `${t('topicConfirmed')}（${dash(data.topicId)}）` : t('topicUnconfirmed')),
+        topics.length === 0
+          ? h('p', { className: `${NS}-empty` }, t('noDiscussions'))
+          : h('div', { className: `${NS}-card-grid` }, topics.map((tp) => h('article', { key: tp.id, className: `${NS}-card` },
+            h('div', { className: `${NS}-card-head` },
+              h('b', null, tp.title || tp.id),
+              tp.confirmed || tp.status === 'confirmed'
+                ? h('span', { className: `${NS}-seal` }, t('sealConfirmed'))
+                : h('span', { className: `${NS}-muted` }, dash(tp.status))),
+            tp.intro ? h('p', null, tp.intro) : null,
+            (tp.supports || []).length ? h('p', { className: `${NS}-muted` }, `${t('topicSupports')}: ${tp.supports.join(' / ')}`) : null,
+            tp.source ? h('p', { className: `${NS}-muted` }, `${t('topicSource')}: ${tp.source}`) : null,
+            !data.confirmed && tp.status !== 'confirmed'
+              ? h('button', { className: `${NS}-primary`, disabled: busy, onClick: () => confirm(tp.id, tp.title || tp.id) }, t('confirmTopic'))
+              : null))),
+        h('div', { className: `${NS}-form` },
+          h('input', { className: `${NS}-input`, placeholder: t('topicTitle'), value: form.title, onChange: (e) => setForm({ ...form, title: e.target.value }) }),
+          h('input', { className: `${NS}-input`, placeholder: t('topicIntro'), value: form.intro, onChange: (e) => setForm({ ...form, intro: e.target.value }) }),
+          h('input', { className: `${NS}-input`, placeholder: t('topicSupports'), value: form.supports, onChange: (e) => setForm({ ...form, supports: e.target.value }) }),
+          h('input', { className: `${NS}-input`, placeholder: t('topicSource'), value: form.source, onChange: (e) => setForm({ ...form, source: e.target.value }) }),
+          h('button', { className: `${NS}-primary`, disabled: busy, onClick: add }, t('addTopic'))));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M4 专家招募（recruits* + /api/roleflow/overview 取 fills；库缺失优雅降级）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function RecruitView(props) {
+      const { t, work, refresh, toast } = props;
+      const [data, setData] = React.useState(null);
+      const [fills, setFills] = React.useState([]);
+      const [err, setErr] = React.useState(null);
+      const [q, setQ] = React.useState('');
+      const [occ, setOcc] = React.useState('');
+      const [form, setForm] = React.useState({ expertId: '', seatId: '', fillId: '' });
+      const [busy, setBusy] = React.useState(false);
+
+      React.useEffect(() => {
+        let alive = true;
+        call('recruits', { work }).then((v) => { if (alive) { setData(v); setErr(null); } })
+          .catch((e) => { if (alive) { setErr(e.message); report('recruits:fail', e.message); } });
+        callRoleflow('overview', {}).then((v) => { if (alive) setFills(v.fills || []); })
+          .catch(() => { /* roleflow 未上线不阻塞招募视图 */ });
+        return () => { alive = false; };
+      }, [work, props.tick]);
+
+      function recruit() {
+        if (busy) return;
+        if (!form.expertId.trim()) { toast(t('recruit') + ': expertId', 'error'); return; }
+        setBusy(true);
+        call('recruits/add', {
+          work, expertId: form.expertId.trim(),
+          seatId: form.seatId.trim() || undefined, fillId: form.fillId.trim() || undefined,
+        }).then(() => { toast(`${t('recruit')}: ${form.expertId.trim()}`, 'ok'); setForm({ expertId: '', seatId: '', fillId: '' }); refresh(); })
+          .catch((e) => { toast(`recruits/add · ${e.message}`, 'error'); report('recruits/add:fail', e.message); })
+          .finally(() => setBusy(false));
+      }
+
+      if (err) return h('div', { className: `${NS}-view` }, h('h3', null, t('recruitTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!data) return h('div', { className: `${NS}-view` }, h('h3', null, t('recruitTitle')), h('p', null, t('loading')));
+
+      const experts = data.experts || {};
+      const team = data.team || [];
+      const entries = experts.available === false ? [] : (experts.entries || []);
+      const occupations = experts.available === false ? [] : (experts.occupations || []);
+      const needle = q.trim().toLowerCase();
+      const shown = entries.filter((e) => {
+        if (occ && e.occupation !== occ) return false;
+        if (!needle) return true;
+        return [e.name, e.title, e.titleEn, e.occupationZh, e.occupationEn, e.role, e.roleZh, e.id]
+          .some((f) => f && String(f).toLowerCase().includes(needle));
+      }).slice(0, 50);
+
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('recruitTitle')),
+        experts.available === false
+          ? h('p', { className: `${NS}-warn` }, `${t('libUnavailable')}: ${dash(experts.hint)}（${t('libMissingHint')}）`)
+          : null,
+        experts.available !== false
+          ? h('div', { className: `${NS}-form` },
+            h('input', { className: `${NS}-input`, placeholder: t('searchPh'), value: q, onChange: (e) => setQ(e.target.value) }),
+            h('select', { className: `${NS}-input`, value: occ, onChange: (e) => setOcc(e.target.value) },
+              h('option', { value: '' }, t('allOccupations')),
+              occupations.map((o) => h('option', { key: o.occupation, value: o.occupation }, `${o.occupation} (${o.count})`))))
+          : null,
+        experts.available !== false
+          ? h('div', { className: `${NS}-card-grid` }, shown.map((e) => h('article', { key: e.id, className: `${NS}-card` },
+            h('div', { className: `${NS}-card-head` },
+              h('b', null, `${e.name || e.id}`),
+              e.enriched || e.hasPersona ? h('span', { className: `${NS}-badge` }, 'persona') : null),
+            h('span', { className: `${NS}-muted` }, `${dash(e.title)} · ${dash(e.occupationZh || e.occupation)}`),
+            h('button', { disabled: busy, onClick: () => setForm({ ...form, expertId: e.id }) },
+              form.expertId === e.id ? `✓ ${e.id}` : t('recruit')))))
+          : null,
+        h('div', { className: `${NS}-form` },
+          h('input', { className: `${NS}-input`, placeholder: 'expertId', value: form.expertId, onChange: (e) => setForm({ ...form, expertId: e.target.value }) }),
+          h('input', { className: `${NS}-input`, placeholder: t('seatIdPh'), value: form.seatId, onChange: (e) => setForm({ ...form, seatId: e.target.value }) }),
+          h('select', { className: `${NS}-input`, value: form.fillId, onChange: (e) => setForm({ ...form, fillId: e.target.value }) },
+            h('option', { value: '' }, t('fillIdPh')),
+            fills.map((f) => h('option', { key: f.id, value: f.id }, `${f.id}${f.humanId ? ` · ${f.humanId}` : ''}`))),
+          h('button', { className: `${NS}-primary`, disabled: busy, onClick: recruit }, t('recruit'))),
+        h('h4', null, `${t('team')} (${team.length})`),
+        team.length === 0
+          ? h('p', { className: `${NS}-empty` }, t('noTasks'))
+          : h('ul', { className: `${NS}-list` }, team.map((r) => h('li', { key: r.id },
+            `${dash(r.name || r.expertId)} · ${dash(r.seatId)} · ${dash(r.fillId)} · ${dash(r.status)}`))));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M5 流程设定（flow*；闸覆盖真实驱动派工——AC-5）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function FlowView(props) {
+      const { t, work, operator, refresh, toast } = props;
+      const [data, setData] = React.useState(null);
+      const [err, setErr] = React.useState(null);
+      const [checked, setChecked] = React.useState({}); // {stage: Set(gateId)}
+      const [busy, setBusy] = React.useState(false);
+
+      React.useEffect(() => {
+        let alive = true;
+        call('flow', { work }).then((v) => {
+          if (!alive) return;
+          setData(v); setErr(null);
+          const ov = (v && v.flow && v.flow.gateOverrides) || {};
+          const gates = (v && v.gates) || [];
+          const stages = (v && v.stages) || [];
+          const init = {};
+          for (const st of stages) {
+            const stageGates = gates.filter((g) => g.stage === st).map((g) => g.id);
+            if (Object.prototype.hasOwnProperty.call(ov, st)) {
+              init[st] = new Set(stageGates.filter((g) => (ov[st] || []).includes(g)));
+            } else {
+              init[st] = new Set(stageGates); // 缺省＝r1 默认闸表全开
+            }
           }
-          setPicked(new Set());
-          setRows(null);
+          setChecked(init);
+        }).catch((e) => { if (alive) { setErr(e.message); report('flow:fail', e.message); } });
+        return () => { alive = false; };
+      }, [work, props.tick]);
+
+      function toggle(stage, gate) {
+        setChecked((prev) => {
+          const next = { ...prev };
+          const set = new Set(next[stage] || []);
+          if (set.has(gate)) set.delete(gate); else set.add(gate);
+          next[stage] = set;
+          return next;
+        });
+      }
+
+      function save() {
+        if (busy) return;
+        if (!operator.trim()) { toast(t('needOperator'), 'error'); return; }
+        const gateOverrides = {};
+        for (const [stage, set] of Object.entries(checked)) gateOverrides[stage] = Array.from(set);
+        setBusy(true);
+        call('flow/save', { work, gateOverrides, ...attributionOf(operator) })
+          .then(() => { toast(t('saveFlow'), 'ok'); refresh(); })
+          .catch((e) => { toast(`flow/save · ${e.message}`, 'error'); report('flow/save:fail', e.message); })
+          .finally(() => setBusy(false));
+      }
+
+      if (err) return h('div', { className: `${NS}-view` }, h('h3', null, t('flowTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!data) return h('div', { className: `${NS}-view` }, h('h3', null, t('flowTitle')), h('p', null, t('loading')));
+
+      const stages = data.stages || [];
+      const gates = data.gates || [];
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('flowTitle')),
+        h('p', { className: `${NS}-muted` }, t('flowHint')),
+        stages.map((st) => {
+          const stageGates = gates.filter((g) => g.stage === st);
+          return h('div', { key: st, className: `${NS}-flow-stage` },
+            h('b', null, st),
+            stageGates.length === 0
+              ? h('span', { className: `${NS}-muted` }, t('noGates'))
+              : stageGates.map((g) => h('label', { key: g.id, className: `${NS}-gate-check` },
+                h('input', {
+                  type: 'checkbox',
+                  checked: (checked[st] || new Set()).has(g.id),
+                  onChange: () => toggle(st, g.id),
+                }),
+                h('span', null, `${g.id} · ${(GATE_LABELS || {})[g.id] || ''}${g.humanRequired === false ? '（auto）' : ''}`))));
+        }),
+        h('button', { className: `${NS}-primary`, disabled: busy, onClick: save }, t('saveFlow')));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M6 任务看板（board*；三列 + 认领 + 指派 + 完工；30s 轮询随浮层关闭暂停）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function BoardView(props) {
+      const { t, work, operator, refresh, toast, active } = props;
+      const [data, setData] = React.useState(null);
+      const [seats, setSeats] = React.useState([]);
+      const [err, setErr] = React.useState(null);
+      const [seatPick, setSeatPick] = React.useState({}); // {taskId: seatSlug}
+      const [busy, setBusy] = React.useState(false);
+
+      React.useEffect(() => {
+        let alive = true;
+        call('board', { work }).then((v) => { if (alive) { setData(v); setErr(null); } })
+          .catch((e) => { if (alive) { setErr(e.message); report('board:fail', e.message); } });
+        call('seats-detail', { work }).then((v) => { if (alive) setSeats((v && v.seats) || []); })
+          .catch(() => { /* 席位清单缺失不阻塞看板 */ });
+        return () => { alive = false; };
+      }, [work, props.tick]);
+
+      // 轮询：30s，服务端为准；浮层关闭暂停（TECHNICAL §4.1）
+      React.useEffect(() => {
+        if (!active) return undefined;
+        const id = setInterval(() => {
+          call('board', { work }).then((v) => setData(v)).catch(() => { /* 轮询失败静默，下轮再试 */ });
+        }, 30000);
+        return () => clearInterval(id);
+      }, [work, active]);
+
+      function act(op, task, seat) {
+        if (busy) return;
+        if (!operator.trim()) { toast(t('needOperator'), 'error'); return; }
+        setBusy(true);
+        call(op, {
+          work, stage: task.stage, unit: task.unit == null ? null : task.unit,
+          taskId: task.id, seat: seat || undefined, ...attributionOf(operator),
+        }).then(() => { toast(`${op} · ${task.id}`, 'ok'); refresh(); })
+          .catch((e) => { toast(`${op} · ${e.message}`, 'error'); report(`${op}:fail`, e.message); })
+          .finally(() => setBusy(false));
+      }
+
+      if (err) return h('div', { className: `${NS}-view` }, h('h3', null, t('boardTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!data) return h('div', { className: `${NS}-view` }, h('h3', null, t('boardTitle')), h('p', null, t('loading')));
+
+      const columns = data.columns || { todo: [], claimed: [], done: [] };
+      const col = (title, key, list) => h('div', { key, className: `${NS}-board-col` },
+        h('h4', null, `${title} (${(list || []).length})`),
+        (list || []).length === 0
+          ? h('p', { className: `${NS}-muted` }, t('noTasks'))
+          : list.map((task) => h('article', { key: task.id, className: `${NS}-card is-${task.status}` },
+            h('b', null, task.title || task.id),
+            h('span', { className: `${NS}-muted` }, `${dash(task.stage)}${task.unit ? ` · ${t('unit')}=${dash(task.unit)}` : ''} · ${dash(task.seat)}`),
+            key === 'todo'
+              ? h('div', { className: `${NS}-form` },
+                h('select', {
+                  className: `${NS}-input`, value: seatPick[task.id] || '',
+                  onChange: (e) => setSeatPick({ ...seatPick, [task.id]: e.target.value }),
+                }, h('option', { value: '' }, t('seatPh')), seats.map((s) => h('option', { key: s.slug, value: s.slug }, `${s.name} (${s.slug})`))),
+                h('div', { className: `${NS}-actions` },
+                  h('button', { disabled: busy, onClick: () => act('board/claim', task, seatPick[task.id] || null) }, t('claim')),
+                  h('button', { disabled: busy || !seatPick[task.id], onClick: () => act('board/assign', task, seatPick[task.id]) }, t('assign'))))
+              : null,
+            key === 'claimed'
+              ? h('button', { disabled: busy, onClick: () => act('board/done', task, task.seat) }, t('done'))
+              : null)));
+
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('boardTitle')),
+        h('div', { className: `${NS}-board` },
+          col(t('colTodo'), 'todo', columns.todo),
+          col(t('colClaimed'), 'claimed', columns.claimed),
+          col(t('colDone'), 'done', columns.done)),
+        h('p', { className: `${NS}-muted` }, `${t('source')}: POST /board · POST /board/claim|assign|done · stage_log(event:claim/assign/done)`));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M7 岗位工作台（seats-detail；seats.js 升级——DESIGN D6 不保留两套）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function SeatsWorkbenchView(props) {
+      const { t, work } = props;
+      const [data, setData] = React.useState(null);
+      const [err, setErr] = React.useState(null);
+
+      React.useEffect(() => {
+        let alive = true;
+        call('seats-detail', { work }).then((v) => { if (alive) { setData(v); setErr(null); } })
+          .catch((e) => { if (alive) { setErr(e.message); report('seats-detail:fail', e.message); } });
+        return () => { alive = false; };
+      }, [work, props.tick]);
+
+      if (err) return h('div', { className: `${NS}-view` }, h('h3', null, t('seatsTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!data) return h('div', { className: `${NS}-view` }, h('h3', null, t('seatsTitle')), h('p', null, t('loading')));
+
+      const seats = data.seats || [];
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('seatsTitle')),
+        (data.seatLoadErrors || []).length
+          ? h('p', { className: `${NS}-warn` }, dash(data.seatLoadErrors)) : null,
+        seats.length === 0
+          ? h('p', { className: `${NS}-empty` }, t('noSeats'))
+          : h('div', { className: `${NS}-card-grid` }, seats.map((s) => {
+            const sc = writeScope(s);
+            return h('article', { key: s.slug, className: `${NS}-card is-${s.status || 'idle'}` },
+              h('div', { className: `${NS}-card-head` },
+                h('b', null, `${s.name || s.slug} · ${s.slug}`),
+                h('span', { className: `${NS}-pill is-${s.status || 'idle'}` }, dash(s.status)),
+                s.onDemand ? h('span', { className: `${NS}-badge` }, t('onDemand')) : null),
+              h('span', { className: `${NS}-muted` }, `${dash(s.kind)} · ${dash(s.stage)}`),
+              h('span', { className: `${NS}-muted`, title: sc.paths.join('\n') }, waLabel(t, sc)),
+              (s.problems || []).length
+                ? h('p', { className: `${NS}-warn` }, `${t('problems')}: ${s.problems.join('; ')}`) : null,
+              h('p', null, `${t('queue')} (${(s.tasks || []).length}): ${dash((s.tasks || []).map((x) => x.title || x.id).join(', '))}`),
+              h('p', null, `${t('handoffs')} (${(s.handoffs || []).length}): ${dash((s.handoffs || []).map((x) => `${x.stage}:${x.status}`).join(', '))}`));
+          })));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M8 内部讨论（discussions*；结论可转决策（落台账）或任务）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function DiscussView(props) {
+      const { t, work, operator, refresh, toast } = props;
+      const [data, setData] = React.useState(null);
+      const [err, setErr] = React.useState(null);
+      const [openId, setOpenId] = React.useState(null);
+      const [form, setForm] = React.useState({ topic: '', seats: '' });
+      const [reply, setReply] = React.useState({ seat: '', text: '' });
+      const [conclusion, setConclusion] = React.useState({ text: '', to: 'decision' });
+      const [busy, setBusy] = React.useState(false);
+
+      React.useEffect(() => {
+        let alive = true;
+        call('discussions', { work }).then((v) => { if (alive) { setData(v); setErr(null); } })
+          .catch((e) => { if (alive) { setErr(e.message); report('discussions:fail', e.message); } });
+        return () => { alive = false; };
+      }, [work, props.tick]);
+
+      function run(op, body, okMsg) {
+        if (busy) return;
+        setBusy(true);
+        call(op, body).then(() => { toast(okMsg, 'ok'); refresh(); })
+          .catch((e) => { toast(`${op} · ${e.message}`, 'error'); report(`${op}:fail`, e.message); })
+          .finally(() => setBusy(false));
+      }
+
+      if (err) return h('div', { className: `${NS}-view` }, h('h3', null, t('discussTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!data) return h('div', { className: `${NS}-view` }, h('h3', null, t('discussTitle')), h('p', null, t('loading')));
+
+      const discussions = data.discussions || [];
+      const open = discussions.find((d) => d.id === openId) || null;
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('discussTitle')),
+        discussions.length === 0
+          ? h('p', { className: `${NS}-empty` }, t('noDiscussions'))
+          : h('ul', { className: `${NS}-list` }, discussions.map((d) => h('li', { key: d.id },
+            h('button', { className: `${NS}-link`, onClick: () => setOpenId(openId === d.id ? null : d.id) },
+              `${d.topic || d.id}`),
+            h('span', { className: `${NS}-muted` }, ` · ${t('msgCount')}: ${dash(d.msgCount)}`),
+            d.conclusion
+              ? h('span', { className: `${NS}-badge` }, `${t('concluded')} → ${dash(d.conclusionTo || conclusion.to)}`)
+              : null))),
+        open
+          ? h('div', { className: `${NS}-card` },
+            h('h4', null, open.topic || open.id),
+            h('ul', { className: `${NS}-list` }, (open.messages || []).map((m, i) => h('li', { key: m.id || i },
+              h('b', null, dash(m.seat || m.from)), ': ', m.text || m.body || ''))),
+            open.conclusion
+              ? h('p', { className: `${NS}-ok` }, `${t('conclude')}: ${open.conclusion}`)
+              : h('div', { className: `${NS}-form` },
+                h('input', { className: `${NS}-input`, placeholder: t('conclusionPh'), value: conclusion.text, onChange: (e) => setConclusion({ ...conclusion, text: e.target.value }) }),
+                h('select', { className: `${NS}-input`, value: conclusion.to, onChange: (e) => setConclusion({ ...conclusion, to: e.target.value }) },
+                  h('option', { value: 'decision' }, t('toDecision')),
+                  h('option', { value: 'task' }, t('toTask'))),
+                h('button', {
+                  className: `${NS}-primary`, disabled: busy,
+                  onClick: () => {
+                    if (conclusion.to === 'decision' && !operator.trim()) { toast(t('needOperator'), 'error'); return; }
+                    const body = { id: open.id, conclusion: conclusion.text };
+                    if (conclusion.to === 'decision') Object.assign(body, attributionOf(operator));
+                    run('discussions/conclude', body, t('conclude'));
+                  },
+                }, t('conclude')),
+                h('div', { className: `${NS}-form` },
+                  h('input', { className: `${NS}-input`, placeholder: 'seat', value: reply.seat, onChange: (e) => setReply({ ...reply, seat: e.target.value }) }),
+                  h('input', { className: `${NS}-input`, placeholder: t('replyPh'), value: reply.text, onChange: (e) => setReply({ ...reply, text: e.target.value }) }),
+                  h('button', {
+                    disabled: busy || !reply.text.trim(),
+                    onClick: () => { run('discussions/reply', { id: open.id, seat: reply.seat, text: reply.text }, t('reply')); setReply({ ...reply, text: '' }); },
+                  }, t('reply')))))
+          : null,
+        h('div', { className: `${NS}-form` },
+          h('input', { className: `${NS}-input`, placeholder: t('discTopic'), value: form.topic, onChange: (e) => setForm({ ...form, topic: e.target.value }) }),
+          h('input', { className: `${NS}-input`, placeholder: t('discSeats'), value: form.seats, onChange: (e) => setForm({ ...form, seats: e.target.value }) }),
+          h('button', {
+            className: `${NS}-primary`, disabled: busy,
+            onClick: () => run('discussions/create', {
+              work, topic: form.topic,
+              seats: form.seats.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+            }, t('createDisc')),
+          }, t('newDiscussion'))));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M9 拍板台（/api/roleflow/overview + commit/reject/revise/close/inbox；
+    // M4 身份闸：解析不到→identity_unavailable 诚实报错，绝不代批）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function decisionError(t, err) {
+      const rule = err && err.rule;
+      if (rule === 'not_asked') return t('ruleNotAsked');
+      if (rule === 'identity_unavailable' || rule === 'not_bound') return `${t('ruleIdentity')}（${rule}）`;
+      if (rule === 'decision_not_found') return `${err.message || 'decision_not_found'}`;
+      return err.message || String(err);
+    }
+
+    function DecisionView(props) {
+      const { t, refresh, toast, active } = props;
+      const [data, setData] = React.useState(null);
+      const [inbox, setInbox] = React.useState(null);
+      const [err, setErr] = React.useState(null);
+      const [note, setNote] = React.useState(null);
+      const [busy, setBusy] = React.useState(false);
+
+      const load = React.useCallback((force) => {
+        let alive = true;
+        callRoleflow('overview', {}).then((v) => { if (alive) { setData(v); setErr(null); } })
+          .catch((e) => {
+            if (!alive) return;
+            setErr(decisionError(t, e));
+            if (force) report('roleflow:overview:fail', e.message);
+          });
+        return () => { alive = false; };
+      }, [t]);
+      React.useEffect(load, [load, props.tick]);
+
+      // 轮询：30s，随浮层关闭暂停
+      React.useEffect(() => {
+        if (!active) return undefined;
+        const id = setInterval(() => { callRoleflow('overview', {}).then((v) => setData(v)).catch(() => {}); }, 30000);
+        return () => clearInterval(id);
+      }, [active]);
+
+      function act(routeName, body, okMsg) {
+        if (busy) return;
+        setBusy(true);
+        callRoleflow(routeName, { ...webIdentity(), ...body }).then((v) => {
+          setNote(null);
+          if (routeName === 'reject' && v && v.followup && v.followup.ok === false) {
+            setNote(`${t('degraded')}（${v.followup.reason || dash(v.followup.degraded)}）`);
+          }
+          toast(okMsg, 'ok');
+          refresh();
         }).catch((e) => {
-          // 失败只提示：不写本地状态、不把闸标成已批准。
-          // 别一律写成 missing-route——路由在但拒收时，那个标签会把人引去查错地方。
-          setNote(`POST gates/approve · ${e.message}`);
-          toast(`gates/approve · ${e.message}`, 'error');
-          report('gates/approve:fail', e.message);
+          setNote(decisionError(t, e));
+          report(`roleflow:${routeName}:fail`, `${e.rule || ''} ${e.message}`);
         }).finally(() => setBusy(false));
       }
 
-      function row(g, i) {
-        const id = gateId(g);
-        const k = keyOf(g, i);
-        return h('li', { key: k, className: `${NS}-gate-row` },
-          h('label', { className: `${NS}-gate-pick` },
-            h('input', { type: 'checkbox', checked: picked.has(k), onChange: () => toggle(k) })),
-          h('span', { className: `${NS}-gate-id`, title: id }, `${id} · ${(GATE_LABELS || {})[id] || id}`),
-          h('span', null, `${t('gateWork')}: ${dash(g.work)}${g.unit ? ` / ${g.unit}` : ''}`),
-          h('span', null, `${t('gateStage')}: ${dash(g.stage)}`),
-          h('span', { className: `${NS}-muted` }, `${t('gateReason')}: ${dash(g.reason || g.note)}`),
-          h('span', { className: `${NS}-muted`, title: dash(g.at || g.gateAt) },
-            `${t('gateAt')}: ${(age(g.at || g.gateAt) || dash(g.at || g.gateAt))}`),
-          h('button', { className: `${NS}-approve`, disabled: busy, onClick: () => approve([g]) }, t('approve')));
-      }
+      if (err && !data) return h('div', { className: `${NS}-view` }, h('h3', null, t('decisionTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!data) return h('div', { className: `${NS}-view` }, h('h3', null, t('decisionTitle')), h('p', null, t('loading')));
 
-      return {
-        id: 'gates',
-        render() {
-          const list = rows || [];
-          const selected = list.filter((g, i) => picked.has(keyOf(g, i)));
-          return h('div', { className: `${NS}-gates` },
-            h('h3', null, `${t('gatesTitle')} (${list.length})`),
-            h('p', { className: `${NS}-muted` }, t('gateHint')),
-            note ? h('p', { className: `${NS}-error` }, `${t('missingRouteLabel')}: ${note}`) : null,
-            rows === null
-              ? h('p', null, t('loading'))
-              : list.length === 0
-                ? h('p', { className: `${NS}-empty` }, t('noGates'))
-                : h('ul', { className: `${NS}-gate-list` }, list.map(row)),
-            list.length
-              ? h('div', { className: `${NS}-gate-actions` },
+      const pending = data.pending || [];
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('decisionTitle')),
+        h('p', { className: `${NS}-muted` }, t('identityHint')),
+        note ? h('p', { className: `${NS}-warn` }, note) : null,
+        h('h4', null, `${t('pendingQueue')} (${pending.length})`),
+        pending.length === 0
+          ? h('p', { className: `${NS}-empty` }, t('noPending'))
+          : h('div', { className: `${NS}-card-grid` }, pending.map((d) => {
+            const id = d.id || d.decisionId;
+            return h('article', { key: id, className: `${NS}-card` },
+              h('div', { className: `${NS}-card-head` },
+                h('b', null, id),
+                h('span', { className: `${NS}-badge` }, `${t('to')}: ${dash(d.to)}`),
+                h('span', { className: `${NS}-muted` }, `${t('round')}: ${dash(d.round)}`)),
+              d.reason ? h('p', null, dash(d.reason)) : null,
+              h('p', { className: `${NS}-muted` }, `${t('askedBy')}: ${dash(d.askedFill && (d.askedFill.humanId || d.askedFill.id))}`),
+              h('div', { className: `${NS}-actions` },
+                h('button', { className: `${NS}-primary`, disabled: busy, onClick: () => act('commit', { decisionId: id }, t('approve')) }, t('approve')),
                 h('button', {
-                  className: `${NS}-approve`, disabled: busy || selected.length === 0,
-                  onClick: () => approve(selected),
-                }, t('approveSelected').replace('{n}', String(selected.length))),
-                busy ? h('span', { className: `${NS}-muted` }, t('gateBusy')) : null,
-                h('span', { className: `${NS}-muted` }, `${t('gateRoute')}: POST /api/content-company/gates/approve`))
-              : null);
-        },
-      };
+                  disabled: busy,
+                  onClick: () => {
+                    const feedback = typeof window !== 'undefined' && window.prompt ? window.prompt(t('rejectFeedback'), '') : null;
+                    if (feedback === null) return;
+                    if (!feedback.trim()) { toast(t('rejectFeedback'), 'error'); return; }
+                    act('reject', { decisionId: id, feedback: feedback.trim() }, t('reject'));
+                  },
+                }, t('reject')),
+                h('button', {
+                  disabled: busy,
+                  onClick: () => {
+                    const to = typeof window !== 'undefined' && window.prompt ? window.prompt(t('reviseTo'), '') : null;
+                    if (to === null) return;
+                    const reason = typeof window !== 'undefined' && window.prompt ? window.prompt(t('reviseReason'), '') : '';
+                    act('revise', { decisionId: id, to: to.trim() || undefined, reason: (reason || '').trim() || undefined }, t('revise'));
+                  },
+                }, t('revise')),
+                h('button', {
+                  disabled: busy,
+                  onClick: () => {
+                    const reason = typeof window !== 'undefined' && window.prompt ? window.prompt(t('closeReason'), '') : '';
+                    if (reason === null) return;
+                    act('close', { decisionId: id, reason: (reason || '').trim() || undefined }, t('closeD'));
+                  },
+                }, t('closeD'))));
+          })),
+        h('div', { className: `${NS}-actions` },
+          h('button', {
+            disabled: busy,
+            onClick: () => {
+              setBusy(true);
+              callRoleflow('inbox', {}).then((v) => { setInbox(v.items || []); })
+                .catch((e) => { setNote(decisionError(t, e)); })
+                .finally(() => setBusy(false));
+            },
+          }, t('inbox')),
+          inbox !== null
+            ? h('span', { className: `${NS}-muted` }, inbox.length === 0 ? t('noInbox') : inbox.map((m) => `${dash(m.humanId || m.human)}:${dash(m.decisionId)}`).join(' · '))
+            : null),
+        h('p', { className: `${NS}-muted` }, `${t('source')}: POST /api/roleflow/overview|commit|reject|revise|close|inbox`));
     }
 
-    // 席位视图（源：views/seats.js；PLAN §三③ / §四 B3 认单制）。
-    // 数据源：POST /state 的 seats[]；三个闸位字段待补（lead 裁决档位①），null 一律「—」不显示空或 0。
-    // 释放/收单按钮：POST /seats/release（路由主键 seat，slug 只作回退）；缺路由就 /diag 回报，不落盘。
-    function createSeatsView(ui) {
-      const { React, h, NS, t, call, report } = ui;
-      const DASH = (ui.DASH) || '—';   // 空值占位（与 panel.js 同源），null 不渲染成空或 0
-      const [busy, setBusy] = React.useState(null);
-      const [note, setNote] = React.useState(null);
+    // ─────────────────────────────────────────────────────────────────────
+    // M10 章节写作环（直连 bridge RPC，五子页签；503/不可达只影响本模块）
+    // ─────────────────────────────────────────────────────────────────────
 
-      const age = (iso) => {
-        if (!iso) return null;
-        const ms = Date.now() - new Date(iso).getTime();
-        if (!(ms >= 0)) return null;
-        const m = Math.round(ms / 60000);
-        if (m < 60) return `${m}m`;
-        const hr = Math.round(m / 60);
-        if (hr < 48) return `${hr}h`;
-        return `${Math.round(hr / 24)}d`;
-      };
+    const STUDIO_TABS = [
+      { id: 'pack', key: 'tabPack', actions: ['pack.preview', 'summary.get', 'summary.save', 'newchapter.setupDraft', 'newchapter.directions', 'newchapter.nextMoves'], writes: ['summary.save', 'newchapter.setupDraft'] },
+      { id: 'board', key: 'tabBoard', actions: ['state', 'chapter.get', 'chapter.save', 'chapter.delete', 'newchapter.status', 'newchapter.brief', 'newchapter.draft'], writes: ['chapter.save', 'chapter.delete', 'newchapter.draft'] },
+      { id: 'draft', key: 'tabDraft', actions: ['draft.read', 'draft.mark', 'draft.pick', 'draft.pickAll', 'draft.merge', 'draft.delete'], writes: ['draft.mark', 'draft.pick', 'draft.pickAll', 'draft.merge', 'draft.delete'] },
+      { id: 'library', key: 'tabLibrary', actions: ['files.list', 'files.scan', 'files.dirs', 'file.read', 'file.save', 'file.classify', 'book.switch', 'work.create', 'work.init', 'setup.get', 'setup.save'], writes: ['file.save', 'file.classify', 'book.switch', 'work.create', 'work.init', 'setup.save'] },
+      { id: 'health', key: 'tabHealth', actions: ['consistency.check', 'plot.analysis', 'people.index', 'people.suggestAliases'], writes: [] },
+    ];
 
-      function release(seat, decision) {
-        setBusy(seat.slug);
-        setNote(null);
-        // 路由主键是 seat（index.js:803 读 body.seat，slug 只作回退）。
-        // 这里曾经只发 slug: —— 路由取 body.seat 得到空串，按钮每次都抛 unknown seat。
-        call('seats/release', {
-          seat: seat.slug,
-          work: seat.currentWork || undefined,
-          stage: seat.stage || undefined,
-          reason: decision === 'reclaim' ? t('reclaimReason') : t('releaseReason'),
-        }).then((value) => {
-          setNote(`${seat.slug}: ${value && value.seat ? value.seat.status || 'ok' : 'ok'}`);
-          ui.refresh();
-        }).catch((e) => {
-          // 别把所有失败都写成「路由未上线」：路由在但拒收（如 unknown seat）时，
-          // 那个标签会把人引去查路由，而不是查载荷。
-          const missing = /not found|no such route|missing-route/i.test(e.message || '');
-          report(missing ? 'missing-route:seats/release' : 'seats/release:fail', `${seat.slug}: ${e.message}`);
-          setNote(missing
-            ? `${t('pendingRoute')} POST /api/content-company/seats/release · ${e.message}`
-            : `seats/release · ${seat.slug} · ${e.message}`);
-        }).finally(() => setBusy(null));
+    function RpcRunner(props) {
+      const { t, tab } = props;
+      const [action, setAction] = React.useState(tab.actions[0]);
+      const [params, setParams] = React.useState('{}');
+      const [out, setOut] = React.useState(null);
+      const [busy, setBusy] = React.useState(false);
+
+      async function run() {
+        if (busy) return;
+        setBusy(true); setOut(null);
+        try {
+          let body = {};
+          try { body = JSON.parse(params || '{}'); } catch (e) { throw new Error(`参数 JSON 不合法：${e.message}`); }
+          const res = await studioCall(action, body);
+          let after = null;
+          // 写后读带 force:true（novel-workbench state 有 30s 服务端缓存——TECHNICAL §4.3）
+          if (tab.writes.includes(action)) {
+            try { after = await studioCall('state', { force: true }); } catch (e) { after = { probeError: e.message }; }
+          }
+          const warn = action === 'book.switch' && res && res.kind && res.kind !== 'project' ? t('bookSwitchWarn') : null;
+          setOut({ res, after, warn });
+        } catch (e) {
+          const msg = e && e.code === 'studio-disabled' ? t('studioDisabled')
+            : e && e.code === 'studio-unreachable' ? t('studioUnavailable')
+              : e.message;
+          setOut({ error: msg });
+          report('studio:fail', `${action}: ${msg}`);
+        } finally { setBusy(false); }
       }
 
-      function card(seat) {
-        const status = seat.status || 'idle';
-        const isBusy = status === 'busy';
-        const noReclaimBasis = isBusy && !seat.claimedAt && !seat.lastHandoffAt;
-        return h('article', { key: seat.slug, className: `${NS}-seat is-${status}` },
-          h('div', { className: `${NS}-seat-head` },
-            h('b', null, seat.name || seat.slug),
-            h('span', { className: `${NS}-pill is-${status}` }, t(status)),
-            age(seat.claimedAt || seat.stuckSince)
-              ? h('span', { className: `${NS}-muted` }, `${t('since')}: ${age(seat.claimedAt || seat.stuckSince)}`) : null),
-          h('div', { className: `${NS}-seat-meta` },
-            h('span', { className: `${NS}-muted` }, `${seat.slug} · ${seat.kind || '—'} · ${seat.stage || '—'}`),
-            seat.currentWork ? h('span', null, `${t('currentWork')}: ${seat.currentWork}`) : null,
-            seat.stuckAtGate ? h('span', { className: `${NS}-warn` }, `${t('stuckAtGate')}: ${seat.stuckAtGate}`) : null,
-            // 三个闸位字段一律可见，后端回 null 显示「—」（不显示空、不显示 0）
-            h('span', { className: `${NS}-seat-times`, title: `${seat.claimedAt || DASH} / ${seat.lastHandoffAt || DASH} / ${seat.stuckSince || DASH}` },
-              `${t('claimedAt')}: ${age(seat.claimedAt) || DASH}`,
-              ` · ${t('lastHandoffAt')}: ${age(seat.lastHandoffAt) || DASH}`,
-              ` · ${t('stuckSince')}: ${age(seat.stuckSince) || DASH}`)),
-          isBusy && !seat.claimedAt
-            ? h('p', { className: `${NS}-warn` }, t('noReclaimBasis')) : null,
-          seat.sessionRef
-            ? h('a', { className: `${NS}-muted`, href: `#/session/${seat.sessionRef}` }, t('openSession'))
-            : h('span', { className: `${NS}-muted` }, t('sessionMissing')),
-          h('div', { className: `${NS}-actions` },
-            h('button', {
-              disabled: busy === seat.slug || status === 'idle',
-              onClick: () => release(seat, 'release'),
-            }, t('release')),
-            h('button', {
-              disabled: busy === seat.slug || !isBusy,
-              onClick: () => release(seat, 'reclaim'),
-            }, t('reclaim'))));
-      }
-
-      function render(props) {
-        const seats = props.state.seats || [];
-        const busyCount = seats.filter((s) => (s.status || 'idle') === 'busy').length;
-        const stuck = seats.filter((s) => s.stuckAtGate).length;
-        return h('div', { className: `${NS}-view` },
-          h('div', { className: `${NS}-chips` },
-            ui.chip(t('seats'), seats.length),
-            ui.chip(t('busy'), busyCount),
-            ui.chip(t('idle'), seats.length - busyCount),
-            ui.chip(t('stuckAtGate'), stuck)),
-          h('p', { className: `${NS}-warn` }, t('reclaimGap')),
-          note ? h('p', { className: `${NS}-note` }, note) : null,
-          seats.length === 0
-            ? h('p', { className: `${NS}-empty` }, t('noSeats'))
-            : h('div', { className: `${NS}-seat-grid` }, seats.map(card)),
-          h('p', { className: `${NS}-foot` },
-            `${t('source')}: POST /state → seats[]（claimedAt/lastHandoffAt/stuckSince/sessionRef 待 lib 侧补字段）`));
-      }
-
-      return { id: 'seats', label: () => t('viewSeats'), render };
+      return h('div', { className: `${NS}-rpc` },
+        h('div', { className: `${NS}-form` },
+          h('select', { className: `${NS}-input`, value: action, onChange: (e) => setAction(e.target.value) },
+            tab.actions.map((a) => h('option', { key: a, value: a }, a))),
+          h('input', { className: `${NS}-input`, placeholder: t('paramsPh'), value: params, onChange: (e) => setParams(e.target.value) }),
+          h('button', { className: `${NS}-primary`, disabled: busy, onClick: run }, busy ? '…' : t('runAction'))),
+        h('p', { className: `${NS}-muted` }, t('writeForceHint')),
+        out
+          ? out.error
+            ? h('p', { className: `${NS}-error` }, out.error)
+            : h('div', null,
+              out.warn ? h('p', { className: `${NS}-warn` }, out.warn) : null,
+              h('pre', { className: `${NS}-pre` }, JSON.stringify(out.res, null, 2)),
+              out.after ? h('pre', { className: `${NS}-pre is-after` }, JSON.stringify(out.after, null, 2)) : null)
+          : null);
     }
 
-    // 花费面板（源：views/costs.js；占位优先）。
-    // 契约：GET /costs → {ok, value:{available:false, note}}（当前形态）或 {available:true, items:[…]}。
-    // available:false → 「暂无花费流水」+ 后端 note；绝不自己编数字。路由未上线 → missing-route:costs 原样显示。
-    function createCostsView(ui) {
-      const { React, h, NS, t, callGet, report, dash, chip } = ui;
-      const [data, setData] = React.useState(null);
-      const [note, setNote] = React.useState(null);
+    function StudioView(props) {
+      const { t } = props;
+      const [tabId, setTabId] = React.useState('board');
+      const [probe, setProbe] = React.useState(null);
 
       React.useEffect(() => {
+        let alive = true;
+        probeStudio(false).then((p) => { if (alive) setProbe(p); });
+        return () => { alive = false; };
+      }, [props.tick]);
+
+      const tab = STUDIO_TABS.find((x) => x.id === tabId) || STUDIO_TABS[0];
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('studioTitle')),
+        h('div', { className: `${NS}-actions` },
+          h('button', {
+            disabled: probe === null,
+            onClick: () => { probeStudio(true).then((p) => setProbe({ ...p, at: Date.now() })); },
+          }, t('probe')),
+          probe
+            ? probe.ok
+              ? h('span', { className: `${NS}-ok` }, '✓ state')
+              : h('span', { className: `${NS}-error` }, probe.err === 'studioDisabled' ? t('studioDisabled') : t('studioUnavailable'))
+            : h('span', { className: `${NS}-muted` }, t('loading'))),
+        probe && !probe.ok
+          ? h('div', { className: `${NS}-card is-error` },
+            h('p', { className: `${NS}-error` }, probe.err === 'studioDisabled' ? t('studioDisabled') : t('studioUnavailable')),
+            h('p', { className: `${NS}-muted` }, '—— novel-workbench 未安装或已停用；其余模块不受影响（错误隔离）。'))
+          : h('div', null,
+            h('div', { className: `${NS}-tabs` }, STUDIO_TABS.map((x) => h('button', {
+              key: x.id, className: `${NS}-tab${tabId === x.id ? ' is-now' : ''}`,
+              onClick: () => setTabId(x.id),
+            }, t(x.key)))),
+            h(RpcRunner, { key: tab.id, t, tab })));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // M11 顶栏全局开关（意图 + 落盘证据；反死开关——无证据显「尚未触发」）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function SwitchBarView(props) {
+      const { t, work, refresh, compact, active } = props;
+      const [data, setData] = React.useState(null);
+      const [busy, setBusy] = React.useState(null);
+
+      React.useEffect(() => {
+        if (!work) return undefined;
+        let alive = true;
+        call('switches', { work }).then((v) => { if (alive) setData(v); })
+          .catch((e) => { if (alive) { setData(null); report('switches:fail', e.message); } });
+        return () => { alive = false; };
+      }, [work, props.tick, active]);
+
+      function toggle(which, on) {
+        if (busy) return;
+        setBusy(which);
+        call('switches/save', { work, which, on }).then(() => {
+          toast(`switches/save · ${which}=${on ? t('on') : t('off')}`, 'ok');
+          refresh();
+        }).catch((e) => toast(`switches/save · ${e.message}`, 'error'))
+          .finally(() => setBusy(null));
+      }
+
+      const sw = (data && data.switches) || {};
+      const fade = sw.fade || { on: false, evidence: {} };
+      const conductor = sw.conductor || { on: false, evidence: {} };
+      const fadeEv = fade.evidence && fade.evidence.lastEventCardAt
+        ? `${t('evidenceFade')}: ${fade.evidence.lastEventCardAt}`
+        : `${t('evidenceFade')}: ${t('notTriggered')}`;
+      const condEv = conductor.evidence && conductor.evidence.runCount
+        ? `${t('evidenceConductor')}: ${conductor.evidence.runCount}`
+        : `${t('evidenceConductor')}: ${t('notTriggered')}`;
+
+      const item = (which, label, on, ev) => h('span', { className: `${NS}-switch${on ? ' is-on' : ''}`, title: compact ? `${label} · ${ev}` : undefined },
+        h('b', null, label),
+        h('button', {
+          disabled: busy === which || !work,
+          onClick: () => toggle(which, !on),
+        }, on ? t('on') : t('off')),
+        compact ? null : h('span', { className: `${NS}-muted` }, ev));
+
+      return h('div', { className: `${NS}-switchbar${compact ? ' is-compact' : ''}` },
+        compact
+          ? h('div', { className: `${NS}-actions` },
+            item('fade', t('switchFade'), Boolean(fade.on), fadeEv),
+            item('conductor', t('switchConductor'), Boolean(conductor.on), condEv))
+          : h('div', null,
+            h('h3', null, t('switchTitle')),
+            h('div', { className: `${NS}-card` },
+              item('fade', t('switchFade'), Boolean(fade.on), fadeEv),
+              h('div', { className: `${NS}-actions` }, item('conductor', t('switchConductor'), Boolean(conductor.on), condEv))),
+            h('p', { className: `${NS}-muted` }, t('switchHint')),
+            h('p', { className: `${NS}-muted` }, `${t('source')}: POST /switches · POST /switches/save {which,on}`)));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // 保留视图：花费（costs 原样保留——DESIGN D6，入口移入浮层导航）
+    // ─────────────────────────────────────────────────────────────────────
+
+    function createCostsView(ui) {
+      const { React: R, h: hh, NS: ns, t, callGet, report, dash, chip: ch } = ui;
+      const [data, setData] = R.useState(null);
+      const [note, setNote] = R.useState(null);
+
+      R.useEffect(() => {
         let alive = true;
         callGet('costs').then((value) => {
           if (!alive) return;
@@ -633,300 +1330,164 @@ window.__ModuleLoader__.load({
       }, []);
 
       function unavailable(why) {
-        return h('div', { className: `${NS}-costs-empty` },
-          h('p', { className: `${NS}-empty` }, t('costsUnavailable')),
-          h('p', { className: `${NS}-muted` }, t('costsUnavailableDetail')),
-          why ? h('p', { className: `${NS}-muted` }, `${t('costsUnavailableNote')}: ${why}`) : null);
+        return hh('div', { className: `${ns}-costs-empty` },
+          hh('p', { className: `${ns}-empty` }, t('costsUnavailable')),
+          hh('p', { className: `${ns}-muted` }, t('costsUnavailableDetail')),
+          why ? hh('p', { className: `${ns}-muted` }, `${t('costsUnavailableNote')}: ${why}`) : null);
       }
 
       return {
         id: 'costs',
         render() {
-          if (note) return h('div', { className: `${NS}-costs` },
-            h('h3', null, t('costsTitle')),
-            h('p', { className: `${NS}-error` }, `${t('missingRouteLabel')}: ${note}`),
+          if (note) return hh('div', { className: `${ns}-costs` },
+            hh('h3', null, t('costsTitle')),
+            hh('p', { className: `${ns}-error` }, `${t('missingRouteLabel')}: ${note}`),
             unavailable(null));
-          if (data === null) return h('div', { className: `${NS}-costs` },
-            h('h3', null, t('costsTitle')), h('p', null, t('loading')));
-          if (data.available !== true) return h('div', { className: `${NS}-costs` },
-            h('h3', null, t('costsTitle')), unavailable(dash(data.note)));
-
-          // available:true 才走表格；缺字段一律 dash()，不补 0
+          if (data === null) return hh('div', { className: `${ns}-costs` },
+            hh('h3', null, t('costsTitle')), hh('p', null, t('loading')));
+          if (data.available !== true) return hh('div', { className: `${ns}-costs` },
+            hh('h3', null, t('costsTitle')), unavailable(dash(data.note)));
           const items = Array.isArray(data.items) ? data.items : [];
-          if (items.length === 0) return h('div', { className: `${NS}-costs` },
-            h('h3', null, t('costsTitle')), unavailable(t('noGates')));
-          return h('div', { className: `${NS}-costs` },
-            h('h3', null, `${t('costsTitle')} (${items.length})`),
-            h('table', { className: `${NS}-cost-table` },
-              h('thead', null, h('tr', null,
-                h('th', null, t('costsScope')), h('th', null, t('costsTokens')),
-                h('th', null, t('costsUsd')), h('th', null, t('costsAt')))),
-              h('tbody', null, items.map((c, i) => h('tr', { key: i },
-                h('td', null, dash(c.scope || c.work || c.unit)),
-                h('td', null, dash(c.tokens)),
-                h('td', null, dash(c.usd)),
-                h('td', { title: dash(c.at) }, dash(c.at))))),
-            ),
-            h('p', { className: `${NS}-muted` }, chip(t('costsAt'), 'GET /api/content-company/costs')));
+          if (items.length === 0) return hh('div', { className: `${ns}-costs` },
+            hh('h3', null, t('costsTitle')), unavailable(t('noCosts')));
+          return hh('div', { className: `${ns}-costs` },
+            hh('h3', null, `${t('costsTitle')} (${items.length})`),
+            hh('table', { className: `${ns}-cost-table` },
+              hh('thead', null, hh('tr', null,
+                hh('th', null, t('costsScope')), hh('th', null, t('costsTokens')),
+                hh('th', null, t('costsUsd')), hh('th', null, t('costsAt')))),
+              hh('tbody', null, items.map((c, i) => hh('tr', { key: i },
+                hh('td', null, dash(c.scope || c.work || c.unit)),
+                hh('td', null, dash(c.tokens)),
+                hh('td', null, dash(c.usd)),
+                hh('td', { title: dash(c.at) }, dash(c.at)))))),
+            hh('p', { className: `${ns}-muted` }, ch(t('costsAt'), 'GET /api/content-company/costs')));
         },
       };
     }
 
-    // 内联视图表：id → create(ui) 工厂（与 views/*.js 同源；宿主将来若全局注入同名视图，注入版优先）
-    const INLINE_VIEWS = {
-      focus: createFocusView,
-      tree: createTreeView,
-      gates: createGatesView,
-      seats: createSeatsView,
-      costs: createCostsView,
+    function CostsView(props) {
+      // createCostsView 在组件体内调用（其内部 useState/useEffect 挂在本组件上）
+      const view = createCostsView({ React, h, NS, t: props.t, callGet, report, dash, chip });
+      return view.render(props);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // 注册表（契约测试锚点：window.__DSH_CC_VIEWS__ 含 M0–M11；宿主注入版优先）
+    // ─────────────────────────────────────────────────────────────────────
+
+    const VIEW_COMPONENTS = {
+      M1: WorksView, M2: OverviewView, M3: TopicsView, M4: RecruitView, M5: FlowView,
+      M6: BoardView, M7: SeatsWorkbenchView, M8: DiscussView, M9: DecisionView,
+      M10: StudioView, M11: SwitchBarView, costs: CostsView,
     };
-    // 保留旧装配约定：自注册进全局注册表（只补空缺，不覆盖宿主注入版）
+
+    const INLINE_VIEWS = { M0: ShellView, ...VIEW_COMPONENTS };
     if (typeof window !== 'undefined') {
       const reg = (window.__DSH_CC_VIEWS__ = window.__DSH_CC_VIEWS__ || {});
       for (const viewId of Object.keys(INLINE_VIEWS)) {
         if (typeof reg[viewId] !== 'function') reg[viewId] = INLINE_VIEWS[viewId];
       }
+      try { window.__DSH_CC_BUILD_TAG__ = BUILD_TAG; } catch { /* ignore */ }
     }
 
-    // 视图装载：全局注册表（宿主注入优先）→ 本文件内联表 → null（调用方显示 missing-view:<name>）。
-    // 旧版还会按相对路径 require views 文件，但宿主 require 不解析未注册的 specifier（直接 throw），
-    // 那条分支在宿主里从未成功过，已移除。
-    function loadView(name) {
-      const reg = (typeof window !== 'undefined' && window.__DSH_CC_VIEWS__) || null;
-      if (reg && typeof reg[name] === 'function') return reg[name];
-      if (typeof INLINE_VIEWS[name] === 'function') return INLINE_VIEWS[name];
-      return null;
+    // token CSS（暖纸/墨字/主按钮/朱印——朱印只用于「已确定/已定稿」）。
+    // 惰性注入：document.head 不存在（node 测试桩）时静默跳过。
+    const CSS = `
+.${NS}-entry{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:inherit;cursor:pointer;font:inherit;padding:6px 8px}
+.${NS}-overlay{position:fixed;inset:0;z-index:9000;display:flex;align-items:stretch;justify-content:flex-end}
+.${NS}-scrim{position:absolute;inset:0;background:rgba(42,38,32,.35)}
+.${NS}-shell{position:relative;display:flex;flex-direction:column;width:min(1080px,94vw);height:100%;background:#f7f2e9;color:#2a2620;box-shadow:-8px 0 32px rgba(42,38,32,.25);font-size:14px;line-height:1.5}
+.${NS}-topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #d8cfbf;background:#f1e9db}
+.${NS}-topbar-title{font-size:16px}
+.${NS}-work-select,.${NS}-operator-input,.${NS}-input{background:#fffdf8;border:1px solid #d8cfbf;border-radius:6px;color:#2a2620;padding:5px 8px;font:inherit;max-width:220px}
+.${NS}-operator{display:inline-flex;align-items:center;gap:4px;color:#8a8177}
+.${NS}-close{margin-left:auto;background:none;border:1px solid #d8cfbf;border-radius:6px;color:inherit;cursor:pointer;padding:4px 10px}
+.${NS}-body{display:flex;flex:1;min-height:0}
+.${NS}-nav{display:flex;flex-direction:column;gap:2px;padding:10px 6px;border-right:1px solid #d8cfbf;background:#f1e9db;overflow-y:auto}
+.${NS}-nav-item{background:none;border:none;border-radius:6px;color:#2a2620;cursor:pointer;font:inherit;padding:7px 12px;text-align:left}
+.${NS}-nav-item.is-now{background:#0a6cc2;color:#fff}
+.${NS}-content{flex:1;min-width:0;overflow-y:auto;padding:14px 18px}
+.${NS}-view h3{margin:0 0 10px}
+.${NS}-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.${NS}-card{background:#fffdf8;border:1px solid #d8cfbf;border-radius:8px;display:flex;flex-direction:column;gap:6px;padding:10px 12px}
+.${NS}-card.is-error{border-color:#b03a2e}
+.${NS}-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.${NS}-badge{background:#efe6d5;border-radius:999px;color:#2a2620;font-size:12px;padding:1px 8px}
+.${NS}-pill{border-radius:999px;font-size:12px;padding:1px 8px;background:#efe6d5}
+.${NS}-pill.is-busy{background:#0a6cc2;color:#fff}
+.${NS}-muted{color:#8a8177}
+.${NS}-ok{color:#2e7d4f}
+.${NS}-warn{color:#a6611a}
+.${NS}-error{color:#b03a2e}
+.${NS}-seal{border:2px solid #b03a2e;border-radius:6px;color:#b03a2e;font-weight:700;padding:0 6px;transform:rotate(-4deg)}
+.${NS}-focusbar{display:flex;gap:16px;background:#fffdf8;border:1px solid #d8cfbf;border-radius:8px;margin-bottom:10px;padding:8px 12px}
+.${NS}-track{display:flex;gap:8px;flex-wrap:wrap}
+.${NS}-track-stage{background:#fffdf8;border:1px solid #d8cfbf;border-radius:8px;color:#2a2620;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit;min-width:120px;padding:8px 10px;text-align:left}
+.${NS}-track-stage.is-active{border-color:#0a6cc2}
+.${NS}-track-stage.is-finalized{border-color:#b03a2e}
+.${NS}-track-stage.is-locked{opacity:.55}
+.${NS}-track-stage.is-now{outline:2px solid #0a6cc2}
+.${NS}-stage-detail{background:#fffdf8;border:1px solid #d8cfbf;border-radius:8px;margin-top:10px;padding:8px 12px}
+.${NS}-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.${NS}-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.${NS}-primary{background:#0a6cc2;border:none;border-radius:6px;color:#fff;cursor:pointer;font:inherit;padding:6px 12px}
+.${NS}-primary:disabled{opacity:.5;cursor:default}
+.${NS}-board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.${NS}-board-col{background:#f1e9db;border:1px solid #d8cfbf;border-radius:8px;display:flex;flex-direction:column;gap:8px;min-height:180px;padding:8px}
+.${NS}-list{display:flex;flex-direction:column;gap:4px;margin:0;padding:0 0 0 16px}
+.${NS}-link{background:none;border:none;color:#0a6cc2;cursor:pointer;font:inherit;padding:0;text-decoration:underline}
+.${NS}-gate-check{align-items:center;display:inline-flex;gap:4px;margin-right:12px}
+.${NS}-flow-stage{border-bottom:1px dashed #d8cfbf;padding:8px 0}
+.${NS}-switchbar{display:flex;flex-direction:column;gap:8px}
+.${NS}-switch{align-items:center;display:inline-flex;gap:6px}
+.${NS}-switch button{background:#efe6d5;border:1px solid #d8cfbf;border-radius:999px;color:#2a2620;cursor:pointer;font:inherit;padding:2px 10px}
+.${NS}-switch.is-on button{background:#0a6cc2;border-color:#0a6cc2;color:#fff}
+.${NS}-switchbar.is-compact .${NS}-actions{margin:0}
+.${NS}-pre{background:#2a2620;border-radius:8px;color:#f7f2e9;font-size:12px;max-height:260px;overflow:auto;padding:8px 10px;white-space:pre-wrap}
+.${NS}-pre.is-after{border:1px dashed #8a8177}
+.${NS}-notes{display:flex;flex-direction:column;gap:4px;list-style:none;margin:0 0 10px;padding:0}
+.${NS}-note{border-radius:6px;font-size:13px;padding:4px 10px}
+.${NS}-note.is-info{background:#efe6d5}
+.${NS}-note.is-ok{background:#dff0e5;color:#2e7d4f}
+.${NS}-note.is-error{background:#f6dcd8;color:#b03a2e}
+.${NS}-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.${NS}-tab{background:#fffdf8;border:1px solid #d8cfbf;border-radius:999px;color:#2a2620;cursor:pointer;font:inherit;padding:4px 12px}
+.${NS}-tab.is-now{background:#0a6cc2;border-color:#0a6cc2;color:#fff}
+.${NS}-empty{color:#8a8177}
+.${NS}-foot{color:#8a8177;display:flex;gap:10px;font-size:12px;padding:8px 14px}
+.${NS}-reload{background:none;border:1px solid #d8cfbf;border-radius:6px;color:inherit;cursor:pointer;font:inherit;padding:2px 10px}
+.${NS}-cost-table{border-collapse:collapse;width:100%}
+.${NS}-cost-table td,.${NS}-cost-table th{border-bottom:1px solid #d8cfbf;padding:4px 8px;text-align:left}
+`;
+
+    function injectCss() {
+      try {
+        if (typeof document === 'undefined' || !document.head || !document.head.appendChild) return;
+        if (document.getElementById && document.getElementById(`${NS}-css`)) return;
+        const el = document.createElement('style');
+        el.id = `${NS}-css`;
+        el.textContent = CSS;
+        document.head.appendChild(el);
+      } catch { /* CSS 注入失败不阻塞功能 */ }
     }
-
-    // create(ui) 内部会调 useState，所以必须在组件体内执行——
-    // 直接在外层调用会让 Panel 的 hook 数量随页签切换而变化（React 报错）。
-    // ViewHost 把 hook 状态装在自己身上，切页签 = 重挂载，互不污染。
-    function ViewHost(props) {
-      const view = props.create(props.ui);
-      return h('div', { className: `${NS}-view ${NS}-view-${view.id || props.name}` }, view.render(props));
-    }
-
-    // 席位状态列表格：claimedAt / lastHandoffAt / stuckSince / sessionRef
-    // 四列都由 dash() 兜底，后端回 null 时显示「—」（不显示空、也不显示 0）。
-    // views/seats.js 装载不到时的兜底渲染；两处的列定义一致。
-    function SeatsTable(props) {
-      const { state, t } = props;
-      const seats = state.seats || [];
-      if (seats.length === 0) return h('p', { className: `${NS}-empty` }, t('noSeats'));
-      return h('table', { className: `${NS}-seat-table` },
-        h('thead', null, h('tr', null,
-          h('th', null, t('seats')), h('th', null, t('seatStatus')), h('th', null, t('seatWork')),
-          h('th', null, t('waCol')),
-          h('th', null, t('claimedAt')), h('th', null, t('lastHandoffAt')),
-          h('th', null, t('stuckSince')), h('th', null, t('session'))))),
-        h('tbody', null, seats.map((s) => h('tr', { key: s.slug },
-          h('td', null, `${s.name} · ${s.kind}`),
-          h('td', null, `${t(s.status || 'idle')}${s.stage ? ` · ${s.stage}` : ''}`),
-          h('td', null, dash(s.currentWork)),
-          h('td', {
-            className: `${NS}-wa-${writeScope(s).kind}`,
-            title: writeScope(s).paths.join('\n'),
-          }, writeScope(s).kind === 'contract'
-            ? `${t('waByContract').replace('{n}', writeScope(s).paths.length)}`
-            : writeScope(s).kind === 'none' ? t('waNone')
-              : writeScope(s).kind === 'undeclared' ? t('waUndeclared') : t('waPending')),
-          h('td', { title: dash(s.claimedAt) }, s.claimedAt ? `${age(s.claimedAt) || DASH}` : DASH),
-          h('td', { title: dash(s.lastHandoffAt) }, s.lastHandoffAt ? `${age(s.lastHandoffAt) || DASH}` : DASH),
-          h('td', { title: dash(s.stuckSince) }, s.stuckSince ? `${age(s.stuckSince) || DASH}${s.stuckAtGate ? ` · ${s.stuckAtGate}` : ''}` : DASH),
-          h('td', null, s.sessionRef
-            ? h('a', { href: `#/session/${s.sessionRef}` }, t('openSession'))
-            : t('noSession')))));
-    }
-
-    // 席位写权边界（index.js:239-248 投影出的两个字段）：
-    // writeAuthority 只有 'none'（零写权岗）与 null（该岗未声明，按 output_contract.paths 判定）两种值。
-    // 语义红线：null ≠ 无权限 —— lib 侧对「零写权」和「未声明但有契约路径」的打回行为不同，
-    // 所以这里绝不把 null 渲染成「无权限」；字段整体缺失（老数据）走 pending 占位，不编语义。
-    function writeScope(seat) {
-      const hasAuth = Object.prototype.hasOwnProperty.call(seat, 'writeAuthority');
-      const hasPaths = Object.prototype.hasOwnProperty.call(seat, 'authorizedPaths');
-      if (!hasAuth && !hasPaths) return { kind: 'pending', paths: [] };
-      const paths = Array.isArray(seat.authorizedPaths) ? seat.authorizedPaths : [];
-      if (seat.writeAuthority === 'none') return { kind: 'none', paths };
-      if (seat.writeAuthority == null) {
-        return paths.length ? { kind: 'contract', paths } : { kind: 'undeclared', paths };
-      }
-      return { kind: 'pending', paths }; // 未知取值：如实标未识别，不猜
-    }
-
-    function WriteScopeBlock(props) {
-      const { state, t } = props;
-      const seats = state.seats || [];
-      if (seats.length === 0) return null;
-      const label = (sc) => (sc.kind === 'none' ? t('waNone')
-        : sc.kind === 'contract' ? `${t('waByContract').replace('{n}', sc.paths.length)}`
-          : sc.kind === 'undeclared' ? t('waUndeclared') : t('waPending'));
-      return h('div', { className: `${NS}-wa-block` },
-        h('h3', null, t('waTitle')),
-        h('p', { className: `${NS}-muted` }, t('waHint')),
-        h('table', { className: `${NS}-wa-table` },
-          h('thead', null, h('tr', null,
-            h('th', null, t('seats')), h('th', null, t('waCol')), h('th', null, t('waPaths')))),
-          h('tbody', null, seats.map((s) => {
-            const sc = writeScope(s);
-            return h('tr', { key: `wa-${s.slug}` },
-              h('td', null, `${s.name} · ${s.kind}`),
-              h('td', { className: `${NS}-wa-${sc.kind}` }, label(sc)),
-              h('td', null, sc.paths.length
-                ? h('span', { className: `${NS}-wa-paths` }, sc.paths.map((p) => h('code', { key: p }, p)))
-                : DASH));
-          }))));
-    }
-
-    function Panel(ctx) {
-      const t = ctx.locale.bind(NS);
-      const [state, setState] = React.useState(null);
-      const [error, setError] = React.useState(null);
-      const [tick, setTick] = React.useState(0);
-      const [tab, setTab] = React.useState('focus');
-      const [notes, setNotes] = React.useState([]);
-      // 工作台 A 的两块数据：nextMap（今日焦点逐作品的下一步）、tree/costs（各自路由）
-      const [nextMap, setNextMap] = React.useState({});
-      const [tree, setTree] = React.useState(null);
-      const [costs, setCosts] = React.useState(null);
-      const [costsErr, setCostsErr] = React.useState(null);
-
-      React.useEffect(() => {
-        let alive = true;
-        setState(null); setError(null);
-        setNextMap({}); setTree(null); setCosts(null); setCostsErr(null);
-        // state 是主数据：失败才整页报错（保持原行为）
-        call('state', {}).then((value) => {
-          if (!alive) return;
-          setState(value);
-          // next 按作品逐个取，组装成 {[work]: next}；单个失败只让那一项为 null，
-          // 不牵连整页（focus.js 的 NextLine 见 null 会显示「读取中…」）
-          (value.works || []).reduce((chain, w) => chain.then((acc) => (
-            call('next', { work: w.work })
-              .then((n) => { acc[w.work] = n; return acc; })
-              .catch((e) => { report('missing-route:next', `work=${w.work}: ${e.message}`); acc[w.work] = null; return acc; })
-          )), Promise.resolve({}))
-            .then((map) => { if (alive) setNextMap(map); });
-        }).catch((e) => { if (alive) setError(e.message); });
-        // 路由未上线：只 /diag 回报 + 视图自己兜底，绝不本地造数据
-        callGet('tree').then((v) => { if (alive) setTree(v); })
-          .catch((e) => { if (alive) { setTree(null); report('missing-route:tree', e.message); } });
-        callGet('costs').then((v) => { if (alive) setCosts(v); })
-          .catch((e) => { if (alive) { setCosts(null); setCostsErr(e.message); report('missing-route:costs', e.message); } });
-        return () => { alive = false; };
-      }, [tick]);
-
-      // 视图只通过 ui.toast 说话，状态集中在这里（最多留 4 条）
-      React.useEffect(() => {
-        const fn = (message, kind) => setNotes((prev) => [...prev.slice(-3), { key: `${Date.now()}-${prev.length}`, message, kind }]);
-        noteListeners.add(fn);
-        return () => { noteListeners.delete(fn); };
-      }, []);
-
-      // views/focus.js 调 ui.costChip(state)：costs 路由缺失或 available:false 时只标状态，
-      // 绝不编造数字；有流水时按 items 合计 tokens（字段名与 views/costs.js 一致）。
-      const costChip = (st) => {
-        const c = costs || (st && st.costs) || null;
-        if (!c || c.available !== true) {
-          return chip(t('costsTitle'), costsErr ? t('pendingRoute') : t('noCosts'));
-        }
-        const items = c.items || c.entries || [];
-        const total = items.reduce((n, i) => n + (Number(i.tokens) || 0), 0);
-        return chip(t('costsTitle'), total ? `${total} ${t('costsTokens')}` : t('noCosts'));
-      };
-
-      const refresh = () => setTick((n) => n + 1);
-      // 喂给 views/*.js 的共享工厂：视图里不许各自复制一份这些助手
-      const ui = {
-        React, h, NS, t, call, callGet, report, chip, dash, age, toast, refresh,
-        StageBar, SeatsTable, GATE_LABELS, DASH, lineStages, costChip, writeScope,
-      };
-
-      if (error) {
-        return h('section', { className: NS },
-          h('h2', null, t('title')),
-          h('p', { className: `${NS}-error` }, `${t('error')}: ${error}`),
-          h('button', { onClick: refresh }, t('retry')));
-      }
-      if (!state) return h('section', { className: NS }, h('h2', null, t('title')), h('p', null, t('loading')));
-
-      const gateCount = (state.works || []).reduce((n, w) => n + ((w.pendingHumanGates || []).length ? 1 : 0), 0);
-
-      const TABS = [
-        ['focus', t('tabFocus')], ['works', t('tabWorks')], ['seats', t('tabSeats')],
-        ['tree', t('tabTree')],
-        ['gates', `${t('tabGates')}${gateCount ? ` (${gateCount})` : ''}`], ['costs', t('tabCosts')],
-      ];
-      // nextMap / tree / costs 由 Panel 统一取（fail-open），视图只读 props，不自己发请求
-      const props = { state, ui, refresh, nextMap, tree, costs };
-      let body;
-      if (tab === 'works') {
-        body = (state.works || []).length === 0
-          ? h('p', { className: `${NS}-empty` }, t('noWorks'))
-          : h('ul', { className: `${NS}-works` }, (state.works || []).map((w) => h('li', { key: w.work },
-            h('div', { className: `${NS}-work-head` }, h('b', null, w.work), h('span', null, `${t('stage')}: ${w.stage}`)),
-            StageBar({ stage: w.stage }),
-            (w.missingInputs || []).length
-              ? h('p', { className: `${NS}-missing` }, `${t('missing')}: ${w.missingInputs.map((m) => `${m.stage}→${m.files.join(',')}`).join(' | ')}`)
-              : null,
-            (w.pendingHumanGates || []).length
-              ? h('p', { className: `${NS}-gates` }, `${t('humanGates')}: ${w.pendingHumanGates.join(', ')}`)
-              : null)));
-      } else if (tab === 'seats') {
-        // 写权边界区块由 Panel 自己渲染：views/seats.js 装载成功时也能看到，
-        // 不必改 views/seats.js（视图只负责它自己的那张表）。
-        const create = loadView('seats');
-        body = h('div', { className: `${NS}-seat-wrap` },
-          create
-            ? h(ViewHost, { key: `seats-${tick}`, name: 'seats', create, ui, ...props })
-            : SeatsTable({ state, t }),
-          WriteScopeBlock({ state, t }));
-      } else {
-        // focus | tree | gates | costs 全部走同一装载路径：注册表优先 → require 兜底；
-        // 装载不到只提示 missing-view:<name>，视图内部的路由缺失自己 fail-open（不白屏、不假成功）
-        const name = tab; // focus | tree | gates | costs
-        const create = loadView(name);
-        body = create
-          ? h(ViewHost, { key: `${name}-${tick}`, name, create, ui, ...props })
-          : h('p', { className: `${NS}-empty` }, `${t('viewUnavailable')}: missing-view:${name}`);
-      }
-
-      return h('section', { className: NS },
-        h('h2', null, t('title')),
-        h('div', { className: `${NS}-chips` },
-          chip(t('works'), state.counts && state.counts.works),
-          chip(t('seats'), state.counts && state.counts.seats),
-          chip(t('handoffs'), state.counts && state.counts.handoffs),
-          chip(t('knowledge'), state.counts && state.counts.knowledge),
-          chip(t('humanGates'), gateCount)),
-        h('div', { className: `${NS}-tabs` }, TABS.map(([id, label]) => h('button', {
-          key: id, className: `${NS}-tab${tab === id ? ' is-now' : ''}`,
-          onClick: () => setTab(id),
-        }, label))),
-        h('div', { className: `${NS}-tab-body` }, body),
-        notes.length
-          ? h('ul', { className: `${NS}-notes` }, notes.map((n) => h('li', { key: n.key, className: `${NS}-note is-${n.kind}` }, n.message)))
-          : null,
-        h('p', { className: `${NS}-foot` },
-          `worksRoot: ${(state.config && state.config.worksRoot) || '—'} `,
-          h('button', { className: `${NS}-reload`, onClick: refresh }, t('reload'))));
-    }
+    injectCss();
 
     function apply(ctx) {
-      report('apply', `enter; slotNames=${JSON.stringify(Object.keys(ctx.slots || {}))}`);
+      report('apply', `enter; slotNames=${JSON.stringify(Object.keys((ctx && ctx.slots) || {}))}`);
       ctx.effect(() => ctx.locale.register(NS, { zh: DICT.zh, en: DICT.en }), `${NS}: dictionaries`);
-      const t = ctx.locale.bind(NS);
-      ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-        name: 'sidebar.panellist', id: NS, order: 30, label: () => t('title'), locale: NS,
-      }, SeatIcon));
-      // 对齐 dsh-guizang-design 的可用写法：register(描述符, 组件)，
-      // 描述符只留 name/key；翻译用闭包里的 t，不靠宿主传 props。
-      ctx.slots.inject('main', () => ctx.slots.register({
-        name: 'main', key: NS,
-      }, () => Panel(ctx)));
+      lang.t = ctx.locale.bind(NS);
+      // 两段式 slot（AC-15 硬判据：inject 参数与 register.name 逐字同名）
+      ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+        name: 'sidebar.footer.action', id: 'content-company', order: 10, label: () => '小说工作台', locale: NS,
+      }, () => h(Entry)));
+      ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay', id: 'content-company-panel', order: 26,
+      }, () => h(ShellView)));
       report('apply', 'both injections registered');
     }
 
-    return { name: 'content-company', inject: ['slots', 'locale'], apply };
+    return { name: 'content-company', inject: ['slots', 'locale'], apply, BUILD_TAG };
   },
 });
+}

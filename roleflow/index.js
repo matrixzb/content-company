@@ -35,7 +35,19 @@ import { loadIdentityHost, resolvePerson } from './lib/identity.mjs';
 //   storage（lib/store.mjs:58 ctx.get('storage')）+ 其 json 后端。
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
 
-export const ROUTES = { overview: '/api/roleflow/overview' };
+/**
+ * HTTP 路由清单（AC-9：拍板台的写路径全部有 GUI transport，但**工具面保持 21 不变**——
+ * 路由只是 transport，校验链与 whoami 身份闸逐字复用 lib/host.mjs，绝不二次实现）。
+ * commit/reject/revise/close/inbox 五条与同名工具走同一批 host 函数 + 同一 identityDeps。
+ */
+export const ROUTES = {
+  overview: '/api/roleflow/overview',
+  commit: '/api/roleflow/commit',
+  reject: '/api/roleflow/reject',
+  revise: '/api/roleflow/revise',
+  close: '/api/roleflow/close',
+  inbox: '/api/roleflow/inbox',
+};
 
 export function apply(ctx, config = {}) {
   const cfg = config || {};
@@ -127,7 +139,10 @@ export function apply(ctx, config = {}) {
   /** 打回续问（AC-10/11）：向 subagent_ref 原会话推反馈（同一会话续问、不新建子代理）；
    *  ref 缺失/会话失效 ⇒ 降级收件箱给提案人记一行（TECHNICAL §2.4 步③：打回不断线）。
    *  成功推送不另落 inbox——续问内容已入 reworks 账、会话消息本身即送达凭证。
-   *  任何异常不冒泡（AC-8 同义）。 */
+   *  任何异常不冒泡（AC-8 同义）。
+   *  ★ 返回值契约（/api/roleflow/reject 路由要把它放进 followup 字段，AC-9）：
+   *    成功 ⇒ {ok:true, session:ref}；降级 ⇒ {ok:false, degraded:'inbox', reason}。
+   *    工具 handler 忽略返回值（roleflow_decision_reject 行为零变化）。 */
   const rejectFollowup = async (kv, result) => {
     try {
       const d = (result && result.decision) || {};
@@ -149,7 +164,7 @@ export function apply(ctx, config = {}) {
           ...base, channel: 'inbox', result: 'skipped',
           reason: 'subagent_ref 缺失（无法向原会话续问，收件箱承载；AC-10 打回不断线）',
         });
-        return;
+        return { ok: false, degraded: 'inbox', reason: 'subagent_ref 缺失，收件箱承载' };
       }
       const reworks = Array.isArray(d.reworks) ? d.reworks : [];
       const last = reworks.length ? reworks[reworks.length - 1] : null;
@@ -165,8 +180,13 @@ export function apply(ctx, config = {}) {
           ...base, channel: `subagent:${ref}`, result: 'failed',
           reason: `原会话投递失败（${push.reason || '未知'}），收件箱承载（AC-11 明示原因）`,
         });
+        return { ok: false, degraded: 'inbox', reason: `原会话投递失败（${push.reason || '未知'}），收件箱承载` };
       }
-    } catch { /* 续问环节异常不冒泡 */ }
+      return { ok: true, session: ref };
+    } catch (error) {
+      // 续问环节异常不冒泡（AC-8），但路由侧要能看到降级事实：收件箱已尽力、原因如实记。
+      return { ok: false, degraded: 'inbox', reason: `续问环节异常：${error && error.message ? error.message : error}` };
+    }
   };
 
   const handlers = {
@@ -298,4 +318,75 @@ export function apply(ctx, config = {}) {
       });
     },
   }), `${NS}: routes`);
+
+  // ---- AC-9：拍板台的 GUI transport（5 条决策路由）------------------------------------
+  // ★ 与工具面同一批 host 函数 + 同一 identityDeps（whoami→比对 askedFill→not_asked+审计），
+  //   路由层零业务逻辑：只做 body 解析、withStore 归一、Response 包装。
+  //   身份解析不到 ⇒ identity_unavailable；不一致 ⇒ not_asked（host 层已落审计行），
+  //   绝不代批——这两条语义与 roleflow_commit 等工具逐字同源（M4 不回退）。
+  const route = (routePath, handler) => {
+    ctx.effect(() => ctx.connection.fetch.register({
+      path: routePath,
+      methods: ['POST'],
+      requestBody: 'buffered',
+      async fetch(request) {
+        let body = {};
+        try { body = await request.json(); } catch { body = {}; }
+        try {
+          const value = await withStore((kv) => handler(body || {}, kv));
+          return new Response(JSON.stringify(value), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        } catch (error) {
+          return new Response(JSON.stringify({ ok: false, error: { message: error.message } }), {
+            status: 400,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+      },
+    }), `${NS}: routes ${routePath}`);
+  };
+
+  /** 批准：与 roleflow_commit 同一分派（transfer ⇒ acceptTransfer，其余 ⇒ commitDecision）。 */
+  route(ROUTES.commit, async (body, kv) => {
+    const d = await getDecision(kv, body.decisionId);
+    if (!d) {
+      return {
+        ok: false, rule: 'decision_not_found', why: '没有这条决策',
+        error: '没有这条决策（decision_not_found）：先 roleflow_task_board 看 pending 里的 id',
+      };
+    }
+    return d.type === 'transfer'
+      ? acceptTransfer(kv, body, identityDeps)
+      : commitDecision(kv, body, identityDeps);
+  });
+
+  /** 打回：回执 {ok, value, followup}——followup 明示续问成功（session）还是降级收件箱（reason）。 */
+  route(ROUTES.reject, async (body, kv) => {
+    const r = await rejectDecision(kv, body, identityDeps);
+    if (!r || r.ok !== true) return r || { ok: false, rule: 'no_result', why: 'rejectDecision 无结果' };
+    const followup = await rejectFollowup(kv, r);
+    return {
+      ok: true,
+      value: r.decision || null,
+      followup: followup || { ok: false, degraded: 'inbox', reason: '续问未产生结果（异常已被捕获）' },
+    };
+  });
+
+  /** 原地再提交：更新同一记录（不新建提案），与 roleflow_decision_revise 同链。 */
+  route(ROUTES.revise, (body, kv) => reviseDecision(kv, body, identityDeps));
+
+  /** 关闭：仅 pending 可关，与 roleflow_decision_close 同链。 */
+  route(ROUTES.close, (body, kv) => closeDecision(kv, body, identityDeps));
+
+  /** 收件箱（只读）：与 roleflow_decision_inbox 同过滤口径。 */
+  route(ROUTES.inbox, async (body, kv) => ({
+    ok: true,
+    items: await listInbox(kv, {
+      humanId: body.human || null,
+      askedFill: body.askedFill || null,
+      undeliveredOnly: body.undeliveredOnly === true,
+    }),
+  }));
 }

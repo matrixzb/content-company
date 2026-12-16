@@ -229,20 +229,67 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 初判：后端多数已有——content-company 网文线 9 阶段流水线/36 席位、roleflow 岗位层＋M4 决策队列（拍板台后端）、novel-fade（长篇记忆开关）、cue（故事总控）；缺的是统一工作台前端＋各开关接线＋创作讨论/题材确定两流程。
 - 下一步：摸底专家库契约＋面板架构 → 给用户分阶段范围提案 → 确认 → 开工（大需求，预计走 teamflow）。
 
+【小说工作台·摸底完成（m01260 方向的底座盘点）】参照物已定位：**dev-workbench**（已装于「 Software Development Workspace」）＝基于 makooslee/dsh-company v0.7.0 克隆改造，核心＝专家库招募（dsh-expert-library 900 人）＋认单制派工（devbench_dispatch）＋并行执行＋团队时间线＋3D 办公室＋工作流编排，面板 9 页签（办公室/量化/名册/专家库/群组/架构/工作流/任务）。**dsh-novel-workbench v3.4.2** 也已装，但它是「写作力学」工作台（写作包/章节看板/候选稿抽卡/成品书库/情节体检），**不是团队编排**——与用户要的不是一回事，可作下游衔接。八席网文专家（总编/主笔/设定圣经/运营/读者模拟/连续性校对/审稿人/去味改写）已在专家库 custom-experts。novel-fade＝长篇记忆开关、cue/conductor＝故事总控，均可接线。方案方向：克隆 dev-workbench 造「小说创作工作台」，分阶段（MVP＝专家招募＋认单派工＋时间线；P2＝工作流/拍板台/双开关；P3＝创作讨论/题材确定/与 novel-workbench 衔接）。待用户确认范围后开工。
+
+【小说工作台·开工（teamflow 已启动）】用户拍板：不另起炉灶，**升级 content-company 成小说创作总工作台**——吸收①创作讨论②题材确定③专家招募④流程设定⑤任务分工⑥各岗位工作⑦团队内部讨论⑧拍板台⑨长篇记忆开关⑩故事总控开关＋小说工坊写作力学＋roleflow 身份/角色/权限，借鉴 dev-workbench 专家库招募与认单派工；工作流做成小说编写流水线（题材→大纲→章节→修订→发布）。分支决策：先提交台账（commit 5b5dca4）再建特性分支。**teamflow 已启动 runId=tf-mxowad5u-df6jsf**（needDesign=true，branchPolicy=new），后台跑 PRD→设计→技术→开发→QA→验收。本会话按流水线规矩**停手不自行实现**，等官方完成汇报，用 teamflow_status 查进度。
+
+【小说工作台·PRD 完成待批】teamflow runId=tf-mxowad5u-df6jsf PRD 阶段完成（全文 docs/teamflow/20261216-r2-novel-writing-workbench/PRD.md），run 停在 PRD 之后等**用户**批准确认单：验收条件 12/23（AC-1 流水线总览/AC-2 题材确定/AC-4 专家招募/AC-5 流程设定/AC-6 认单派工/AC-7 岗位工作台/AC-9 拍板台/AC-12 写作力学整合＝P0，AC-3/8/10/11＝P1），待拍板 4 主观项（①写作力学整合 bridge vs 深度移植，缺省 bridge ②视觉风格 小说工坊质感 vs 公司看板，缺省小说工坊质感 ③挂载形态 侧栏+shell.overlay 浮层 vs tab 内嵌，缺省浮层 ④题材来源 手动+讨论两者都留，缺省两者都留），每条带推荐缺省。**批准＝立即开始写代码**（设计→技术→开发→QA→验收），不是继续讨论；此步只能由人决定，不可替用户批准。本会话已按转述规范（清单＋一张汇总选择卡）转述，等用户拍板后调 teamflow_resume。
+
+【小说工作台·PRD 已批准开工】用户拍板(m01354)「全部按缺省开工」：批准 PRD 4 主观项（①写作力学整合＝bridge 起步 ②视觉＝小说工坊质感 ③挂载＝侧栏＋shell.overlay 浮层 ④题材来源＝手动＋讨论两者都留）＋3 事实假设（复用扩展既有 38 席位表／novel-workbench·conductor·fade 三独立插件保留并存／小说数据仍存 novel-workbench 作品目录，工作台只索引不复制存储）。已调 teamflow_resume(runId=tf-mxowad5u-df6jsf)，流水线从断点「design」续跑（设计→技术→开发→QA→验收，后台运行）。批准＝开始写代码，真实改动将落工作区。本会话等官方汇报、不自行实现；后续若有需拍板项或安装待办（profile 目录 pnpm add）再处理。
+
+【小说工作台·转新会话交接】用户要求写一段可贴进新会话的交接话术以继续后续工作（本会话水位高，拟转新会话推进）。已提供。流水线状态不变：teamflow runId=tf-mxowad5u-df6jsf，PRD 已批准（全缺省），从「design」断点续跑后台中（设计→技术→开发→QA→验收）。新会话接手要点：teamflow_status 查进度／teamflow_resume 续跑／等官方汇报不自行实现不 busy-poll／处理拍板项与安装待办（/Users/wingzb/.dsh/profiles/desktop 执行 pnpm add＋重启宿主＋记回滚）／验收通过才合 main／动手前先读 content-company-ledger-memory/LEDGER.md。台账 rev417。
+
+## 2026-12-16 00:57 [1216a] 新会话接手小说工作台流水线：核查正常——design ✅ / tech 🔄，无需续跑
+- 上一会话（水位高）转新会话接手；本会话开局按交接指令查岗。
+- teamflow_status(tf-mxowad5u-df6jsf) 实测：status=running、humanIntervention=false；阶段进度 PRD ✅ → design ✅（耗时约 7.4 分钟）→ tech 🔄（高级全栈工程师·技术方案，查岗时刚启动约 1.6 分钟）。分支 feat/novel-writing-workbench 已从 main 派生；任务夹 docs/teamflow/20261216-r2-novel-writing-workbench/。
+- 结论：未中断 ⇒ 不调 teamflow_resume；按流水线规矩本会话停手——不自行实现、不 busy-poll，等官方完成汇报。
+- 下一步：等 tech→dev→qa→acceptance 各阶段汇报到达后转述用户；中途有拍板项转述用户决定；有安装待办（/Users/wingzb/.dsh/profiles/desktop 执行 pnpm add＋重启宿主＋记回滚 pnpm remove）就处理；验收通过后才合 main。
+
+## 2026-12-16 01:01 [11ab] 台账合规修复（用户选「只补缺的」）：.gitignore 追加记忆目录忽略行
+- 用户回合末选择「修复台账（只补缺的）」⇒ ledger_conform(apply:true) 执行唯一 fixable 项：.gitignore 末尾追加 /content-company-ledger-memory/（覆盖 47-48 行 ! 反选）；其余合规项无需补（manifest 齐、无空目录）。
+- ★ 与 12-13 批准缺省④「记忆目录纳入版本控制」相反——但已跟踪文件不受影响（check-ignore 实测 LEDGER.md 仍 not ignored、改动照常显 dirty）；仅今后新增未跟踪文件会被忽略。如需恢复纳管须删该行（43-45 行注释已预告此情形）。
+- 流水线不受影响：tf-mxowad5u-df6jsf 仍 running（tech 阶段）。
+
+【漫画线盘点·答用户】用户问(m01381)漫画线任务还剩哪些、可否并行。实查 docs/PLAN-ONE-PLUGIN.md §10.6＋§十一:370：P1.5 漫画线（工作台 C）**全部未开工**，4 任务——①代码层开第三条线：`LINES` 加 `'comic'`＋`LINE_STAGES.comic`（十段草案，含新段名 `lettering`）＋works 行 `line:"comic"`＋`docs/stage-map.md` 补对齐条目（硬前提 :338——公司侧现仅 novel 九段／video 画布十态两条序，复用 video 序判漫画会全线误报，必须新增第三条线）；②现有 11 席 `stages` 补 comic 段名（bible-keeper/illustrator/asset-librarian/art-director/screen-writer/generation-operator/reviewer/continuity-editor/cover-designer/post-editor/publisher-tool，复用为主不新建工具席，stage 须在 STAGES 并集内 lib/tools.js:42）；③新增 2 专家 `panel-artist` 分格师（C5 分格脚本，漫画线唯一不可替代岗——分格定阅读节奏，与 storyboard-artist 的 shots 数组语义不同）＋`letterer` 字形对白，建前按 §10.0-③ 声明写目录/工具/闸门三件套（§10.3 的 36 岗口径改 38）；④工作台 C 页面复用一页五区骨架。**先决**：T2 数据回流先落地——但回流三路由代码已就绪(de1cf34)而用户已暂停数据分析线(m00211)，开工前需确认「代码就绪」是否算数。**并行**：①是地基须最先做（定义 comic 线＋段枚举，②③④都引用它），①完成后②③④触及文件大体不相交（既有席位 JSON／新专家文件／前端）可并行；小说工作台流水线 tf-mxowad5u-df6jsf 在同仓 feat/novel-writing-workbench 分支运行中，漫画线另开分支需协调防冲突。
+
+【漫画线·已答复，待用户拍板】漫画线（m01381）已答（任务清单见 rev420）。抛两个待拍板点等用户决定：①先决「T2 数据回流代码就绪(de1cf34)但数据线被暂停(m00211)」是否算满足开工条件、还是先恢复数据线 ②漫画线另开分支与小说流水线 feat/novel-writing-workbench 协调防冲突。等用户拍板是否开工漫画线。另压缩 m01337–m01384（PRD 批准＋交接话术＋漫画线段）为 b27/b28。
+
+本轮无实质更新（漫画线已答、待用户拍板，状态见 rev421；无新增项目进展）。
+
+【新问题·192.168.1.69 GPU 机】用户说(m01423)：漫画线要跑在 192.168.1.69 那台带 2080 显卡的机器上，问「我现在怎样让那台机器上的 DSH 接受后续的工作」。待查：①这条交代在记忆/项目记录里的上下文（当前上下文与已注入 openviking 记忆均未提 192.168.1.69，需搜记忆＋grep 项目核实）②DSH 的远程/多机接受工作能力（可能需 dsh-doc）。漫画线本身仍待拍板（rev421）。Open objectives: 回答 192.168.1.69 DSH 接受工作问题(m01423)。
+
+【.69 查无记录＋A/B 两路已给，等用户拍板】用户问(m01423)怎样让 192.168.1.69（2080 显卡机）上的 DSH 接受后续工作。四处查证（OpenViking 全账号记忆／项目 grep／会话压缩历史／L4 归档用户原话）均无 .69 交代，唯一命中即该问本身——已如实告知。已给两路：**A** .69 装 DSH＋clone 仓库（台账随 git）＋配同一 OpenViking(.200:30000 共享记忆)＋读台账接续（代价：非实时协同）；**B**（推荐，合现有局域网模式）.69 跑 ComfyUI 等生成后端、本机画布插件经自定义供应商指 http://192.168.1.69:端口，编排留本机。另指出 P1.5 代码活不需 .69 可先开工。已抛两问待答：①.69 现状（装没装 DSH／何系统）②选 A 还是 B。漫画线仍待 rev421 两拍板。
+
+【本轮无实质更新】rev424 之后无新工作：.69 两问（现状／选 A 还是 B）已抛给用户，等答复中；漫画线两拍板仍悬。台账＋分流已补（本轮为收尾实检的变相履行记号）。
+
+【.69 定路 A】用户答复(m01469)：.69＝Ubuntu、已装 DSH 桌面版，选**路 A**（在 .69 上跑 DSH 直接干活）。路 A 三要件：①把 content-company 仓库弄到 .69（git clone，台账 LEDGER.md 随 git 走）②.69 的 DSH 配同一 OpenViking（.200:30000、用户 wingzb）→ 长期记忆中心化共享 ③.69 上打开项目开会话、读 LEDGER.md＋交接文档接续。**关键告诫：两台 DSH 非实时协同**——须串行交接（一台干完→commit/push→另一台 pull），别同时改台账（git 冲突）。.69 的 DSH 是全新大脑，靠台账＋记忆重建上下文，不继承本对话。漫画线仍待两拍板（T2 数据回流先决是否算满足／另开分支协调）。
+
+【路 A 步骤已给＋查出先决阻塞】查仓库：origin=github.com/matrixzb/content-company.git，分支 feat/novel-writing-workbench，最新提交 5b5dca4（rev407-413）。★**阻塞**：工作区一大堆未提交——台账已 rev426、teamflow 工作台代码 lib/experts.js|pipeline.js|workbench.js、PRD docs/teamflow/… 全未提交；.69 现在 clone 会拿到旧快照。且这些代码是 teamflow 正在本机写（design/tech 进行中），现在提交＝半成品快照，撞漫画线「另开分支协调」问题。已给路 A 四步（先决 commit+push → .69 clone+checkout → .69 配 OpenViking .200:30000 共享记忆 → 开项目读台账）＋提交三选项（A 现在提交／B 等 teamflow 跑完／C 不急、本机主力 .69 备用、交接时再同步），**建议 C**。等用户定提交方式。
+
+【本轮无实质更新】rev427 之后无新工作：路 A 四步＋提交三选项（建议 C）已发给用户，等其定提交方式；漫画线两拍板仍悬。台账＋分流已补（收尾实检的变相履行记号）。
+
+【.69 定 C·话题收尾】用户选 **C**（m01501）：不急同步，本机主力（teamflow 在跑）、.69 备用，等真要交接时再走 commit→push→pull。路 A 四步＋先决已记（rev427），.69 **暂无需任何动作**。下一笔悬着的是漫画线两拍板（①T2 数据回流先决是否算满足 ②另开分支与 feat/novel-writing-workbench 协调）。
+
+【漫画线②用户选「分支协调」】用户(m01512)对漫画线问题②（要不要另开分支）答「分支协调」——理解为**倾向漫画线走独立分支**、与 teamflow 正在跑的 feat/novel-writing-workbench 隔开防冲突。待办：①具体切点（从 main 切／从 novel 分支切）与时机（现在并行／等 teamflow 跑完合并后再切）需给方案＋用户确认；②问题①「T2 数据回流先决是否算满足」用户**尚未回答**（开工先决）。正查分支结构出方案。漫画线仍不可开工，缺①答案＋②方案确认。
+
+【漫画线②分支协调方案已给】查仓库：feat/novel-writing-workbench **领先 main 0 提交**，小说工作台代码（lib/experts.js|pipeline.js|workbench.js＋改动的 store.js|tools.js）**全未提交**。已给用户协调方案：分支名 `feat/comic-line` **从 main 切**；前提＝先提交小说线（否则两线共碰 store.js|tools.js 必冲突）；顺位配合用户「不急」选择＝答 T2→提交合并小说线→从 main 切 comic-line→开工；**分支现在不先建**。仍缺①「T2 数据回流先决算不算满足」。等用户答 T2 或对方案表态。
+
+【收尾·无实质新增】分支协调方案已录 rev431；现等用户答①「T2 数据回流先决是否满足」——漫画线未开工、feat/comic-line 未建。台账近上限（293/300），下轮若再增须先归档最旧条目。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
-- 2026-12-15 23:50:08 (append) [72a9] +5 行 → 230 行 · revision→412
-- 2026-12-15 23:41:43 (append) [72a9] +3 行 → 225 行 · revision→411
-- 2026-12-15 23:40:57 (append) [72a9] +3 行 → 222 行 · revision→410
-- 2026-12-15 23:39:25 (append) [72a9] +3 行 → 219 行 · revision→409
-- 2026-12-15 23:38:44 (append) [72a9] +3 行 → 216 行 · revision→408
-- 2026-12-15 23:38:08 (append) [72a9] +3 行 → 213 行 · revision→407
-- 2026-12-15 23:37:05 (append) [72a9] +3 行 → 210 行 · revision→406
-- 2026-12-15 23:36:40 (append) [72a9] +3 行 → 207 行 · revision→405
-- 2026-12-15 23:35:50 (append) [72a9] +3 行 → 204 行 · revision→404
-- 2026-12-15 23:35:10 (archive) [72a9] -72 行 → 201 行 · revision→403
-- 2026-12-15 23:31:45 (append) [72a9] +3 行 → 273 行 · revision→402
-- 2026-12-15 23:28:41 (append) [72a9] +6 行 → 270 行 · revision→401
+- 2026-12-16 01:55:12 (append) [72a9] +2 行 → 277 行 · revision→432
+- 2026-12-16 01:53:30 (append) [72a9] +2 行 → 275 行 · revision→431
+- 2026-12-16 01:49:11 (append) [72a9] +2 行 → 273 行 · revision→430
+- 2026-12-16 01:40:48 (append) [72a9] +2 行 → 271 行 · revision→429
+- 2026-12-16 01:35:59 (append) [72a9] +2 行 → 269 行 · revision→428
+- 2026-12-16 01:35:46 (append) [72a9] +2 行 → 267 行 · revision→427
+- 2026-12-16 01:33:42 (append) [72a9] +2 行 → 265 行 · revision→426
+- 2026-12-16 01:28:13 (append) [72a9] +2 行 → 263 行 · revision→425
+- 2026-12-16 01:27:55 (append) [72a9] +2 行 → 261 行 · revision→424
+- 2026-12-16 01:19:44 (append) [72a9] +2 行 → 259 行 · revision→423
+- 2026-12-16 01:16:31 (append) [72a9] +2 行 → 257 行 · revision→422
+- 2026-12-16 01:15:27 (append) [72a9] +2 行 → 255 行 · revision→421
