@@ -1,0 +1,23 @@
+{
+  "note": "外部等待清单——人工维护（唯一手维文件）；每条必须带 from（台账/决策出处）与 since（开始等的日期）。其余看板数据全部自动聚合，不在此维护。",
+  "items": [
+    {
+      "what": "重启 DSH 宿主（加载小说创作工作台＋roleflow safeKey 修复 6831ec9）",
+      "waiter": "用户",
+      "since": "2026-12-15",
+      "from": "LEDGER 12-15 15:02/16:44 条＋12-16 11:34 条"
+    },
+    {
+      "what": "git push（main 领先 origin，提交数见区5 健康度）",
+      "waiter": "用户",
+      "since": "2026-12-15",
+      "from": "LEDGER 12-15 晚＋12-16 条"
+    },
+    {
+      "what": "漫画线两拍板：T2 数据回流是否重启（先决）＋feat/comic-line 分支协调",
+      "waiter": "用户",
+      "since": "2026-12-15",
+      "from": "LEDGER 12-15 晚＋ROADMAP P1.5"
+    }
+  ]
+}
