@@ -151,3 +151,7 @@
 - 2026-12-16 13:03:55 (R) tests/routes-novel.test.js  [read]
 - 2026-12-16 13:04:02 (M) tests/routes-novel.test.js  [edit]
 - 2026-12-16 13:04:02 (M) tests/routes-novel.test.js  [edit]
+- 2026-12-16 13:30:42 (R) board/build.mjs  [read]
+- 2026-12-16 13:31:08 (M) lib/progress-snapshot.mjs  [edit]
+- 2026-12-16 13:31:27 (R) client/panel.js  [read]
+- 2026-12-16 13:31:35 (M) client/panel.js  [edit]
