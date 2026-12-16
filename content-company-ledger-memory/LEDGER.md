@@ -259,11 +259,17 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 【小说工作台·.gitignore 恢复入库（a5a88d5）＋台账深清理④（rev435）】① 用户拍板「修，恢复入库」→ 移除 ledger 插件写回 .gitignore 的 /content-company-ledger-memory/ 覆盖行（原54行），用户反选（47-48行 !）重新生效、记忆目录恢复可追踪；提交 a5a88d5（补录 _stash 12 份＋日志）。★隐患：跑 ledger_conform/migrate 带 apply 会把忽略再写回（.gitignore 43-45 行已预告），届时需永久解（改插件配置或私有仓备份）。★提交仅本机、push 由用户定（远端若公开、记忆含原话与本机路径）。② 深清理④：holding-pattern 收尾标记簇（23:36–23:43）逐字归档、299→276 行；修复归档 newActive 手抄时再次抄乱的「模型 Work→Stage→Seat→Handoff」项目目标行（python 定向替换、LEDGER.md:12）——与 12-15 23:02 同坑，archive 手抄须 grep 复核含制表符关键行。
 
+【记账·收尾 housekeeping，无实质新进展】记忆目录已提交（e8be2e4：rev436 gitignore 条目＋深清理④归档 holding-pattern 簇＋修复 LEDGER.md:12 乱码行），工作区干净；已消耗 gitignore 修复会话段压缩为 b38/b39。本轮无新实质进展——小说工作台就绪待用户重启宿主；漫画线两待拍板仍悬。
+
+【回合收尾·无实质新进展】台账＋分流义务已履行完毕。本轮状态不变：小说工作台已合回 main＋.gitignore 记忆恢复入库，就绪待用户重启宿主；漫画线两待拍板（T2 数据回流先决／feat/comic-line 分支协调）仍悬。台账记忆本轮一并提交、工作区保持干净。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-16 08:50:27 (append) [72a9] +2 行 → 264 行 · revision→438
+- 2026-12-16 08:49:33 (append) [72a9] +2 行 → 262 行 · revision→437
 - 2026-12-16 08:47:16 (append) [72a9] +2 行 → 260 行 · revision→436
 - 2026-12-16 08:45:12 (archive) [72a9] -5 行 → 276 行 · revision→435
 - 2026-12-16 08:30:34 (append) [72a9] +2 行 → 281 行 · revision→434
@@ -274,5 +280,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-16 01:40:48 (append) [72a9] +2 行 → 271 行 · revision→429
 - 2026-12-16 01:35:59 (append) [72a9] +2 行 → 269 行 · revision→428
 - 2026-12-16 01:35:46 (append) [72a9] +2 行 → 267 行 · revision→427
-- 2026-12-16 01:33:42 (append) [72a9] +2 行 → 265 行 · revision→426
-- 2026-12-16 01:28:13 (append) [72a9] +2 行 → 263 行 · revision→425

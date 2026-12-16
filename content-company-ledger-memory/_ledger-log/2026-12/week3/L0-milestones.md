@@ -133,3 +133,4 @@
 - 2026-12-16 08:33:44 (command/done) 命令 /cue → success
 - 2026-12-16 08:43:06 (workspace/changes) 工作区有变更
 - 2026-12-16 08:43:06 (turn/end) 回合结束（max-tokens）
+- 2026-12-16 08:49:13 (workspace/changes) 工作区有变更
