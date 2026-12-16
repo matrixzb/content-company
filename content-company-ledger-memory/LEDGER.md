@@ -237,13 +237,9 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 【.69 查无记录＋A/B 两路已给，等用户拍板】用户问(m01423)怎样让 192.168.1.69（2080 显卡机）上的 DSH 接受后续工作。四处查证（OpenViking 全账号记忆／项目 grep／会话压缩历史／L4 归档用户原话）均无 .69 交代，唯一命中即该问本身——已如实告知。已给两路：**A** .69 装 DSH＋clone 仓库（台账随 git）＋配同一 OpenViking(.200:30000 共享记忆)＋读台账接续（代价：非实时协同）；**B**（推荐，合现有局域网模式）.69 跑 ComfyUI 等生成后端、本机画布插件经自定义供应商指 http://192.168.1.69:端口，编排留本机。另指出 P1.5 代码活不需 .69 可先开工。已抛两问待答：①.69 现状（装没装 DSH／何系统）②选 A 还是 B。漫画线仍待 rev421 两拍板。
 
-【本轮无实质更新】rev424 之后无新工作：.69 两问（现状／选 A 还是 B）已抛给用户，等答复中；漫画线两拍板仍悬。台账＋分流已补（本轮为收尾实检的变相履行记号）。
-
 【.69 定路 A】用户答复(m01469)：.69＝Ubuntu、已装 DSH 桌面版，选**路 A**（在 .69 上跑 DSH 直接干活）。路 A 三要件：①把 content-company 仓库弄到 .69（git clone，台账 LEDGER.md 随 git 走）②.69 的 DSH 配同一 OpenViking（.200:30000、用户 wingzb）→ 长期记忆中心化共享 ③.69 上打开项目开会话、读 LEDGER.md＋交接文档接续。**关键告诫：两台 DSH 非实时协同**——须串行交接（一台干完→commit/push→另一台 pull），别同时改台账（git 冲突）。.69 的 DSH 是全新大脑，靠台账＋记忆重建上下文，不继承本对话。漫画线仍待两拍板（T2 数据回流先决是否算满足／另开分支协调）。
 
 【路 A 步骤已给＋查出先决阻塞】查仓库：origin=github.com/matrixzb/content-company.git，分支 feat/novel-writing-workbench，最新提交 5b5dca4（rev407-413）。★**阻塞**：工作区一大堆未提交——台账已 rev426、teamflow 工作台代码 lib/experts.js|pipeline.js|workbench.js、PRD docs/teamflow/… 全未提交；.69 现在 clone 会拿到旧快照。且这些代码是 teamflow 正在本机写（design/tech 进行中），现在提交＝半成品快照，撞漫画线「另开分支协调」问题。已给路 A 四步（先决 commit+push → .69 clone+checkout → .69 配 OpenViking .200:30000 共享记忆 → 开项目读台账）＋提交三选项（A 现在提交／B 等 teamflow 跑完／C 不急、本机主力 .69 备用、交接时再同步），**建议 C**。等用户定提交方式。
-
-【本轮无实质更新】rev427 之后无新工作：路 A 四步＋提交三选项（建议 C）已发给用户，等其定提交方式；漫画线两拍板仍悬。台账＋分流已补（收尾实检的变相履行记号）。
 
 【.69 定 C·话题收尾】用户选 **C**（m01501）：不急同步，本机主力（teamflow 在跑）、.69 备用，等真要交接时再走 commit→push→pull。路 A 四步＋先决已记（rev427），.69 **暂无需任何动作**。下一笔悬着的是漫画线两拍板（①T2 数据回流先决是否算满足 ②另开分支与 feat/novel-writing-workbench 协调）。
 
@@ -259,24 +255,40 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 【小说工作台·.gitignore 恢复入库（a5a88d5）＋台账深清理④（rev435）】① 用户拍板「修，恢复入库」→ 移除 ledger 插件写回 .gitignore 的 /content-company-ledger-memory/ 覆盖行（原54行），用户反选（47-48行 !）重新生效、记忆目录恢复可追踪；提交 a5a88d5（补录 _stash 12 份＋日志）。★隐患：跑 ledger_conform/migrate 带 apply 会把忽略再写回（.gitignore 43-45 行已预告），届时需永久解（改插件配置或私有仓备份）。★提交仅本机、push 由用户定（远端若公开、记忆含原话与本机路径）。② 深清理④：holding-pattern 收尾标记簇（23:36–23:43）逐字归档、299→276 行；修复归档 newActive 手抄时再次抄乱的「模型 Work→Stage→Seat→Handoff」项目目标行（python 定向替换、LEDGER.md:12）——与 12-15 23:02 同坑，archive 手抄须 grep 复核含制表符关键行。
 
-【记账·收尾 housekeeping，无实质新进展】记忆目录已提交（e8be2e4：rev436 gitignore 条目＋深清理④归档 holding-pattern 簇＋修复 LEDGER.md:12 乱码行），工作区干净；已消耗 gitignore 修复会话段压缩为 b38/b39。本轮无新实质进展——小说工作台就绪待用户重启宿主；漫画线两待拍板仍悬。
+【合并·收尾标记簇×4（记账／回合收尾／增量补记／回合末，rev437-438 时段）】该时段无实质进展；当时状态：小说工作台就绪待用户重启宿主、漫画线两待拍板仍悬。原文见 git 历史（2974c69 及之前）；按深清理惯例就地合并（未另归档，git 为全量底账）。
 
-【回合收尾·无实质新进展】台账＋分流义务已履行完毕。本轮状态不变：小说工作台已合回 main＋.gitignore 记忆恢复入库，就绪待用户重启宿主；漫画线两待拍板（T2 数据回流先决／feat/comic-line 分支协调）仍悬。台账记忆本轮一并提交、工作区保持干净。
+【答用户「小说工作台怎么开始小说创作」】据 PRD（docs/teamflow/20261216-r2-novel-writing-workbench/PRD.md）§5 交互流程＋§6 AC 给出九步创作流程：①开新书（工作台→作品列表；probe-sop-20261208 是测试探针非真实作品）②题材讨论确定（团队产≥3候选、用户拍板台定、写入作品设定，流水线自题材段启动、未定前后续段只读）③流程设定（五段流水线阶段＋人工闸、每作品一份持久化、驱动派工门禁）④专家招募（专家库→绑席位/岗位、认单制）⑤任务分工（发布→认单认领→台账、无人认领可按人指派）⑥章节写作环（写作包→候选稿抽卡→合稿→情节体检→章节看板落账，bridge 与 dsh-novel-workbench 作品目录互通）⑦团队讨论与拍板台（结构化讨论→决策/任务；拍板台批准/打回、打回带反馈续问原 subagent_ref 会话）⑧顶栏双开关（长篇记忆 novel-fade／故事总控 conductor）⑨发布段收口。前提已注明：工作台代码已合 main=1d48d60、验收过，但需**重启宿主**加载（已 link、pnpm add 不必）。
+
+## 2026-12-16 10:02 [0d6c] 定时「每日简报」第二次触发（只读盘点）
+
+- 过去 24h 实质变化（据 git log＋台账）：①方向 B 三步完成（角色授权含 safeKey 修复／IM 桥微信绑定回测／M4 决策队列 1ab362e）②两次推送（df32153 记忆目录恢复入库 316 文件）③五页签 missing-view 根因修复 fd29406＋用户目视确认（23:03，P0 全绿）④小说工作台转向→teamflow tf-mxowad5u-df6jsf 完工→合回 main 1d48d60（08:28）→.gitignore 冲突修复 a5a88d5。
+- ★ 关键状态：main 领先 origin/main **8 提交未推送**（含工作台 feature aada828）；工作台代码已合 main＋验收过，**待用户重启宿主加载**；工作区脏文件均为主会话台账记账（随轮收编）。
+- gh 已安装但**未登录** ⇒ PR/CI 检查跳过（昨日误记「未安装」，今日更正）。
+- 待用户跟进：重启宿主、是否 push、漫画线两拍板（T2 先决／分支协调）。本条为简报会话经插件回执留痕，未改项目代码。
+
+【小说工作台·修中文作品名建书 bug（safeKey）】用户开新书、中文标题「一帮现代人才的穿越修仙」点创建被拒：`works/create · unit 'content_company': per-record key '一帮现代人才的穿越修仙' is not path-safe (must match /^[a-zA-Z0-9_-]+$/)`（截图 m01741）。根因＝index.js:1467 `put(store, WORKS_TABLE, name, row)` 拿中文作品名当物理存储键、lib/store.js:108 `store.putRecord(table, id, payload)` 直通，真宿主 JSON 后端拒非 [A-Za-z0-9_-] 键——roleflow L12 同坑；测试全绿只因假 store 不校验键（routes-novel.test.js:97 即用中文「新书一部」）。修法镜像 roleflow safeKey：lib/store.js 新增 `safeKey(id)`＝已安全键原样放行（不动存量 ASCII 记录如 probe-sop-20261208 的键、免更新重哈希生重复行）、不安全者 base64url（单射无碰撞）；put/remove 存储键改 safeKey(id)、record.id 保留人可读逻辑名（读路径全表扫描按行内 id、从不按键反查⇒换键零影响）；tests/helpers/fake-ctx.js putRecord 加真宿主键校验＋改 `{...record}` 保留 record.id。验证 `node --test tests/` **319/319 全绿**。⚠ 修在宿主侧 lib/store.js、运行中进程是旧代码——需**重启宿主**加载；重启后中文标题建书应成功。
+
+## 2026-12-16 11:34 [d9de] 新会话接手（交接自 session-72a960d8）：状态核实＋safeKey 修复已提交＋台账容量整理
+
+- 核实：main 领先 origin/main 8 提交、落后 0；工作区脏＝safeKey 修复 2 文件＋台账记账；台账 rev443、297/300 行。本会话编号 [d9de]（session-d9deb71a）。
+- 测试复核 `node --test tests/` **319/319 全绿**、diff 与台账描述一致 ⇒ safeKey 修复单独提交 **6831ec9**（lib/store.js safeKey＝安全键原样放行／不安全者 base64url＋tests/helpers/fake-ctx.js 键校验）；⚠ 修在宿主侧，与工作台代码同待**重启宿主**加载。台账记账随本条一并提交（提交后 main 领先 origin 10、未推送，push 由用户定）。
+- 台账容量：就地合并／删除三处收尾标记（2×【本轮无实质更新】rev424/rev427 时段＋【记账／回合收尾／增量补记／回合末】×4 簇 rev437-438），297→287 行；原文全在 git 历史（2974c69 及之前），未另归档。
+- 待用户：①重启宿主时机（工作台＋safeKey 修复均待加载）②是否 push ③漫画线①T2 数据回流先决是否算满足②feat/comic-line 从 main 切、提交后再建分支的方案确认。
 
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-16 11:34:47 (append) [d9de] +7 行 → 276 行 · revision→444
+- 2026-12-16 10:30:33 (append) [72a9] +2 行 → 279 行 · revision→443
+- 2026-12-16 10:02:18 (append) [0d6c] +7 行 → 277 行 · revision→442
+- 2026-12-16 09:09:31 (append) [72a9] +2 行 → 270 行 · revision→441
+- 2026-12-16 08:54:32 (append) [72a9] +2 行 → 268 行 · revision→440
+- 2026-12-16 08:52:40 (append) [72a9] +2 行 → 266 行 · revision→439
 - 2026-12-16 08:50:27 (append) [72a9] +2 行 → 264 行 · revision→438
 - 2026-12-16 08:49:33 (append) [72a9] +2 行 → 262 行 · revision→437
 - 2026-12-16 08:47:16 (append) [72a9] +2 行 → 260 行 · revision→436
 - 2026-12-16 08:45:12 (archive) [72a9] -5 行 → 276 行 · revision→435
 - 2026-12-16 08:30:34 (append) [72a9] +2 行 → 281 行 · revision→434
 - 2026-12-16 03:38:37 (append) [72a9] +2 行 → 279 行 · revision→433
-- 2026-12-16 01:55:12 (append) [72a9] +2 行 → 277 行 · revision→432
-- 2026-12-16 01:53:30 (append) [72a9] +2 行 → 275 行 · revision→431
-- 2026-12-16 01:49:11 (append) [72a9] +2 行 → 273 行 · revision→430
-- 2026-12-16 01:40:48 (append) [72a9] +2 行 → 271 行 · revision→429
-- 2026-12-16 01:35:59 (append) [72a9] +2 行 → 269 行 · revision→428
-- 2026-12-16 01:35:46 (append) [72a9] +2 行 → 267 行 · revision→427
