@@ -59,7 +59,7 @@ window.__ModuleLoader__.load({
         progressTab: '进度', progressTitle: '进度看板（五区聚合 · 数据全部从落盘读取）',
         pZ1: '区1 · 总体进度', pZ2: '区2 · 三线流水线', pZ3: '区3 · 任务看板',
         pZ4: '区4 · 等待与阻塞', pZ5: '区5 · 活动流＋健康度',
-        pFocus: '当前焦点', pGoals: '目标树', pRoadmapNote: '路线图骨架静态（计划本体），完成状态注出处；阶段↔需求归属手维护，点阶段/子项逐级展开',
+        pFocus: '当前焦点', pGoals: '目标树', pRoadmapNote: '路线图骨架静态（计划本体），完成状态注出处；阶段↔需求归属手维护；树默认全展开，点行可折叠',
         pStuck: '席位卡点', pNoHandoff: '无进行中派单',
         pManga: '漫画线 · 未开工（先决：数据回流拍板悬＋feat/comic-line 分支未建，见等待清单）',
         pTfBoard: 'teamflow 管线（只读——无 HTTP 写口，认领走 agent 工具；徽标附 dev/qa/验收分派 id）',
@@ -1014,7 +1014,7 @@ window.__ModuleLoader__.load({
       const isTreeOpen = (k, def) => (k in treeOpen ? treeOpen[k] : !!def);
       const treeHtml = treeGroups.map((g) => {
         const gk = `p:${g.id}`;
-        const gOpen = isTreeOpen(gk, g.status === 'active');
+        const gOpen = isTreeOpen(gk, true);
         return h('div', { key: g.id, className: `${NS}-treePhase` },
           h('div', { className: `${NS}-treeRow${gOpen ? ' is-open' : ''}`, onClick: () => toggleKey(gk) },
             h('span', { className: `${NS}-treeCaret` }, gOpen ? '▾' : '▸'),
