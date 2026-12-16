@@ -129,3 +129,5 @@
 - 2026-12-16 01:53:00 (workspace/changes) 工作区有变更
 - 2026-12-16 01:56:54 (workspace/changes) 工作区有变更
 - 2026-12-16 01:56:54 (turn/end) 回合结束（completed）
+- 2026-12-16 08:33:44 (command/done) 命令 /cue → success
+- 2026-12-16 08:33:44 (command/done) 命令 /cue → success

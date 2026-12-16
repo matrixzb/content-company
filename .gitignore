@@ -49,6 +49,3 @@ extensions
 
 # TeamFlow 运行日志（插件自有产物，非交付物；host 提交时另有 pathspec 强制排除）
 logs/teamflow/
-
-# 由 dsh-ledger-memory 追加（覆盖上面的 ! 反选行）
-/content-company-ledger-memory/

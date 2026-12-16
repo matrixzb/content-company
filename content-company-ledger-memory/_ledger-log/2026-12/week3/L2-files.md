@@ -87,3 +87,5 @@
 - 2026-12-15 23:27:33 (R) /Users/wingzb/deepseek-harness/works/probe-sop-20261208/brief.md  [read]
 - 2026-12-15 23:27:33 (R) /Users/wingzb/deepseek-harness/works/probe-sop-20261208/bible.md  [read]
 - 2026-12-15 23:32:12 (R) /Users/wingzb/deepseek-harness/content-company/content-company-ledger-memory/LEDGER.md  [read]
+- 2026-12-16 08:34:43 (R) /Users/wingzb/deepseek-harness/content-company/.gitignore  [read]
+- 2026-12-16 08:36:50 (M) /Users/wingzb/deepseek-harness/content-company/.gitignore  [edit]
