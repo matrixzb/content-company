@@ -119,11 +119,15 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - ★ 深清理⑤（python 机械执行零手抄）：12-15 下午/晚三簇过程史实×33 条（方向B×9／M4 流水线×9／问答修复转向×15，共 170 行）逐字归档 _ledger-archive/2026-12/week3/LEDGER-archive.md＋就地合并为 3 指针行＋删 12:48/13:01/13:02 三条（由本条取代）⇒ 307→130 行；关键行「Work ── Stage ── Seat ── Handoff」grep 复核完好（LEDGER.md:13）。
 - 待用户：①刷新 GUI 开「进度看板」页签目验 A 版②是否 push（effd640 后 main 领先 origin 具体数见 git status）③漫画线两拍板（T2 先决／分支方案）。
 
+## 2026-12-16 13:12 [d9de] 收尾提交：深清理⑤入库 ad64eda；board/waiting.json（外部等待清单·唯一手维文件）转入版本控制
+- ad64eda＝深清理⑤归档＋完工条入库；随后补录 board/waiting.json（B 版构建依赖的手维文件，此前一直未跟踪）＋memsearch 当日记忆，工作区归零。push 与否仍待用户定。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-16 13:11:00 (append) [d9de] +3 行 → 123 行 · revision→455
 - 2026-12-16 13:10:28 (append) [d9de] +8 行 → 120 行 · revision→454
 - 2026-12-16 13:01:02 (append) [d9de] +2 行 → 289 行 · revision→453
 - 2026-12-16 13:00:40 (append) [d9de] +7 行 → 287 行 · revision→452
@@ -135,4 +139,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-16 11:40:19 (append) [d9de] +2 行 → 280 行 · revision→446
 - 2026-12-16 11:39:47 (append) [d9de] +2 行 → 278 行 · revision→445
 - 2026-12-16 11:34:47 (append) [d9de] +7 行 → 276 行 · revision→444
-- 2026-12-16 10:30:33 (append) [72a9] +2 行 → 279 行 · revision→443

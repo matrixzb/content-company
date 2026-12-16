@@ -111,11 +111,20 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 - 收尾增补（11:59）：看板 B 版四文件＋台账已提交 bb49091；board.html 已 present 给用户目验。工作区残留 dirty＝台账插件内部文件（.dsh-ledger.json/_backup/_ledger-log/.memsearch），有意不提交。
 
+## 2026-12-16 13:15 [d9de] ★ A 版进度看板完工：第 14 页签「进度看板」＋深清理⑤（台账 307→130 行）
+- 产物：①lib/progress-snapshot.mjs（collectSnapshot 纯数据：五区＝总体进度/三线流水线/任务看板/等待与阻塞/活动流健康；复用 company_status＋teamflow 落盘＋roleflow 决策＋goals＋git）②index.js 路由 GET /api/content-company/progress（NOVEL_ROUTES 41）③client/panel.js ProgressView 组件＋NAV 第 14 项＋VIEW_COMPONENTS＋BUILD_TAG=cc-workbench-20261216b④tests/client-views-inline.test.js 扩到 14 视图＋V8 路由接线断言⑤package.json check 扩到 7 文件。
+- 验证：npm run check ✅；node --test tests/ **320/320**；board/build.mjs 回归 diff 仅 live 派生字段（时间戳/焦点/停留时长）——B 版单一事实源正常；提交 **effd640**（9 文件 +869/−302）。
+- ★ 坑（已修）：progress-snapshot.mjs 块注释内 glob「ws-content-company*/backlog」的 `*/` 序列提前闭合注释→import 报 ReferenceError: backlog is not defined；node --check 查不出（注释内容被当代码），import 冒烟才抓到。教训：块注释写 glob 必查 `*/`。
+- ★ 热重载成功：set_bundle content-company off→on 均 application:"applied"——新路由＋工作台全部宿主侧代码已载入运行进程（此前「待重启宿主」项就此解决）；curl 探针 401（认证先于路由，shell 无法验证路由存在性）⇒ 实载验证＝用户开面板看「进度看板」页签。
+- ★ 深清理⑤（python 机械执行零手抄）：12-15 下午/晚三簇过程史实×33 条（方向B×9／M4 流水线×9／问答修复转向×15，共 170 行）逐字归档 _ledger-archive/2026-12/week3/LEDGER-archive.md＋就地合并为 3 指针行＋删 12:48/13:01/13:02 三条（由本条取代）⇒ 307→130 行；关键行「Work ── Stage ── Seat ── Handoff」grep 复核完好（LEDGER.md:13）。
+- 待用户：①刷新 GUI 开「进度看板」页签目验 A 版②是否 push（effd640 后 main 领先 origin 具体数见 git status）③漫画线两拍板（T2 先决／分支方案）。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-16 13:10:28 (append) [d9de] +8 行 → 120 行 · revision→454
 - 2026-12-16 13:01:02 (append) [d9de] +2 行 → 289 行 · revision→453
 - 2026-12-16 13:00:40 (append) [d9de] +7 行 → 287 行 · revision→452
 - 2026-12-16 12:48:27 (append) [d9de] +5 行 → 280 行 · revision→451
@@ -127,4 +136,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-16 11:39:47 (append) [d9de] +2 行 → 278 行 · revision→445
 - 2026-12-16 11:34:47 (append) [d9de] +7 行 → 276 行 · revision→444
 - 2026-12-16 10:30:33 (append) [72a9] +2 行 → 279 行 · revision→443
-- 2026-12-16 10:02:18 (append) [0d6c] +7 行 → 277 行 · revision→442
