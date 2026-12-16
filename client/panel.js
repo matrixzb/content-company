@@ -62,7 +62,7 @@ window.__ModuleLoader__.load({
         pFocus: '当前焦点', pGoals: '目标树', pRoadmapNote: '路线图骨架静态（计划本体），完成状态注出处；阶段↔需求归属手维护，点阶段/子项逐级展开',
         pStuck: '席位卡点', pNoHandoff: '无进行中派单',
         pManga: '漫画线 · 未开工（先决：数据回流拍板悬＋feat/comic-line 分支未建，见等待清单）',
-        pTfBoard: 'teamflow 管线（只读——无 HTTP 写口，认领走 agent 工具）',
+        pTfBoard: 'teamflow 管线（只读——无 HTTP 写口，认领走 agent 工具；徽标附 dev/qa/验收分派 id）',
         pPending: '待拍板决策（批准/打回走 roleflow 身份闸，绝不代批）',
         pMore: '更多操作（再提交/关闭/收件箱）在 M9 拍板台。',
         pGates: '人工闸 · 前置对照', pGatesOk: '前置齐',
@@ -145,7 +145,7 @@ window.__ModuleLoader__.load({
         pFocus: 'Focus', pGoals: 'Goal tree', pRoadmapNote: 'Roadmap skeleton static; phase↔requirement mapping hand-kept; click phases/items to expand',
         pStuck: 'Stuck seats', pNoHandoff: 'No open dispatches',
         pManga: 'Comic line · not started (prereqs pending — see waiting list)',
-        pTfBoard: 'teamflow pipeline (read-only — no HTTP write API; claiming via agent tools)',
+        pTfBoard: 'teamflow pipeline (read-only — no HTTP write API; claiming via agent tools; badges show dev/qa/accept assignee ids)',
         pPending: 'Pending decisions (approve/reject via roleflow identity gate; never proxy-approve)',
         pMore: 'More actions (revise/close/inbox) live in the M9 decision board.',
         pGates: 'Human gates · input check', pGatesOk: 'inputs complete',
@@ -1097,6 +1097,14 @@ window.__ModuleLoader__.load({
       const tfMain = ((snap.teamflow && snap.teamflow.tasks) || []).filter((x) => x.type !== 'subtask');
       const tfBugs = (snap.teamflow && snap.teamflow.bugs) || [];
       const tfReqs = (snap.teamflow && snap.teamflow.reqs) || [];
+      // teamflow 分派状态：devAssign/qaAssign/acceptBy 为会话 id（逗号分隔＝多人）；空＝未分派
+      const tfAssign = (x) => {
+        const parts = [];
+        if (x.devAssign) parts.push(`dev=${x.devAssign}`);
+        if (x.qaAssign) parts.push(`qa=${x.qaAssign}`);
+        if (x.acceptBy) parts.push(`收=${x.acceptBy}`);
+        return parts.length ? ` · ${parts.join(' ')}` : '';
+      };
       const zone3 = h('section', { className: `${NS}-card` },
         h('h4', null, t('pZ3')),
         h('div', { className: `${NS}-board` },
@@ -1106,8 +1114,8 @@ window.__ModuleLoader__.load({
         h('h4', { style: { marginTop: '10px' } }, t('pTfBoard')),
         h('div', { className: `${NS}-track` },
           tfReqs.map((r) => badge(`${r.id} ${r.status}`)),
-          tfMain.map((x) => badge(`${x.id} ${x.status}`)),
-          tfBugs.map((x) => badge(`${x.id} bug:${x.status}`))));
+          tfMain.map((x) => badge(`${x.id} ${x.status}${tfAssign(x)}`)),
+          tfBugs.map((x) => badge(`${x.id} bug:${x.status}${tfAssign(x)}`))));
 
       // ── 区4 · 等待与阻塞（决策批准/打回＝roleflow 身份闸）
       const pending = (decisions && decisions.pending) || [];
