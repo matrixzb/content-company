@@ -136,11 +136,29 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - User said (m00707)：看不到大项任务下的子项节点；要点击逐级看——某大项下有哪些子项、子项下又有哪些任务，共三级；要看到哪些子项完成/未完成/正在进行，逐级点下去看子项下一级的任务分解与执行状况。截图(m00705)＝区①路线图行四个阶段 chip（P0 基础治理·已完成／P1 影像线最小治理闭环·进行中／P1.5 漫画线·未开工／P2 规模化/内容化·未开工）。
 - Open objective：ProgressView 加三级下钻树。先探数据源（路线图静态骨架在哪定义／teamflow 主任务-子任务结构／goals 卡），再设计与实现。
 
+## 2026-12-16 13:32 [d9de] ★ 进度看板三级下钻完工（f97308f）——阶段→子项→任务，点击逐级展开
+- 实现：progress-snapshot.mjs 增 PHASE_MEMBERS（手维护归属：req-1→P1；映射不到的需求自动进「额外科目」组，状态推导）＋ buildRoadmapTree()（状态实时读盘、done/total 聚合、主任务在前子任务带 type）；panel.js ProgressView 区①换可点击树（▸/▾ 切换、active 阶段默认展开、无 roadmapTree 退回旧 chip）；build.mjs B 版用 <details>/<summary> 原生展开＋竖排 accordion。
+- 真实数据验证：P1 子项 1/1（req-1 accepted · 任务 14/14 全完成）；额外科目 1/1（req-2 小说工作台 accepted · 2/2）；P0/P1.5/P2 无 teamflow 记录（显示「无 teamflow 记录」）。
+- 测试：tests/roadmap-tree.test.mjs 4 例新增；全量 324/324 绿（原 320＋4）。board.html/snapshot.json 已重生成入库。
+- 踩坑：panel.js 树形三元闭合多写一个 `: null)` → V1-V7 家族 8 败（new Function 求值炸）；node --check 定位后修正。
+- 待用户：刷新 GUI 目验三级下钻；归属映射要改（如 req-1 换阶段）改 PHASE_MEMBERS 即可。
+
+## 2026-12-16 13:33 [d9de] 本轮无实质更新（rev460 之后仅台账提交 cd91a55＋向用户汇报完工，均已被 rev460 覆盖）
+
+## 2026-12-16 13:40 [d9de] 用户反馈三级树：要看到 M1-M4 这类命名子项的完成/未完成（开工）
+- 用户 said (m00818)：「这看不到已完成的和未完成的子项啊 比如m1-m4 那些子项」——截图(m00816)证实树 UI 已渲染（P1 展开见 req-1·已完成·任务14/14），但 P0/P1.5 显示「无 teamflow 记录／无子项记录」；用户要的是 M1-M4 这类**命名工作包**作为子项、带完成/未完成状态（含未开工阶段的计划子项）。
+- 数据源核查(m00827)：collectGoals（lib/progress-snapshot.mjs:139）只解析 id/status/title/updatedAt，**KR 行未解析**；goals/g1.md:8-15 有 `- 关键结果: T1 ✅ 4cc055c …` 格式（✅＋commit 号）。
+- 方案：①MILESTONES 手维护表（P0：M1 三件套/M2 角色·SOA/M3 岗位层＋状态机/M4 决策队列＋三插件激活修复＋IM 桥＋目视确认，均 done 带出处；P1.5：漫画线四计划项 pending）②collectGoals 扩解析 KR 行 → P1 子项加 T1-T8（live，✅＝done）③UI 子项行无 tasks 时显示 source 行。
+- Open objective：实现里程碑/KR 子项（m00818）。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-16 13:38:23 (append) [d9de] +6 行 → 152 行 · revision→462
+- 2026-12-16 13:32:29 (append) [d9de] +2 行 → 146 行 · revision→461
+- 2026-12-16 13:32:05 (append) [d9de] +7 行 → 144 行 · revision→460
 - 2026-12-16 13:27:07 (append) [d9de] +4 行 → 137 行 · revision→459
 - 2026-12-16 13:14:41 (append) [d9de] +4 行 → 133 行 · revision→458
 - 2026-12-16 13:11:41 (append) [d9de] +3 行 → 129 行 · revision→457
@@ -150,6 +168,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-16 13:01:02 (append) [d9de] +2 行 → 289 行 · revision→453
 - 2026-12-16 13:00:40 (append) [d9de] +7 行 → 287 行 · revision→452
 - 2026-12-16 12:48:27 (append) [d9de] +5 行 → 280 行 · revision→451
-- 2026-12-16 11:59:26 (append) [d9de] +2 行 → 275 行 · revision→450
-- 2026-12-16 11:58:58 (append) [d9de] +7 行 → 273 行 · revision→449
-- 2026-12-16 11:48:11 (append) [d9de] +2 行 → 266 行 · revision→448
