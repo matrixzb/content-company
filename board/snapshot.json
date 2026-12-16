@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-16T03:58:26.363Z",
+ "generatedAt": "2026-12-16T05:03:44.511Z",
  "teamflow": {
   "tasks": [
    {
@@ -3016,17 +3016,45 @@
     "date": "2026-12-16 11:50",
     "tag": "d9de",
     "title": "进度看板设计方案落盘（待用户拍板范围）"
+   },
+   {
+    "line": 268,
+    "date": "2026-12-16 11:59",
+    "tag": "d9de",
+    "title": "★ 进度看板 B 版完工：board/board.html 静态快照（五区齐）"
+   },
+   {
+    "line": 277,
+    "date": "2026-12-16 12:48",
+    "tag": "d9de",
+    "title": "A 版开工（水位 50% 顺手记账）"
+   },
+   {
+    "line": 282,
+    "date": "2026-12-16 13:01",
+    "tag": "d9de",
+    "title": "A 版进度看板开工中：采集 lib＋宿主路由＋B 版改造＋面板骨架已落盘（组件本体未插）"
+   },
+   {
+    "line": 289,
+    "date": "2026-12-16 13:02",
+    "tag": "d9de",
+    "title": "收尾实检补记：13:01 条之后无新增工作，台账＋分流已按实检补完（记号条）"
    }
   ],
-  "revision": 448,
-  "lineCount": 285,
-  "maxLines": null
+  "revision": 453,
+  "lineCount": 308
  },
  "git": {
-  "ahead": 16,
+  "ahead": 17,
   "behind": 0,
-  "dirty": 6,
+  "dirty": 22,
   "commits": [
+   {
+    "hash": "bb49091",
+    "date": "12-16 11:59",
+    "subject": "board: B 版静态进度看板（五区齐）— build.mjs + snapshot.json + board.html + 台账 rev449"
+   },
    {
     "hash": "6880dcd",
     "date": "12-16 11:48",
@@ -3081,11 +3109,6 @@
     "hash": "a5a88d5",
     "date": "12-16 08:37",
     "subject": "chore: 恢复记忆目录入库——移除 ledger 插件写回 .gitignore 的覆盖行（用户批准），补录 _stash 与日志"
-   },
-   {
-    "hash": "13d534e",
-    "date": "12-16 08:33",
-    "subject": "chore(ledger): 合回 main 记账（rev434·安装实查=仅需重启·.gitignore 冲突待决）"
    }
   ]
  },
@@ -3111,16 +3134,21 @@
  ],
  "health": {
   "tests": {
-   "tests": 319,
+   "tests": 320,
    "pass": 319,
-   "fail": 0,
+   "fail": 1,
    "skipped": false
   },
   "git": {
-   "ahead": 16,
+   "ahead": 17,
    "behind": 0,
-   "dirty": 6,
+   "dirty": 22,
    "commits": [
+    {
+     "hash": "bb49091",
+     "date": "12-16 11:59",
+     "subject": "board: B 版静态进度看板（五区齐）— build.mjs + snapshot.json + board.html + 台账 rev449"
+    },
     {
      "hash": "6880dcd",
      "date": "12-16 11:48",
@@ -3175,11 +3203,6 @@
      "hash": "a5a88d5",
      "date": "12-16 08:37",
      "subject": "chore: 恢复记忆目录入库——移除 ledger 插件写回 .gitignore 的覆盖行（用户批准），补录 _stash 与日志"
-    },
-    {
-     "hash": "13d534e",
-     "date": "12-16 08:33",
-     "subject": "chore(ledger): 合回 main 记账（rev434·安装实查=仅需重启·.gitignore 冲突待决）"
     }
    ]
   },
@@ -3400,11 +3423,34 @@
      "date": "2026-12-16 11:50",
      "tag": "d9de",
      "title": "进度看板设计方案落盘（待用户拍板范围）"
+    },
+    {
+     "line": 268,
+     "date": "2026-12-16 11:59",
+     "tag": "d9de",
+     "title": "★ 进度看板 B 版完工：board/board.html 静态快照（五区齐）"
+    },
+    {
+     "line": 277,
+     "date": "2026-12-16 12:48",
+     "tag": "d9de",
+     "title": "A 版开工（水位 50% 顺手记账）"
+    },
+    {
+     "line": 282,
+     "date": "2026-12-16 13:01",
+     "tag": "d9de",
+     "title": "A 版进度看板开工中：采集 lib＋宿主路由＋B 版改造＋面板骨架已落盘（组件本体未插）"
+    },
+    {
+     "line": 289,
+     "date": "2026-12-16 13:02",
+     "tag": "d9de",
+     "title": "收尾实检补记：13:01 条之后无新增工作，台账＋分流已按实检补完（记号条）"
     }
    ],
-   "revision": 448,
-   "lineCount": 285,
-   "maxLines": null
+   "revision": 453,
+   "lineCount": 308
   }
  },
  "roadmap": [
@@ -3431,6 +3477,151 @@
    "name": "规模化 / 内容化",
    "status": "pending",
    "note": "未开工"
+  }
+ ],
+ "pipelines": [
+  {
+   "id": "probe-sop-20261208",
+   "line": "novel",
+   "stage": "brief",
+   "stages": [
+    {
+     "stage": "brief",
+     "state": "current",
+     "humanRequired": false,
+     "gate": null,
+     "inputs": [],
+     "note": "立项：把创意落成 brief.md"
+    },
+    {
+     "stage": "bible",
+     "state": "future",
+     "humanRequired": false,
+     "gate": null,
+     "inputs": [
+      {
+       "pat": "brief.md",
+       "ok": true
+      }
+     ],
+     "note": "设定集：世界观/角色/场景/道具"
+    },
+    {
+     "stage": "script",
+     "state": "future",
+     "humanRequired": true,
+     "gate": "G-script",
+     "inputs": [
+      {
+       "pat": "bible.md",
+       "ok": true
+      }
+     ],
+     "note": "剧本/大纲成稿：过 G-script（人工闸，可整批批准）后才能进分镜/进审稿"
+    },
+    {
+     "stage": "draft",
+     "state": "future",
+     "humanRequired": false,
+     "gate": null,
+     "inputs": [
+      {
+       "pat": "script.md",
+       "ok": false
+      }
+     ],
+     "note": "正文（章）——由常驻执行会话写，不在公司 session 内做"
+    },
+    {
+     "stage": "verify",
+     "state": "future",
+     "humanRequired": false,
+     "gate": null,
+     "inputs": [
+      {
+       "pat": "draft",
+       "ok": true
+      }
+     ],
+     "note": "连续性/设定一致性校对"
+    },
+    {
+     "stage": "qc",
+     "state": "future",
+     "humanRequired": false,
+     "gate": null,
+     "inputs": [
+      {
+       "pat": "draft",
+       "ok": true
+      },
+      {
+       "pat": "verify",
+       "ok": true
+      }
+     ],
+     "note": "去味改写 + 审稿人终审"
+    },
+    {
+     "stage": "assets",
+     "state": "future",
+     "humanRequired": true,
+     "gate": null,
+     "inputs": [
+      {
+       "pat": "bible.md",
+       "ok": true
+      }
+     ],
+     "note": "媒体资产（角色/场景参考图）：视频线在 script 之前，人工闸在执行侧（画布 G1）"
+    },
+    {
+     "stage": "post",
+     "state": "future",
+     "humanRequired": true,
+     "gate": null,
+     "inputs": [],
+     "note": "剪辑/字幕/配音：外部能力席位，人工闸在执行侧"
+    },
+    {
+     "stage": "publish",
+     "state": "future",
+     "humanRequired": true,
+     "gate": null,
+     "inputs": [],
+     "note": "发布：默认 draft/private，公司只记录不投递（≡ 画布 delivered）"
+    }
+   ]
+  }
+ ],
+ "gateRows": [
+  {
+   "work": "probe-sop-20261208",
+   "stage": "script",
+   "gate": "G-script",
+   "missing": [],
+   "note": "剧本/大纲成稿：过 G-script（人工闸，可整批批准）后才能进分镜/进审稿"
+  },
+  {
+   "work": "probe-sop-20261208",
+   "stage": "assets",
+   "gate": null,
+   "missing": [],
+   "note": "媒体资产（角色/场景参考图）：视频线在 script 之前，人工闸在执行侧（画布 G1）"
+  },
+  {
+   "work": "probe-sop-20261208",
+   "stage": "post",
+   "gate": null,
+   "missing": [],
+   "note": "剪辑/字幕/配音：外部能力席位，人工闸在执行侧"
+  },
+  {
+   "work": "probe-sop-20261208",
+   "stage": "publish",
+   "gate": null,
+   "missing": [],
+   "note": "发布：默认 draft/private，公司只记录不投递（≡ 画布 delivered）"
   }
  ]
 }

@@ -40,6 +40,7 @@ const NOVEL_ROUTES = [
   '/api/content-company/flow/save',
   '/api/content-company/switches',
   '/api/content-company/switches/save',
+  '/api/content-company/progress',
 ];
 
 // 全文件共用一个实例：store.js 的 sharedHandle 是模块级缓存，一个进程只开一份库。
@@ -55,14 +56,14 @@ await ctx.ready();
 
 const val = (res) => res.body.value;
 
-test('21 条工作台路由全部注册（POST + buffered），总数 40', () => {
+test('22 条工作台路由全部注册（POST + buffered），总数 41', () => {
   for (const p of NOVEL_ROUTES) {
     const route = ctx.routes.get(p);
     assert.ok(route, `路由未注册：${p}`);
     assert.deepEqual(route.methods, ['POST'], p);
     assert.equal(route.requestBody, 'buffered', p);
   }
-  assert.equal(ctx.routes.size, 40, `路由总数应为 40（15 旧 + 21 新 + 4 analytics），实得 ${ctx.routes.size}`);
+  assert.equal(ctx.routes.size, 41, `路由总数应为 41（15 旧 + 22 新 + 4 analytics），实得 ${ctx.routes.size}`);
 });
 
 test('works 列表：带 stage/pendingCount/settings；works/create 校验 name/保留词/重名', async () => {

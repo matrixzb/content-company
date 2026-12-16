@@ -37,6 +37,9 @@ import {
 
 import { analyticsRoutes } from './lib/routes-analytics.js';
 
+// 进度看板（A 版）：五区聚合采集器——与 board/build.mjs（B 版）共用同一份逻辑
+import { collectSnapshot } from './lib/progress-snapshot.mjs';
+
 import { artifactEvidence } from './lib/gate-evidence.js';
 
 // ── 小说工作台数据底座（TECHNICAL D-蓝图：纯函数模块，路由只是薄胶水）──────────
@@ -49,7 +52,7 @@ const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
 
 /** 构建特征串（AC-13~20 契约判据：client/contract-check 都 grep 它）。 */
-export const BUILD_TAG = 'cc-workbench-20261216';
+export const BUILD_TAG = 'cc-workbench-20261216b';
 
 /** 派单/配置里绝不允许出现的闸意图（fail closed，运行期第二道闸）。 */
 const GATED_MARKERS = ['confirmText', 'mode:"publish"', 'mode: "publish"', 'awaiting_author', '批准令牌'];
@@ -1838,6 +1841,19 @@ export function apply(ctx, config = {}) {
       extra: { taskId: task.id }, attribution: at,
     });
     return { ok: true, task: next, ledger };
+  });
+
+  /** 进度看板（A 版）：五区聚合快照（lib/progress-snapshot.mjs；60s 缓存 + 在飞去重；含 live 测试）。 */
+  let progressCache = null;
+  let progressInflight = null;
+  route('/api/content-company/progress', async () => {
+    if (progressCache && Date.now() - progressCache.at < 60000) return progressCache.snap;
+    if (!progressInflight) {
+      progressInflight = collectSnapshot({ withTests: true })
+        .then((snap) => { progressCache = { at: Date.now(), snap }; progressInflight = null; return snap; })
+        .catch((e) => { progressInflight = null; throw e; });
+    }
+    return progressInflight;
   });
 
   /** M6 岗位工作台：席位详情（校验问题/写权/台账摘要）。 */

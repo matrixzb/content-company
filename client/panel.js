@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const NS = 'content-company';
-    const BUILD_TAG = 'cc-workbench-20261216';
+    const BUILD_TAG = 'cc-workbench-20261216b';
     const API = new URL('api/content-company', document.baseURI).pathname;
     const STUDIO_API = new URL('novel-studio/api/', document.baseURI).pathname;
     const ROLEFLOW_API = new URL('api/roleflow', document.baseURI).pathname;
@@ -55,6 +55,18 @@ window.__ModuleLoader__.load({
         operator: '署名', operatorPh: '谁委托的（人名）',
         m1: '作品', m2: '流水线', m3: '题材', m4: '招募', m5: '流程', m6: '看板',
         m7: '岗位', m8: '讨论', m9: '拍板台', m10: '写作环', m11: '开关', costsTab: '花费',
+        // 进度看板（A 版）
+        progressTab: '进度', progressTitle: '进度看板（五区聚合 · 数据全部从落盘读取）',
+        pZ1: '区1 · 总体进度', pZ2: '区2 · 三线流水线', pZ3: '区3 · 任务看板',
+        pZ4: '区4 · 等待与阻塞', pZ5: '区5 · 活动流＋健康度',
+        pFocus: '当前焦点', pGoals: '目标树', pRoadmapNote: '路线图骨架静态（计划本体），完成状态注出处',
+        pStuck: '席位卡点', pNoHandoff: '无进行中派单',
+        pManga: '漫画线 · 未开工（先决：数据回流拍板悬＋feat/comic-line 分支未建，见等待清单）',
+        pTfBoard: 'teamflow 管线（只读——无 HTTP 写口，认领走 agent 工具）',
+        pPending: '待拍板决策（批准/打回走 roleflow 身份闸，绝不代批）',
+        pMore: '更多操作（再提交/关闭/收件箱）在 M9 拍板台。',
+        pGates: '人工闸 · 前置对照', pGatesOk: '前置齐',
+        pWaiting: '外部等待清单（手维，带出处）', pNoWaiting: '等待清单为空', pWaitingShort: '外部等待',
         // M1 作品
         worksTitle: '作品列表', noWorks: '尚未登记作品（works 表为空）', newWork: '开新书',
         workName: '作品名', projectDir: '项目目录（缺省 worksRoot/<id>）', create: '创建', selectWork: '选为当前',
@@ -126,6 +138,18 @@ window.__ModuleLoader__.load({
         operator: 'Operator', operatorPh: 'who commissioned (a person name)',
         m1: 'Works', m2: 'Pipeline', m3: 'Topics', m4: 'Recruit', m5: 'Flow', m6: 'Board',
         m7: 'Seats', m8: 'Discuss', m9: 'Decisions', m10: 'Studio', m11: 'Switches', costsTab: 'Costs',
+        // Progress board (A)
+        progressTab: 'Progress', progressTitle: 'Progress board (five zones; all data read from disk)',
+        pZ1: 'Zone 1 · Overall', pZ2: 'Zone 2 · Pipelines', pZ3: 'Zone 3 · Task board',
+        pZ4: 'Zone 4 · Waiting & blockers', pZ5: 'Zone 5 · Activity & health',
+        pFocus: 'Focus', pGoals: 'Goal tree', pRoadmapNote: 'Roadmap skeleton static; completion noted with sources',
+        pStuck: 'Stuck seats', pNoHandoff: 'No open dispatches',
+        pManga: 'Comic line · not started (prereqs pending — see waiting list)',
+        pTfBoard: 'teamflow pipeline (read-only — no HTTP write API; claiming via agent tools)',
+        pPending: 'Pending decisions (approve/reject via roleflow identity gate; never proxy-approve)',
+        pMore: 'More actions (revise/close/inbox) live in the M9 decision board.',
+        pGates: 'Human gates · input check', pGatesOk: 'inputs complete',
+        pWaiting: 'External waiting list (manual, sourced)', pNoWaiting: 'Waiting list empty', pWaitingShort: 'External waiting',
         worksTitle: 'Works', noWorks: 'No works registered', newWork: 'New work',
         workName: 'Work name', projectDir: 'Project dir (default worksRoot/<id>)', create: 'Create', selectWork: 'Select',
         pipelineTitle: 'Pipeline (topic → outline → chapters → revision → publish)', focusMissing: 'Missing inputs', pendingCount: 'Pending',
@@ -397,7 +421,7 @@ window.__ModuleLoader__.load({
 
     const NAV = [
       ['M1', 'm1'], ['M2', 'm2'], ['M3', 'm3'], ['M4', 'm4'], ['M5', 'm5'], ['M6', 'm6'],
-      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['costs', 'costsTab'],
+      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'],
     ];
 
     function ShellView() {
@@ -904,6 +928,231 @@ window.__ModuleLoader__.load({
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // 进度看板（A 版）：五区聚合（POST /progress = lib/progress-snapshot.mjs，
+    // 宿主侧 60s 缓存）＋两类动作：公司阶段任务（认卡/指派/完工——署名双键
+    // 写 stage_log）；roleflow 决策（批准/打回——身份闸，绝不代批）。
+    // teamflow 管线任务只读（无 HTTP 写口，认领走 agent 工具）。
+    // ─────────────────────────────────────────────────────────────────────
+
+    function ProgressView(props) {
+      const { t, work, operator, refresh, toast, active } = props;
+      const [snap, setSnap] = React.useState(null);
+      const [board, setBoard] = React.useState(null);
+      const [decisions, setDecisions] = React.useState(null);
+      const [seats, setSeats] = React.useState([]);
+      const [err, setErr] = React.useState(null);
+      const [seatPick, setSeatPick] = React.useState({});
+      const [busy, setBusy] = React.useState(false);
+      const [note, setNote] = React.useState(null);
+
+      React.useEffect(() => {
+        let alive = true;
+        call('progress', {}).then((v) => { if (alive) { setSnap(v); setErr(null); } })
+          .catch((e) => { if (alive) { setErr(e.message); report('progress:fail', e.message); } });
+        call('board', { work }).then((v) => { if (alive) setBoard(v); }).catch(() => { /* 任务看板缺失不阻塞五区 */ });
+        callRoleflow('overview', {}).then((v) => { if (alive) setDecisions(v); }).catch(() => { /* 决策队列缺失不阻塞 */ });
+        call('seats-detail', { work }).then((v) => { if (alive) setSeats((v && v.seats) || []); }).catch(() => { /* 席位清单缺失不阻塞 */ });
+        return () => { alive = false; };
+      }, [work, props.tick]);
+
+      // 轮询 60s（宿主侧也有 60s 缓存），浮层关闭暂停
+      React.useEffect(() => {
+        if (!active) return undefined;
+        const id = setInterval(() => {
+          call('progress', {}).then((v) => setSnap(v)).catch(() => { /* 轮询失败静默 */ });
+          call('board', { work }).then((v) => setBoard(v)).catch(() => { });
+        }, 60000);
+        return () => clearInterval(id);
+      }, [work, active]);
+
+      function actTask(op, task, seat) {
+        if (busy) return;
+        if (!operator.trim()) { toast(t('needOperator'), 'error'); return; }
+        setBusy(true);
+        call(op, {
+          work, stage: task.stage, unit: task.unit == null ? null : task.unit,
+          taskId: task.id, seat: seat || undefined, ...attributionOf(operator),
+        }).then(() => { toast(`${op} · ${task.id}`, 'ok'); refresh(); })
+          .catch((e) => { toast(`${op} · ${e.message}`, 'error'); report(`${op}:fail`, e.message); })
+          .finally(() => setBusy(false));
+      }
+
+      function actDecision(routeName, body, okMsg) {
+        if (busy) return;
+        setBusy(true);
+        callRoleflow(routeName, { ...webIdentity(), ...body }).then((v) => {
+          setNote(null);
+          if (routeName === 'reject' && v && v.followup && v.followup.ok === false) {
+            setNote(`${t('degraded')}（${v.followup.reason || dash(v.followup.degraded)}）`);
+          }
+          toast(okMsg, 'ok');
+          callRoleflow('overview', {}).then((d) => setDecisions(d)).catch(() => { });
+          refresh();
+        }).catch((e) => {
+          setNote(decisionError(t, e));
+          report(`roleflow:${routeName}:fail`, `${e.rule || ''} ${e.message}`);
+        }).finally(() => setBusy(false));
+      }
+
+      if (err && !snap) return h('div', { className: `${NS}-view` }, h('h3', null, t('progressTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!snap) return h('div', { className: `${NS}-view` }, h('h3', null, t('progressTitle')), h('p', null, t('loading')));
+
+      const badge = (text, cls) => h('span', { className: `${NS}-badge${cls ? ` ${cls}` : ''}` }, text);
+      const ledgerEntries = (snap.ledger && snap.ledger.entries) || [];
+      const goals = snap.goals || [];
+
+      // ── 区1 · 总体进度
+      const phaseLabel = { done: '已完成', active: '进行中', pending: '未开工', paused: '暂停' };
+      const focus = ledgerEntries.length ? ledgerEntries[ledgerEntries.length - 1] : null;
+      const goalCount = { active: 0, done: 0, paused: 0 };
+      for (const g of goals) if (goalCount[g.status] !== undefined) goalCount[g.status]++;
+      const zone1 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('pZ1')),
+        h('div', { className: `${NS}-track` }, (snap.roadmap || []).map((p) => badge(`${p.id} ${p.name} · ${phaseLabel[p.status] || '?'}`))),
+        focus ? h('p', { className: `${NS}-muted` }, `${t('pFocus')}（${focus.date}）：${focus.title}`) : null,
+        h('p', { className: `${NS}-muted` }, `${t('pGoals')}: active ${goalCount.active} · done ${goalCount.done} · paused ${goalCount.paused}（共 ${goals.length} 张）。${t('pRoadmapNote')}`));
+
+      // ── 区2 · 三线流水线
+      const lineLabel = { novel: '网文线', video: '视频线' };
+      const lineBlock = (line) => {
+        const p = (snap.pipelines || []).find((x) => x.line === line);
+        if (!p) return h('p', { key: line, className: `${NS}-muted` }, `${lineLabel[line]}: 无登记作品`);
+        return h('div', { key: line, style: { marginBottom: '6px' } },
+          h('div', null, h('b', null, `${lineLabel[line]} · ${p.id}`), h('span', { className: `${NS}-muted` }, `（当前段：${dash(p.stage)}）`)),
+          h('div', { className: `${NS}-track` }, (p.stages || []).map((s) => h('span', {
+            key: s.stage,
+            className: `${NS}-stagechip${s.state === 'done' ? ' is-done' : ''}${s.state === 'current' ? ' is-current' : ''}${s.humanRequired ? ' is-gate' : ''}`,
+            title: s.inputs.filter((i) => !i.ok).map((i) => `${t('focusMissing')}: ${i.pat}`).join('；') || undefined,
+          }, `${s.stage}${s.humanRequired ? '🔒' : ''}`))));
+      };
+      const openHandoffs = ((snap.company && snap.company.handoffs) || []).filter((x) => !x.completedAt);
+      const stuckSeats = ((snap.company && snap.company.seats) || []).filter((s) => (s.status && s.status !== 'idle') || s.stuckAtGate);
+      const zone2 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('pZ2')),
+        lineBlock('novel'),
+        lineBlock('video'),
+        h('p', { className: `${NS}-muted` }, t('pManga')),
+        openHandoffs.length
+          ? h('p', null, `${t('handoffs')}: ${openHandoffs.map((x) => `${x.to}·${x.work}·${x.stage}${x.gate ? `(闸${x.gate})` : ''}`).join('；')}`)
+          : h('p', { className: `${NS}-muted` }, t('pNoHandoff')),
+        stuckSeats.length
+          ? h('p', null, `${t('pStuck')}: ${stuckSeats.map((s) => `${s.name}(${s.slug})·${s.currentWork || '—'}${s.stuckAtGate ? `·闸${s.stuckAtGate}` : ''}·${s.status}`).join('；')}`)
+          : null);
+
+      // ── 区3 · 任务看板（公司阶段任务＝可认卡；teamflow＝只读）
+      const columns = (board && board.columns) || { todo: [], claimed: [], done: [] };
+      const col = (title, key, list) => h('div', { key, className: `${NS}-board-col` },
+        h('h4', null, `${title} (${(list || []).length})`),
+        (list || []).length === 0
+          ? h('p', { className: `${NS}-muted` }, t('noTasks'))
+          : list.map((task) => h('article', { key: task.id, className: `${NS}-card is-${task.status}` },
+            h('b', null, task.title || task.id),
+            h('span', { className: `${NS}-muted` }, `${dash(task.stage)}${task.unit ? ` · ${t('unit')}=${dash(task.unit)}` : ''} · ${dash(task.seat)}`),
+            key === 'todo'
+              ? h('div', { className: `${NS}-form` },
+                h('select', {
+                  className: `${NS}-input`, value: seatPick[task.id] || '',
+                  onChange: (e) => setSeatPick({ ...seatPick, [task.id]: e.target.value }),
+                }, h('option', { value: '' }, t('seatPh')), seats.map((s) => h('option', { key: s.slug, value: s.slug }, `${s.name} (${s.slug})`))),
+                h('div', { className: `${NS}-actions` },
+                  h('button', { disabled: busy, onClick: () => actTask('board/claim', task, seatPick[task.id] || null) }, t('claim')),
+                  h('button', { disabled: busy || !seatPick[task.id], onClick: () => actTask('board/assign', task, seatPick[task.id]) }, t('assign'))))
+              : null,
+            key === 'claimed'
+              ? h('button', { disabled: busy, onClick: () => actTask('board/done', task, task.seat) }, t('done'))
+              : null)));
+      const tfMain = ((snap.teamflow && snap.teamflow.tasks) || []).filter((x) => x.type !== 'subtask');
+      const tfBugs = (snap.teamflow && snap.teamflow.bugs) || [];
+      const tfReqs = (snap.teamflow && snap.teamflow.reqs) || [];
+      const zone3 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('pZ3')),
+        h('div', { className: `${NS}-board` },
+          col(t('colTodo'), 'todo', columns.todo),
+          col(t('colClaimed'), 'claimed', columns.claimed),
+          col(t('colDone'), 'done', columns.done)),
+        h('h4', { style: { marginTop: '10px' } }, t('pTfBoard')),
+        h('div', { className: `${NS}-track` },
+          tfReqs.map((r) => badge(`${r.id} ${r.status}`)),
+          tfMain.map((x) => badge(`${x.id} ${x.status}`)),
+          tfBugs.map((x) => badge(`${x.id} bug:${x.status}`))));
+
+      // ── 区4 · 等待与阻塞（决策批准/打回＝roleflow 身份闸）
+      const pending = (decisions && decisions.pending) || [];
+      const zone4 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('pZ4')),
+        h('h5', null, t('pPending')),
+        note ? h('p', { className: `${NS}-warn` }, note) : null,
+        decisions === null
+          ? h('p', { className: `${NS}-muted` }, t('loading'))
+          : pending.length === 0
+            ? h('p', { className: `${NS}-empty` }, t('noPending'))
+            : h('div', { className: `${NS}-card-grid` }, pending.map((d) => {
+              const id = d.id || d.decisionId;
+              return h('article', { key: id, className: `${NS}-card` },
+                h('div', { className: `${NS}-card-head` },
+                  h('b', null, id),
+                  h('span', { className: `${NS}-badge` }, `${t('to')}: ${dash(d.to)}`),
+                  h('span', { className: `${NS}-muted` }, `${t('round')}: ${dash(d.round)}`)),
+                d.reason ? h('p', null, dash(d.reason)) : null,
+                h('p', { className: `${NS}-muted` }, `${t('askedBy')}: ${dash(d.askedFill && (d.askedFill.humanId || d.askedFill.id))}`),
+                h('div', { className: `${NS}-actions` },
+                  h('button', { className: `${NS}-primary`, disabled: busy, onClick: () => actDecision('commit', { decisionId: id }, `${t('approve')} · ${id}`) }, t('approve')),
+                  h('button', {
+                    disabled: busy,
+                    onClick: () => {
+                      const feedback = typeof window !== 'undefined' && window.prompt ? window.prompt(t('rejectFeedback'), '') : null;
+                      if (feedback === null) return;
+                      if (!feedback.trim()) { toast(t('rejectFeedback'), 'error'); return; }
+                      actDecision('reject', { decisionId: id, feedback: feedback.trim() }, `${t('reject')} · ${id}`);
+                    },
+                  }, t('reject'))));
+            })),
+        h('p', { className: `${NS}-muted` }, t('pMore')),
+        h('h5', null, t('pGates')),
+        (snap.gateRows || []).length === 0
+          ? h('p', { className: `${NS}-muted` }, t('noGates'))
+          : (snap.gateRows || []).map((g) => h('p', { key: `${g.work}-${g.stage}`, style: { margin: '4px 0' } },
+            h('b', null, g.work), ` · ${g.stage}${g.gate ? ` (${g.gate})` : ''} `,
+            g.missing.length ? h('span', { className: `${NS}-warn` }, `${t('focusMissing')}: ${g.missing.join(', ')}`) : h('span', { className: `${NS}-ok` }, t('pGatesOk')),
+            g.note ? h('span', { className: `${NS}-muted` }, ` — ${g.note}`) : null)),
+        h('h5', null, t('pWaiting')),
+        (snap.waiting || []).length === 0
+          ? h('p', { className: `${NS}-muted` }, t('pNoWaiting'))
+          : (snap.waiting || []).map((it, i) => h('p', { key: i, style: { margin: '4px 0' } }, `⏳ ${it.what} (${it.waiter}${it.since ? ` · ${it.since}` : ''} · ${it.from})`)));
+
+      // ── 区5 · 活动流＋健康度
+      const health = snap.health || {};
+      const tests = health.tests || {};
+      const gitInfo = health.git || {};
+      const ledgerInfo = health.ledger || {};
+      const testText = tests.skipped ? '测试未跑'
+        : tests.fail ? `⚠ 测试 ${tests.pass}/${tests.tests} 过`
+        : `✓ 测试 ${tests.pass}/${tests.tests} 全绿`;
+      const gitText = gitInfo.ahead === null ? 'git 不可读'
+        : `${gitInfo.dirty ? `⚠ 工作区脏 (${gitInfo.dirty} 处)` : '✓ 工作区干净'} · ahead ${gitInfo.ahead}${gitInfo.behind ? ` · behind ${gitInfo.behind}` : ''}`;
+      const ledgerText = ledgerInfo.revision === null ? '台账不可读'
+        : `台账 rev${ledgerInfo.revision} · ${ledgerInfo.lineCount} 行${ledgerInfo.lineCount >= 280 ? ' ⚠ 近上限' : ''}`;
+      const events = [];
+      for (const s of ((snap.company && snap.company.stageLog) || []).slice(0, 8)) {
+        events.push(`📌 ${s.work} · ${s.event}${s.seat ? ` · ${s.seat}` : ''}${s.reason ? ` · ${String(s.reason).slice(0, 60)}` : ''}${s.at ? ` (${String(s.at).slice(0, 16).replace('T', ' ')})` : ''}`);
+      }
+      for (const c of (gitInfo.commits || []).slice(0, 6)) events.push(`⚙ ${c.hash} ${c.subject} (${c.date})`);
+      for (const e of ledgerEntries.slice(-4)) events.push(`📒 ${e.date} [${e.tag}] ${e.title}`);
+      const zone5 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('pZ5')),
+        h('div', { className: `${NS}-track` },
+          badge(testText), badge(gitText), badge(ledgerText),
+          badge(`${t('handoffs')}: open ${openHandoffs.length}`),
+          badge(`${t('pWaitingShort')}: ${(snap.waiting || []).length}`)),
+        h('div', { className: `${NS}-list` }, events.map((e, i) => h('span', { key: i }, e))));
+
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('progressTitle')),
+        h('p', { className: `${NS}-muted` }, `${t('source')}: POST /progress · POST /board|board/claim|assign|done · POST /api/roleflow/* · ${dash(snap.generatedAt)}`),
+        zone1, zone2, zone3, zone4, zone5);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
     // M7 岗位工作台（seats-detail；seats.js 升级——DESIGN D6 不保留两套）
     // ─────────────────────────────────────────────────────────────────────
 
@@ -1379,7 +1628,7 @@ window.__ModuleLoader__.load({
     const VIEW_COMPONENTS = {
       M1: WorksView, M2: OverviewView, M3: TopicsView, M4: RecruitView, M5: FlowView,
       M6: BoardView, M7: SeatsWorkbenchView, M8: DiscussView, M9: DecisionView,
-      M10: StudioView, M11: SwitchBarView, costs: CostsView,
+      M10: StudioView, M11: SwitchBarView, progress: ProgressView, costs: CostsView,
     };
 
     const INLINE_VIEWS = { M0: ShellView, ...VIEW_COMPONENTS };
@@ -1459,6 +1708,10 @@ window.__ModuleLoader__.load({
 .${NS}-reload{background:none;border:1px solid #d8cfbf;border-radius:6px;color:inherit;cursor:pointer;font:inherit;padding:2px 10px}
 .${NS}-cost-table{border-collapse:collapse;width:100%}
 .${NS}-cost-table td,.${NS}-cost-table th{border-bottom:1px solid #d8cfbf;padding:4px 8px;text-align:left}
+.${NS}-stagechip{border:1px solid #d8cfbf;border-radius:6px;color:#8a8177;font-size:12px;padding:2px 8px}
+.${NS}-stagechip.is-done{color:#2e7d4f;border-color:#2e7d4f}
+.${NS}-stagechip.is-current{background:#0a6cc2;border-color:#0a6cc2;color:#fff}
+.${NS}-stagechip.is-gate{border-style:dashed}
 `;
 
     function injectCss() {

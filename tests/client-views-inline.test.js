@@ -3,23 +3,25 @@
  *
  * 这组测试存在的原因：宿主 ModuleLoader 的 factory require 只解析注册过的模块 id；
  * 旧 panel.js 用相对路径动态装载 views/*.js 在宿主从未成功过（__DSH_CC_VIEWS__ 恒空、
- * 页签全部 missing-view）。r2 把 M0–M11 + costs 共 13 个视图内联进 panel.js 并自注册，
+ * 页签全部 missing-view）。r2 把 M0–M11 + costs 共 13 个视图内联进 panel.js 并自注册（12-16 增 'progress' 进度看板 → 14），
  * 挂载改为两段式 slot（AC-15：inject 参数与 register.name 逐字同名）。本测试在模拟浏览器
  * 环境里跑 factory，钉住七件事：
- *   V1 factory 跑完不抛、13 个视图全部注册进 __DSH_CC_VIEWS__（宿主注入版优先）；
+ *   V1 factory 跑完不抛、14 个视图全部注册进 __DSH_CC_VIEWS__（宿主注入版优先）；
  *   V2 模块形状：name/inject/apply/BUILD_TAG，且 BUILD_TAG 与 index.js 导出同值（AC-19）；
  *   V3 源码不再保留任何相对路径动态装载（import( / views/${ 均不得出现）；
  *   V4 两段式 slot 逐字同名（运行时 apply 实调，源码级双保险）；
  *   V5 window 守卫在（AC-20：node 动态 import 不抛错）；
  *   V6 旧 sidebar.panellist/main 挂载已退役；
- *   V7 自诊断通道 report→POST /diag 保留。
+ *   V7 自诊断通道 report→POST /diag 保留；
+ *   V8 进度看板接线：index.js 注册 /progress 路由＋lib/progress-snapshot.mjs 导出 collectSnapshot。
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const VIEW_IDS = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'costs'];
-const BUILD_TAG = 'cc-workbench-20261216';
+const VIEW_IDS = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'progress', 'costs'];
+const BUILD_TAG = 'cc-workbench-20261216b';
 const PANEL_PATH = new URL('../client/panel.js', import.meta.url);
 const INDEX_PATH = new URL('../index.js', import.meta.url);
 
@@ -53,7 +55,7 @@ function loadPanel({ preseed } = {}) {
   return { win, mod, ReactStub, panelSrc };
 }
 
-test('V1 factory 跑完不抛，13 个视图（M0–M11+costs）全部注册进 __DSH_CC_VIEWS__', () => {
+test('V1 factory 跑完不抛，14 个视图（M0–M11+progress+costs）全部注册进 __DSH_CC_VIEWS__', () => {
   const { win } = loadPanel();
   const reg = win.__DSH_CC_VIEWS__;
   assert.ok(reg, 'factory 执行后应自注册 __DSH_CC_VIEWS__');
@@ -160,4 +162,13 @@ test('V7 自诊断通道保留：report 在 factory 求值即打 boot，且 POST
   assert.ok(panelSrc.includes("report('boot'"), 'factory 求值应打 boot 诊断');
   assert.ok(panelSrc.includes('${API}/diag'), '诊断应 POST 到 /api/content-company/diag');
   assert.ok(/const report = /.test(panelSrc), 'report 通道定义应在');
+});
+
+test('V8 进度看板接线：index.js 注册 /progress 路由，lib/progress-snapshot.mjs 存在且导出 collectSnapshot', () => {
+  const indexSrc = readFileSync(INDEX_PATH, 'utf8');
+  assert.ok(indexSrc.includes("route('/api/content-company/progress'"), '宿主应注册 /api/content-company/progress 路由');
+  const libPath = new URL('../lib/progress-snapshot.mjs', import.meta.url);
+  assert.ok(existsSync(fileURLToPath(libPath)), 'lib/progress-snapshot.mjs 应存在');
+  const libSrc = readFileSync(libPath, 'utf8');
+  assert.ok(/export (async )?function collectSnapshot|export \{[^}]*collectSnapshot/.test(libSrc), 'lib 应导出 collectSnapshot');
 });
