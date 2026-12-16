@@ -1,0 +1,3436 @@
+{
+ "generatedAt": "2026-12-16T03:58:26.363Z",
+ "teamflow": {
+  "tasks": [
+   {
+    "id": "task-1",
+    "reqId": "req-1",
+    "product": "ws-content-company-fb770417",
+    "type": "task",
+    "title": "需求任务 · 继续 content-company 的活（工作目录 /Users/wingzb/deepseek-harness/content-company；项目状态详见项目台账 content-company",
+    "status": "accepted",
+    "owner": null,
+    "devAssign": null,
+    "qaAssign": "f37e420a",
+    "acceptBy": "fe6db4eb",
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797325236113,
+    "updatedAt": 1797334523345,
+    "events": [
+     {
+      "at": 1797328646829,
+      "by": "teamflow",
+      "from": "pending",
+      "to": "needs-human",
+      "reason": "流水线异常退出（中断），需人工确认"
+     },
+     {
+      "at": 1797328774235,
+      "by": "teamflow",
+      "from": "needs-human",
+      "to": "running",
+      "reason": "断点续跑（恢复流水线执行）"
+     },
+     {
+      "at": 1797328774305,
+      "by": "teamflow",
+      "from": "running",
+      "to": "needs-human",
+      "reason": "流水线异常退出（中断），需人工确认"
+     },
+     {
+      "at": 1797329414491,
+      "by": "teamflow",
+      "from": "needs-human",
+      "to": "running",
+      "reason": "断点续跑（恢复流水线执行）"
+     },
+     {
+      "at": 1797334302691,
+      "by": "teamflow",
+      "from": "running",
+      "to": "testable",
+      "reason": "开发完成待测试（开发中 → 待测试）"
+     },
+     {
+      "at": 1797334302730,
+      "by": "teamflow",
+      "from": "testable",
+      "to": "testing",
+      "reason": "QA 开始（待测试 → 测试中）"
+     },
+     {
+      "at": 1797334467521,
+      "by": "teamflow",
+      "from": "testing",
+      "to": "pending-acceptance",
+      "reason": "QA 通过（待验收）"
+     },
+     {
+      "at": 1797334523345,
+      "by": "teamflow",
+      "from": "pending-acceptance",
+      "to": "accepted",
+      "reason": "验收完成（待验收 → 已验收）"
+     }
+    ],
+    "bugIds": [],
+    "usage": {
+     "input": 3137900,
+     "cacheRead": 40796033,
+     "cacheWrite": 0,
+     "output": 641242,
+     "calls": 340
+    },
+    "byRole": {
+     "pm": {
+      "input": 528170,
+      "cacheRead": 818716,
+      "cacheWrite": 0,
+      "output": 55021,
+      "calls": 10
+     },
+     "tech": {
+      "input": 725876,
+      "cacheRead": 5419934,
+      "cacheWrite": 0,
+      "output": 67567,
+      "calls": 43
+     },
+     "dev": {
+      "input": 1830552,
+      "cacheRead": 31786458,
+      "cacheWrite": 0,
+      "output": 495375,
+      "calls": 263
+     },
+     "qa": {
+      "input": 30435,
+      "cacheRead": 1910309,
+      "cacheWrite": 0,
+      "output": 17994,
+      "calls": 16
+     },
+     "acceptance": {
+      "input": 22867,
+      "cacheRead": 860616,
+      "cacheWrite": 0,
+      "output": 5285,
+      "calls": 8
+     }
+    },
+    "subtaskIds": [
+     "dev-1",
+     "dev-2",
+     "dev-3",
+     "dev-4",
+     "dev-5",
+     "dev-6",
+     "dev-7",
+     "dev-8",
+     "dev-9",
+     "dev-10",
+     "dev-11",
+     "dev-12",
+     "dev-13"
+    ],
+    "accruedSeq": 17,
+    "summary": "# M4 决策队列 · 验收报告（ACCEPTANCE） - 日期：2026-12-15 ｜ 验收人：产品/验收负责人（agent-18）｜ 分支：main（改动未提交，待收口） - 依据：本任务夹 PRD.md（13 条 AC）、TECHNICAL.md（架构蓝图）、QA-REPORT.md（第 1 轮）＋ 验收阶段独立复核。 - 环境说明：注入文本所指 products/<product>/AGENTS.md 在本工作区不存在（QA 已同判），团队规则以任务夹文档与仓库实测为准。 ## 一、验收结论 **✅ 通过。** 13 条 AC 全部有已执行检查佐证且验收阶段独立复核通过；未发现缺陷；架构与蓝图一致。遗留 3 项人工补测/裁定事项（环境限制或待 wingzb 裁定，非代码缺陷），不构成验收阻塞。 ## 二、验收阶段独立复核（不依赖 QA 转述） | # | 复核项 | 方式 | 结果 | |---|--------|------|------| | 1 | 三套测试全绿 | 验收现场重跑 `node --test roleflow/tests/`（72/72）、`roleflow-identity/tests/`（15/15）、`tests/`（278/278），退出码均 0 | ✅ 365 过 0 败，与 QA/dev 一致（AC-12） | | 2 | askedOf 唯一实现 | grep 全仓：`export function askedOf` 仅在 roleflow/lib/taskflow.mjs:161；host/notify 均消费同一函数 | ✅ 无重复实现/漂移（AC-1） | | 3 | 身份闸收敛 | host.mjs 内 identityGate/auditIdentityReject 共 13 处引用，reject/revise/close/commit/accept 共用同一闸 | ✅ 唯一收敛（AC-4/5） | | 4 | inbox 表入清单 | store.mjs:31 TABLE_INBOX 常量；:89 tables 清单 8 张表含 inbox（蓝图警示的漏加清单坑已避开） | ✅（AC-7/8/9 持久化基础） | | 5 | 隐式默认移除 | host.mjs:291 注释在案「移除 `fill || decision.byFill` 隐式默认」，全文无残留实现 | ✅ 本期唯一既有行为改动落地（AC-5） | | 6 | 工具面 17→21 | 运行时 import descriptors.mjs 实测 TOOL_DEFINITIONS.length=21、TOOL_NAMES.length=21 | ✅（AC-2/7/10/11 工具入口） | | 7 | 新工具 handler 装配 | index.js 含 roleflow_decision_reject/revise/close/inbox 四工具注册与 handler | ✅ 无「descriptor 有、handler 缺」静默坑 | | 8 | 投递挂钩层级 | index.js:29 import queueDelivery；:117-124 handler 层调用＋catch 不冒泡（AC-8 投递失败不阻塞） | ✅ 符合蓝图「挂 handler 层」口径 | | 9 | 面板降级状态 | client.js 含 decisionsNotBuilt/decisionsQueueFailed 占位与 queue 聚合分支 | ✅ P1 代码层达成（AC-13） | ## 三、AC 逐项验收 | AC | 判定 | 佐证（QA 执行检查 ＋ 验收复核） | |----|------|------| | AC-1 askedFill 落账＋读取回退 | ✅ | askedOf 唯一实现（taskflow.mjs:161）；check-askedof 12/12；decision-queue.test 用例覆盖；不迁移不 bump version | | AC-2 按人 pending 队列 | ✅ | board(store,{askedFill})（host.mjs:507 区）；归组/字段/过滤/空队列 [] 用例过 | | AC-3 处理完即出流 | ✅ | applied/close 出流用例过（测试 :469/:442） | | AC-4 身份核验 not_asked＋审计 | ✅ | identityGate 三路拒绝均 auditIdentityReject（含实际身份与 askedFill）；not_asked 与 not_proposer 错误码可区分 | | AC-5 fail-cl"
+   },
+   {
+    "id": "dev-1",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · descriptors.mjs 工具面扩展 17→21",
+    "taskKey": "descriptors.mjs 工具面扩展 17→21",
+    "dtId": "dt-6",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186112,
+    "updatedAt": 1797334186116,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186116,
+    "summary": "## 实现总结（T6 · descriptors.mjs 工具面 17→21） **改动文件**：`roleflow/lib/descriptors.mjs`（唯一目标文件，530→613 行） **关键实现点** 1. **身份闸三参数**：新增 `IDENTITY_PARAMS` 共享常量（sessionKey/type/externalId，仿 `SCOPE_DESC` 先例），`roleflow_commit` 以 spread 并入 properties，与 fill/human/position 并存；required 仍 `['decisionId']`。commit description 同步写入 not_asked/identity_unavailable/not_bound 闸语义。 2. **subagent_ref**：claim/advance/transfer 三个工具各加可选 `subagent_ref` 参数，描述注明「打回时向该 ref 原会话续问、缺失降级收件箱」。 3. **board 扩展**：入参加 `askedFill`（按人过滤）；输出 schema 加 `queue` 键（每行 9 字段含 askedHuman/waitingSec/reworkRound/awaiting，孤儿组与空队列 `[]` 语义写进 description）。`required:['ok','tasks','pending']` 保持不变、无 `additionalProperties:false`——按 TECHNICAL §2.2 核对结论，加键安全且不引入 schema 失败面。 4. **4 个新工具**（`roleflow_decision_reject/revise/close/inbox`）：reject 必填 decisionId+feedback、revise 带 to?/reason?、close 带 reason?，三者均 spread 身份参数（对齐蓝图 `rejectDecision(store,{decisionId,feedback},deps)` 等宿主签名，未发明多余参数）；inbox 只读（human?/askedFill?/undeliveredOnly?，无身份参数）。输出全部复用 `jsonOutp",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-2",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · .gitignore 动作项（待 wingzb 确认）",
+    "taskKey": ".gitignore 动作项（待 wingzb 确认）",
+    "dtId": "dt-11",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186119,
+    "updatedAt": 1797334186121,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186121,
+    "summary": "## 实施总结（.gitignore 动作项 · T11） **结论：.gitignore 未改动（零写入）。** 技术设计设硬前置「★动文件前需 wingzb 确认」，而本层 `ask_user_question` 通道不可用（返回 \"human interaction is unavailable while the calling agent is owned by another live agent\"），按工具指示将未决问题随本回复上交。这是本任务契约内的正确终态，不是执行失败。 **证据链（均已实测）** 1. **矛盾属实**：`.gitignore:47-48`（2026-12-13 用户批准的反选行）被 `:51`（`/content-company-ledger-memory/`）覆盖——`git check-ignore -v` 确认当前生效规则是 51 行；该目录磁盘上有 LEDGER.md/DECISIONS.md/GOALS.md 等文件，但 **0 个入库**。 2. **历史定性（比 PRD 表述更完整）**：JOURNAL.md:490 载明 D13 决策＝记忆入库（commit 175fa12，193 文件），且 **D13 自身已预言**「插件 v3 合规判据会把忽略规则加回来」（.gitignore:43-45 注释同载）——51 行（339b630，\"由 dsh-ledger-memory 追加\"）正是这个机制的兑现，即覆盖并非用户本意。另有 807f906（\"记忆文件移出版本控制\"）曾把文件移出索引。 3. **机制验证（scratch 仓实测）**：按真实规则结构（目录忽略＋裸文件名规则＋47-48 反选、去掉 51 行）建临时仓，`git add` 对目录内文件**含 `_backup/` 子目录全部成功**，check-ignore 判「未忽略」——删 50-51 行即可让既有批准生效，裸文件名规则（18-23 行）不干扰。 4. **.memsearch/memory/**：9 文件已 tracked、未被忽略，PRD 默认保留 tracked——无需动作（当前脏工作区即每日记忆更新）。 5. 附带发现：技术设计引用的 `docs/teamflow/memory.md` **不存在**（docs/teamflow/",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-3",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · store.mjs 增 inbox 表与读写",
+    "taskKey": "store.mjs 增 inbox 表与读写",
+    "dtId": "dt-1",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186123,
+    "updatedAt": 1797334186124,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186124,
+    "summary": "## 实现总结（T1 · store.mjs inbox 表） **变更文件**：`roleflow/lib/store.mjs`（唯一 owned 文件，纯增量，548→578 行） **关键实现点** - `:31` 新增 `export const TABLE_INBOX = 'inbox'`（M3 四表常量同区，附行结构出处注释）。 - `:89` `openStore` 的 `tables` 清单同步加名（8 张表）——蓝图警示的「漏加清单=写抛错/读空表」坑已避开，并用假后端闸口实测证明生效。 - `:560-578` 新增三函数，严格照蓝图接口契约： - `putInbox(store, row)`：只增不改；`createdAt` 缺省补 `now()`（照 `putViolation` 追加型行惯例，**不加** `updatedAt`——TECHNICAL §1.2 行形状无此字段）；返回落账行。 - `getInbox(store, id)`：全表扫描按行内 `id` 匹配，`removed` 回 `null`（与 getDecision 同构）。 - `listInbox(store, {humanId?, askedFill?, undeliveredOnly?})`：三过滤 + `createdAt` 升序（与 listDecisions 同构）；`undeliveredOnly` = `result !== 'delivered'`。 - 行拼装职责留给写侧 notify.mjs（T4），本层只管落账与查询；`reason` 必填约束属写侧语义，未在本层硬校验（与既有 put* 函数不做入参校验的风格一致）。 **验证**：自研 checker 走真 `openStore` 代码路径 + 假 kv 后端（`putRecord` 对不在 layout 的表抛错，与真后端同口径）：layout 含 inbox、完整行往返（id 含 `#`、askedFill 含中文与 `.` 验证 safeKey 路径）、createdAt 缺省、三过滤、排序、不存在 id 回 null——全过。回归 52/54，两处红均已归因（见下），`host.test.mjs` 等其余全绿。 **遗留**：`tools-surface.test.mjs:125` 的",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-4",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · taskflow.mjs 增 askedOf 读取回退",
+    "taskKey": "taskflow.mjs 增 askedOf 读取回退",
+    "dtId": "dt-2",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186126,
+    "updatedAt": 1797334186128,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186128,
+    "summary": "**任务完成**：taskflow.mjs 增 `askedOf` 读取回退（T2 / AC-1）。 **改动文件**（仅本任务所有文件） - `roleflow/lib/taskflow.mjs`（:152-164 新增）：命名导出 `askedOf(decision)`，函数体与 TECHNICAL.md:28-31 逐字一致——`askedFill` 优先；老记录回退 `type==='transfer' ? toFill : byFill`（`?? null` 兜底）；解析不到返回 null，供 board 归入 `askedFill:null` 孤儿组（TECHNICAL.md:87 防僵尸队列口径）。附中文 docblock 说明契约来源与纯函数语义（不迁移、不 bump version）。 **接口契约核对（1b）** - 回退依赖的字段形状已 grep 实证：transfer 决策带 `type:'transfer'` + `toFill`（taskflow.mjs:253/:270），advance/claim proposal 带 `byFill`（:169/:217）且无 `type` 字段——与规格回退逻辑完全吻合。 - `prepareClaim/prepareAdvance/prepareTransfer` 确认无需改动（蓝图要求「确认即可」）。 - 模块为命名导出风格（`export function`），新函数与之对齐；增量导出不破坏既有 13 个成员（检查器 case 0 钉住）。 **验证** - 一次性检查器 `logs/teamflow/tf-mxoh1fv0-bb64hw/scripts/check-askedof.mjs`（12 用例：askedFill 优先 / 老 transfer⇒toFill / 老 advance·claim⇒byFill / 缺字段与 null·undefined⇒null / 空串 askedFill 穿透 / `toFill:''` 的 `??` 逐字语义 / prepareTransfer 真实产出集成归组 + 拒绝路径安全）：12/12 绿。 - `node --test roleflow/tests/taskflow.test.mjs`：12/12 绿（本任务所改模块的既有回归全过）。",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-5",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · identity.mjs 跨包只读身份适配",
+    "taskKey": "identity.mjs 跨包只读身份适配",
+    "dtId": "dt-3",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186130,
+    "updatedAt": 1797334186132,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186132,
+    "summary": "**实现总结（T3 · roleflow/lib/identity.mjs 跨包只读身份适配）** **改动文件** - `roleflow/lib/identity.mjs`（新建，唯一所有权文件；未动任何既有文件） **关键实现点** - `loadIdentityHost(ctx)`：动态 import `../../roleflow-identity/lib/host.mjs`，复用其 `openStore`/`whoami`/`listPersons`（三成员已 grep 核实存在，签名兼容）。加载结果以 **Promise 缓存**（口径同 index.js:38-43 storePromise）——幂等、并发调用只加载一次；缺 ctx、成员缺失、openStore 失败一律 `{ok:false, rule:'identity_unavailable'}`，失败也缓存（与 roleflow 自身 store 的缓存口径一致）。 - `resolvePerson(args)`：缺身份参数/未加载/whoami 抛错 ⇒ `identity_unavailable`；whoami `needsBinding` ⇒ `not_bound`；**多命中（ambiguous）⇒ `identity_unavailable` + `ambiguous:true` + `candidates`**——契约 rule 仅两值，绑定存在时标 `not_bound` 会误导审计去查不存在的「缺绑定」，故归不可解析并在文件头注明裁定理由；命中 ⇒ `{ok:true, person:{id,name,roles}}`（host 闸用 `person.id` 比对 `askedFill.humanId`）。 - `channelsForPerson(personId)`：恒回 `Promise<string[]>`，只取 persons 行内嵌 channels 的非空 sessionKey、按绑定序去重；**任何失败一律 `[]`**（= 未验证绑定不推送，AC-7 安全方向；inbox 如实记录归 notify.mjs），绝不抛错。 - 只读边界：自检夹具中 `putRecord` 被设为一调即抛，验证读路径零写入（不共表、不写 persons）。 **★ 给装配方（T8",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-6",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · notify.mjs 两级投递",
+    "taskKey": "notify.mjs 两级投递",
+    "dtId": "dt-4",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186134,
+    "updatedAt": 1797334186136,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186136,
+    "summary": "## 实现总结（T4 · notify.mjs 两级投递） **变更文件** - 新建 `roleflow/lib/notify.mjs`（唯一写入的目标文件） - 新建 `logs/teamflow/tf-mxoh1fv0-bb64hw/scripts/notify-smoke.mjs`（自检脚本，host 归档所有 lifecycle） **关键实现点** - `queueDelivery(deps, store, decision)` 按蓝图接口落地 TECHNICAL §2.4 四步： 1. **通道解析**：`taskflow.askedOf(decision)` 取被问 fill（老记录 transfer⇒toFill / 其余⇒byFill 回退，AC-1）→ `store.getFill` 取 `humanId` → `identity.channelsForPerson(humanId)` 取 sessionKey 列表；`deps.channelsForPerson` 可注入（测试桩），缺省用 identity.mjs 的 fail-closed 实现（未 loadIdentityHost ⇒ 回 [] ⇒ skipped，方向安全）。 2. **会话推送 best-effort**：`transport.pushSummary(sessionKey, 摘要)` 逐通道调用；摘要含 type/taskId/question + 处理指引（指向 `roleflow_decision_inbox` / `roleflow_decision_reject` / `roleflow_decision_close`）。 3. **inbox 必落**：无论推送成败 `putInbox` 落一行 `{id, decisionId, askedFill, humanId, channel, result, reason, createdAt}`；部分通道失败记 `delivered` + 失败备注，全失败记 `failed`，无绑定/无 transport 记 `skipped`——原因全部如实（AC-8/11，anti-goal 5）。 4. **IM 口子**：文件尾注释预留 `ctx.im.send(chatKey, content, options?)",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-7",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · host.mjs 身份闸 + askedFill 落账 + reject/revise/close + board queue",
+    "taskKey": "host.mjs 身份闸 + askedFill 落账 + reject/revise/close + board queue",
+    "dtId": "dt-5",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186137,
+    "updatedAt": 1797334186139,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186139,
+    "summary": "**任务完成**：roleflow/lib/host.mjs 的 M4 编排层改动全部落盘，端到端验证 10 组全绿。 **改动要点（均在 host.mjs，未越界）** - **askedFill 落账（AC-1/2）**：claimTask/advanceTask 提案经 persistProposal 落 `askedFill=byFill`，并可选携带 `subagent_ref`；transferTask 落 `askedFill=toFill`。老记录不迁移，读取一律走 `askedOf()` 回退。 - **身份闸（AC-4/5，新私有 `identityGate`）**：commitDecision/acceptTransfer/reject/revise/close 确认前核验会话身份；缺 `deps.resolveIdentity` ⇒ `identity_unavailable`、解析不到 ⇒ `not_bound`/`identity_unavailable`、人≠被问人 ⇒ `not_asked`，三路均落 violations 审计（detail 含实际身份与 askedFill）且**决策保持 pending 不烧案**；revise 的闸口是提案人（byFill），其余是被问人（askedOf）。 - **唯一既有行为改动（AC-5）**：commitDecision 移除 `fill||decision.byFill` 隐式默认——不传人不再等于提出者自己。 - **新宿主函数（AC-10）**：`rejectDecision`（feedback 必填、reworks/reworkRound 累加、awaiting→proposer、返回 subagentRef 供 handler 层向原会话续问）；`reviseDecision`（to/reason 至少一项、原地更新、awaiting 拨回 asked、轮次账保留）；`closeDecision`（closed 终态、closeReason/closedAt 入账、立即出流）。 - **board 加 queue 键（AC-2/3）**：pending 按被问人归组，输出 decisionId/type/taskId/question/askedFill/askedHuman/",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-8",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · index.js 装配（deps 注入 + 投递挂钩 + 新 handler）",
+    "taskKey": "index.js 装配（deps 注入 + 投递挂钩 + 新 handler）",
+    "dtId": "dt-7",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186141,
+    "updatedAt": 1797334186143,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186143,
+    "summary": "**T7 完成 · roleflow/index.js 装配（agent-11 · 已完成）** **装配内容**（7 处编辑全落盘，唯一目标文件 roleflow/index.js）： 1. `identityDeps{resolveIdentity}`＝ensureIdentity（懒加载、失败也缓存）＋resolvePerson，注入 commit（按 decision.type 分派 acceptTransfer/commitDecision）、reject、revise、close——缺注入即 identity_unavailable，fail-closed（AC-4/5）。 2. 投递挂钩：claim/advance/transfer 三 handler 在 ok 后调 `deliverPending`（ensureIdentity→getDecision→queueDelivery 两级投递），全链包错、不污染主回执（AC-8）。 3. `rejectFollowup`：按 **askedOf** 读被问人（老 transfer 记录取 toFill——修掉了原用 byFill 会误记提案人的缺陷），有 subagent_ref 向原会话续问；缺 ref/会话失效降级收件箱并明示原因（AC-10/11）。 4. 四新 handler：decision_reject / revise / close / inbox。 5. board 透传 askedFill 过滤（AC-2）；overview payload 加 queue（AC-13）。 **端到端实际终态**（7c，冒烟真跑非推断）：任务 A 待办 → claim 产 pending（状态不变，queue 含该决策且 askedHuman='dev'）→ inbox 行 **delivered**（sendMessage 恰一次、targetId='sk-dev-7'、正文非空）→ commit 带 sessionKey 落 **开发中**＋assigneeFill＝fill → queue 空；reject 无 ref → 不推会话、落 skipped 收件箱行（reason 含「subagent_ref 缺失」）、决策仍 pending、任务不动；qa 会话 commit → **not_as",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-9",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · decision-queue.test.mjs ≥7 场景",
+    "taskKey": "decision-queue.test.mjs ≥7 场景",
+    "dtId": "dt-9",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186145,
+    "updatedAt": 1797334186147,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186147,
+    "summary": "## 实现总结 **变更文件**（仅任务夹内自有文件）： - `roleflow/tests/decision-queue.test.mjs`（新建，约 330 行，17 个用例全绿） - `logs/teamflow/tf-mxoh1fv0-bb64hw/state/dev-dt-9.json`（状态通道） **覆盖的 ≥7 场景**（对照任务简报逐组落位）： 1. **askedFill 默认与读取回退**：`askedOf` 纯函数 8 断言（新记录直读 / 老 transfer⇒toFill / 老非 transfer⇒byFill / transfer 无 toFill 不回退 / null 安全）；落库默认（claim⇒byFill、transfer⇒toFill、subagent_ref 携带落账且缺省不强加 null 键）。 2. **身份一致**：commitDecision 与 acceptTransfer 经 stub `resolveIdentity` 解析出被问人本人后照常走既有链（任务状态改、决策 applied、持有人更换），语义与 M2/M3 一致（AC-6）。 3. **不一致 → not_asked + 审计**：决策保持 pending、任务不动，violations 留行且 detail 含实际身份与 askedFill（AC-4/5）。 4. **解析不到一律拒**：未注入 resolveIdentity / not_bound / 解析抛错三口全拒、各留审计、决策 pending（fail-closed，anti-goal 1）；reject/close 同过闸。 5. **投递失败兜底 inbox**：push 失败与抛错记 failed+原因如实；无通道 / 通道解析失败 / transport 未注入三口 skipped 明示原因；孤儿决策与 fill 缺失 skipped；inbox 落账抛错时返回合成行不冒泡、不假装写入（AC-7/8/9，anti-goal 5）。 6. **打回续问 + 降级**：reject 反馈必填、轮次累加、awaiting=proposer、subagentRef 指回原会话；ref 缺失降级返回 null；revise 提案人闸（非提案人 not_asked）、同记录原地更新、轮次账",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-10",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · 身份面板待答决策数转真实",
+    "taskKey": "身份面板待答决策数转真实",
+    "dtId": "dt-8",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186149,
+    "updatedAt": 1797334186151,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186151,
+    "summary": "**T8 实现总结（身份面板待答决策数转真实 · AC-13）** **改动文件（仅我owned的一个）** - `roleflow-identity/client.js`（131→~165 行） **关键实现点** 1. **并发第二请求**：`refresh` 内先发起 `loadQueue()`（`POST /api/roleflow/overview`，即 index.js `ROUTES.overview`，POST+buffered 形态与人员请求一致），再 `await` 人员请求，两者并发；`queue` 随人员数据一起进 state。 2. **按 askedHuman 聚合**：queue 条目按 `askedHuman` 聚合成每人待答数；非零用既有 `rf-identity-badge` 显示，**真实 0 照实显示**（沿用原注释立场：0 是真话，占位才是假话）。 3. **孤儿防护**：`askedHuman:null` 的条目（askedFill 解析失败）计数后在页脚出注记「N 条待答决策无法归属到具体人（孤儿记录）」，不静默丢失——与 board() 的孤儿显式可见语义对齐。 4. **降级不拖垮**：`loadQueue` 永不 reject（网络异常/HTTP 非 2xx/`ok:false` 全部收敛为 `{ok:false, reason}`）；失败时该列保留占位文案并透传原因（新增 zh/en 字典键 `decisionsQueueFailed`/`decisionsOrphan`），人员加载与其余列不受影响；`decisionsNotBuilt` 保留为 queue 未就绪的兜底。 5. **D19 口径**：只走既有 HTTP 路由，不共表、不 import roleflow host；接口契约核对过 host.mjs:507-533 `board()` 的 queue 字段与 index.js:274+ overview 响应（`queue: b.queue` 已带出）。 **观察（非本任务缺陷）**：`roleflow/tests/` 当前有失败（`identity_unavailable` 等），系其他并行任务正在改 `roleflow/lib/host.mjs`/`store.mjs`/`index.js` 且",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-11",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · 既有夹具机械更新",
+    "taskKey": "既有夹具机械更新",
+    "dtId": "dt-10",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186153,
+    "updatedAt": 1797334186155,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186155,
+    "summary": "**实现总结（既有夹具机械更新 · dev）** **改动文件**（仅两份自有夹具）： - `roleflow/tests/host.test.mjs` - `roleflow/tests/tools-surface.test.mjs` **关键实现点**： 1. **host.test.mjs**：ALL_TABLES 补 `TABLE_INBOX`（8 表）；新增 `stubIdentityAs(personId)` 工厂——所有 `commitDecision`/`acceptTransfer` 调用补第三参 deps + sessionKey。stub 解析成**被问人**身份（person.id 与 fill.humanId 同口径＝人名），身份闸通过后各断言仍打原检查维度（stale_proposal / claim_not_granted / not_proposer / only_target_accepts / stale_transfer），断言语义零变更；not_asked 与身份解析不到路径由并行产出的 decision-queue.test.mjs 覆盖。board 测试新增 queue 键断言（数组/长度/askedFill/askedHuman）。 2. **tools-surface.test.mjs**：fakeKv 增 `inbox` 与 `persons` 两表，并注入固定 `PERSON_SEED`（小陈/sk-dev、小周/sk-qa）。原因：identity 宿主的 openStore 是模块级共享 handle，绑在第一个触发 ensureIdentity 的假 kv 上且从不清理——**所有假 kv 带同一种子**使 whoami 解析与绑定无关，用例不依赖运行顺序。注册名单 17→21；开表断言 7→8 张（含 `'inbox'` 字面量）；全部 commit 调用补 sessionKey；新增 1 个 handler 层用例覆盖 4 个新工具（inbox 投递行 `failed`+按人过滤、reject 的 `feedback_required`/reworks 入账/awaiting 拨回、rejectFollowup 的 `subagent_ref 缺失` 降级行、revise 原地再提交、close 终态出",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-12",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · 交付自检（三套测试全绿 + 产物齐套）",
+    "taskKey": "交付自检（三套测试全绿 + 产物齐套）",
+    "dtId": "dt-12",
+    "spec": "",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186158,
+    "updatedAt": 1797334186160,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797334186160,
+    "summary": "## 交付自检结论（dev · dt-12） **自检通过**：三套测试全绿，run 目录既有 8 个自检脚本全部重跑通过，蓝图 12 模块落点逐一核验在案。 **核验要点** - 工具面 21/21：TOOL_DEFINITIONS 与 TOOL_NAMES 均为 21，含 4 个新工具 `roleflow_decision_reject/revise/close/inbox`；tools-surface 测试断言「定义名↔注册数」一致并覆盖 inbox 必落、close 出队列。 - 唯一既有行为改动在案：host.mjs:291 注释确认移除 `fill || decision.byFill` 隐式默认；身份闸 not_asked+审计、fail-closed（未注入/解析不到一律拒）由 host-m4-check 10 组与 decision-queue 15 场景覆盖。 - 数据层：`TABLE_INBOX` 已进 store.mjs:89 tables 清单（避开「漏收表名读空表」坑），putInbox/getInbox/listInbox 读写往返全过。 - 投递层：queueDelivery 成功/失败/skipped 三口/兜底全过（11 项），异常不冒泡、inbox 如实记录。 - 面板（AC-13）：client.js 并发读 `/api/roleflow/overview` 按 askedHuman 聚合，失败/未启用保留占位并说明（panel-queue-check 三态降级全过）。 - 产物齐套：任务夹 PRD.md + TECHNICAL.md + meta.json 在盘；decision-queue.test.mjs 15 场景（≥7 达标）；host.test.mjs / tools-surface.test.mjs 夹具已机械更新。 - .gitignore 未动——符合 PRD「动作项待 wingzb 确认」约束；全部改动未提交，待 host 验收后统一收口。 **观察项（不阻塞）**：tech 阶段的 `blueprint.json` 已不在盘上（find 全仓与 $DSH_HOME 均无命中）；蓝图内容由宿主注入上下文承载，本自检已按注入蓝图逐项核对代码落点。 **遗留**：无代码遗留。`.gitignore` 记忆目录入",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "dev-13",
+    "reqId": "req-1",
+    "parentId": "task-1",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · 开发 · 越界发现收口（专属文件，末尾串行）",
+    "taskKey": "开发 · 越界发现收口（专属文件，末尾串行）",
+    "dtId": "dt-out-of-scope",
+    "spec": "- roleflow/tests/tools-surface.test.mjs:133 — 断言 store 表清单为七张（roles…decisions），但 store.mjs 已被并行任务加入 `inbox`（实测 actual 含 8 张）→ 该夹具需同步加 `inbox`（蓝图已列 tools-surface 机械更新，此处补明确落点 :133）。",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797334186163,
+    "updatedAt": 1797334302689,
+    "events": [],
+    "bugIds": [],
+    "usage": {
+     "input": 22628,
+     "cacheRead": 1300432,
+     "cacheWrite": 0,
+     "output": 12664,
+     "calls": 12
+    },
+    "byRole": {
+     "dev": {
+      "input": 22628,
+      "cacheRead": 1300432,
+      "cacheWrite": 0,
+      "output": 12664,
+      "calls": 12
+     }
+    },
+    "startedAt": 1797334186167,
+    "endedAt": 1797334302685,
+    "summary": "**实现总结（dev · 越界发现收口 · tools-surface.test.mjs）** **结论：目标修复已在工作区落地，本轮核实确认完整且全绿，未做重复写入。** - 任务要求：`tools-surface.test.mjs` 的表清单断言原为七张（roles…decisions），store.mjs 被并行任务加入 `inbox` 后需同步为八张。 - 核实结果：工作区 diff 显示该夹具已被并行任务按蓝图「tools-surface 机械更新」一次性同步完毕—— - :140-150 测试名「七张表→八张表」，`deepEqual` 断言末尾已加 `'inbox'`（即简报所指落点，原 :133 因增行移至 :148-149）； - fakeKv 夹具同步增 `inbox` 与 `persons` 两表并带 PERSON_SEED 身份种子； - 注册清单补 M4 四工具（reject/revise/close/inbox），`registered.size === TOOL_NAMES.length` 动态核对，实测 TOOL_NAMES.length=21； - 既有 commit 调用补 `sessionKey`（身份闸 fail-closed 口径）；新增 M4 四工具 handler 用例；board 路由输出断言增 `queue` 键。 - 陈旧引用清扫：全文件 grep 无残留「七张 / 7 张表 / 17 / 十七」。 - 本会话对源文件**零写入**：修复已由并行编辑者完成且自洽，重复改写只会制造同文件 last-writer-wins 竞态；本轮职责收敛为核实+验证。 - 验证：单文件 16/16 绿；roleflow 全量套件 72/72 绿。无越界发现（全量测试无失败项，不列 [OUT-OF-SCOPE]）。 **遗留**：无。state 文件已写 `logs/teamflow/tf-mxoh1fv0-bb64hw/state/dev-dt-out-of-scope.json`。 [Verification evidence] - cmd: node --test roleflow/tests/tools-surface.test.mjs → exit 0, 16/16 asserts pass（0 fail） - cmd:",
+    "childId": null,
+    "failed": false
+   },
+   {
+    "id": "task-2",
+    "reqId": "req-2",
+    "product": "ws-content-company-fb770417",
+    "type": "task",
+    "title": "需求任务 · 在「内容创作公司」（content-company 插件）的基础上，升级出一个「小说创作可视化工作台」。要把以下功能全部整合进这一个可视化工作台：①小说创作讨论 ②题材讨论确定 ③专家招募选取 ④流程",
+    "status": "accepted",
+    "owner": null,
+    "devAssign": null,
+    "qaAssign": "52124eb0,59200a62,3dbb5dfe",
+    "acceptBy": "f5c43a05",
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797350846759,
+    "updatedAt": 1797363378728,
+    "events": [
+     {
+      "at": 1797356871766,
+      "by": "teamflow",
+      "from": "pending",
+      "to": "testable",
+      "reason": "开发完成待测试（开发中 → 待测试）"
+     },
+     {
+      "at": 1797356871842,
+      "by": "teamflow",
+      "from": "testable",
+      "to": "testing",
+      "reason": "QA 开始（待测试 → 测试中）"
+     },
+     {
+      "at": 1797357353755,
+      "by": "teamflow",
+      "from": "testing",
+      "to": "rework",
+      "reason": "QA 打回开发修复（第 1/3 轮）"
+     },
+     {
+      "at": 1797362813745,
+      "by": "teamflow",
+      "from": "rework",
+      "to": "rework",
+      "reason": "QA 打回开发修复（第 2/3 轮）"
+     },
+     {
+      "at": 1797363281158,
+      "by": "teamflow",
+      "from": "rework",
+      "to": "pending-acceptance",
+      "reason": "QA 通过（待验收）"
+     },
+     {
+      "at": 1797363378728,
+      "by": "teamflow",
+      "from": "pending-acceptance",
+      "to": "accepted",
+      "reason": "验收完成（待验收 → 已验收）"
+     }
+    ],
+    "bugIds": [],
+    "usage": {
+     "input": 3323989,
+     "cacheRead": 66564194,
+     "cacheWrite": 0,
+     "output": 935380,
+     "calls": 479
+    },
+    "byRole": {
+     "pm": {
+      "input": 29023,
+      "cacheRead": 1681490,
+      "cacheWrite": 0,
+      "output": 19053,
+      "calls": 15
+     },
+     "design": {
+      "input": 142163,
+      "cacheRead": 1778962,
+      "cacheWrite": 0,
+      "output": 35251,
+      "calls": 16
+     },
+     "tech": {
+      "input": 188270,
+      "cacheRead": 3914020,
+      "cacheWrite": 0,
+      "output": 73498,
+      "calls": 30
+     },
+     "dev": {
+      "input": 2511582,
+      "cacheRead": 50888563,
+      "cacheWrite": 0,
+      "output": 676650,
+      "calls": 350
+     },
+     "qa": {
+      "input": 426520,
+      "cacheRead": 7515346,
+      "cacheWrite": 0,
+      "output": 121234,
+      "calls": 61
+     },
+     "acceptance": {
+      "input": 26431,
+      "cacheRead": 785813,
+      "cacheWrite": 0,
+      "output": 9694,
+      "calls": 7
+     }
+    },
+    "subtaskIds": [
+     "dev-14"
+    ],
+    "accruedSeq": 10,
+    "summary": "# ACCEPTANCE · r2 小说创作可视化工作台（content-company）— 产品验收 - 验收角色：产品经理（acceptance lead）· 时间：2026-12-16 · 分支：`feat/novel-writing-workbench`（git 基线 `5b5dca4`） - 依据：本夹 PRD.md（23 条 AC）、TECHNICAL.md（D1–D6）、QA-REPORT.md（第 3 轮，判定「可验收（代码层）」） - 验收方式：不单独采信 QA 报告——三套测试 + 两个自检脚本本轮**独立重跑**，架构特征串独立抽查，AC 逐条对照。 ## 一、独立复验证据（本轮实跑，非转述） | # | 检查 | 命令 | 结果 | |---|------|------|------| | 1 | 功能+契约套件 | `node --test tests/` | ✅ pass 319 / fail 0 | | 2 | roleflow 路由套件 | `node --test roleflow/tests/` | ✅ pass 86 / fail 0（含 decision-routes） | | 3 | 身份闸套件 | `node --test roleflow-identity/tests/` | ✅ pass 15 / fail 0 | | 4 | ESM 装载安全（AC-20） | `node logs/teamflow/tf-mxowad5u-df6jsf/scripts/esm-load-check.mjs` | ✅ 2/2 PASS，exit 0 | | 5 | 契约面静态判据（AC-13~19） | `node logs/teamflow/tf-mxowad5u-df6jsf/scripts/contract-check.mjs` | ✅ 12/12 CONTRACT-ALL-PASS，exit 0 | 与 QA 第 3 轮记录逐字一致（319/86/15、双检查器 ALL-PASS），无复跑漂移。 ## 二、架构一致性检查（M3 质量闸） - **蓝图落位**：lib/store.js（TABLES+7 新表）、lib/pipeline.js（五段词表/锁链/四态）、lib/experts.js（roster 解析+降级）、lib/workbench.js（work_settings+证据探针）、lib/tools.js（gateOverrides 向后兼容）、index.js 21 条路由、roleflow 5 条决策路由、client/panel.js 两段式 slot——全部实存且被测试覆盖（tests/ 目录 33 个测试文件含 6 个本期新增）。 - **BUILD_TAG 双端同串**：`index.js:52` 与 `client/panel.js:27` 均为 `cc-workbench-20261216`（独立 grep 确认）。 - **slot 逐字（AC-15 代码层硬判据）**：`client/panel.js:1481-1486` — `inject('sidebar.footer.action', … register({ name: 'sidebar.footer.action', id: 'content-company', order: 10 }))` 与 `inject('shell.overlay', … register({ name: 'shell.overlay', id: 'content-company-panel', order: 26 }))`，inject 参数与 register.name 逐字相同，插件标识在 `id`。 - **无双源漂移**：专家名册只借 dev-workbench 形状不跨工作区 import（QA 第 2 轮 §五核对，延续成立）；任务看板与席位派工边界写在 TECHNICAL §1.2，统一台账走 stage_log；拍板 UI 收敛于 M9（DESIGN D6），无两套拍板。 - **已知偏差（QA 第 2 轮记录，验收接受）**：loadIdentityHost 需 ctx 实参、ambiguous 归 identity_unavailable——语义等价，不构成回退。 - 结论：实现遵循蓝图，无「应抽未抽/重复实现/结构破坏」类返工项。 ## 三、AC 逐条核对（23 条） | AC | 名称 | 级别 | 验证方式与证据 | 状态 | |----|------|------|----------------|------| | AC-1 | 小说流水线总览 | P0 | pipeline-mapp"
+   },
+   {
+    "id": "dev-14",
+    "reqId": "req-2",
+    "parentId": "task-2",
+    "product": "ws-content-company-fb770417",
+    "type": "subtask",
+    "title": "开发 · T1 client 挂载契约与浮层壳 + T5 client M0–M11 模块组件 + T2 数据层：存储表+流水线词表+专家库+work_settings + T3 roleflow 决策路由（拍板台写路径） + T4 host 工作台路由 + T6 交付自检（当场修、只记结论）",
+    "taskKey": "T1 client 挂载契约与浮层壳 + T5 client M0–M11 模块组件 + T2 数据层：存储表+流水线词表+专家库+work_settings + T3 roleflow 决策路由（拍板台写路径） + T4 host 工作台路由 + T6 交付自检（当场修、只记结论）",
+    "dtId": "dt-1",
+    "spec": "重写 panel.js 为两段式 slot 挂载（sidebar.footer.action order10 + shell.overlay order26，inject 与 register.name 逐字同）+ window 守卫 + BUILD_TAG + Shell 壳（顶栏/左导航/everOpen）+ M0–M11 注册表占位；旧 sidebar.panellist/main 挂载退役；client-views-inline.test.js 原地更新钉新契约。AC-13~16/19/20 client 面。；在 T1 壳上补齐 M1–M11 视图组件：作品家/总览/题材/招募/流程/看板/岗位/讨论/拍板/写作环/开关；数据一律走 TECHNICAL §2 路由表与 RPC 映射表；token CSS 抄 DESIGN §0/§5；everOpen + 30s 轮询关闭暂停；bridge 503/异常错误态隔离（仅 M10 显错）。依赖 T1 壳与 T4 路由（reads 已列）。；TABLES+7 新表（加法不 bump）；NOVEL_PIPELINE 五段词表 + stageStatusOf/isLocked/productionStagesOf/deriveFocus；experts.js 借鉴 dev-workbench roster 形状（库缺失降级 null）；workbench.js defaultWorkSettings + fade/conductor 证据探针；tools.js gatesForStage 增向后兼容覆盖参数。AC-1/2/4/5/6 数据底座，纯函数全单测。；ROUTES 增 commit/reject/revise/close/inbox 5 条，复用 lib/host.mjs 同一校验链与 whoami 身份闸（不一致→not_asked+审计；解析不到→identity_unavailable，绝不代批）；reject 续问失败降级收件箱并返回 degraded 标记；工具面保持 21。AC-9。；21 条新路由（works/pipeline/topics/discussions/recruits/board/seats-detail/flow/switches 族），handler-level mock 测试；题材确定=topics 行+stage_log 决策行+解锁（不占 M4 队列）；看板 claim/assign/done 各落 stage_log 台账行（work/unit 两维）；闸覆盖驱动 company_next/assign；BUILD_TAG 进 index.js。依赖 T2 产物（reads 已列）。；跑三套 node --test（roleflow/tests/、roleflow-identity/tests/、tests/）全绿；建 logs/teamflow/tf-mxowad5u-df6jsf/scripts/esm-load-check.mjs（动态 import 两产物，退出码 0）与 contract-check.mjs（AC-13~20 静态判据：cordis.patch.yml id/name、dsh.client 字段集合、slot 逐字、files 白名单、无 workspace:、peerDependencies、BUILD_TAG 特征串）——scripts/ 已有同类文件就地扩展不重建；发现缺陷当场修复只记结论；不写 QA-REPORT/ACCEPTANCE，不跑跨浏览器全矩阵。",
+    "status": "done",
+    "devAssign": null,
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797356871758,
+    "updatedAt": 1797356871763,
+    "events": [],
+    "bugIds": [],
+    "usage": null,
+    "byRole": {},
+    "startedAt": null,
+    "endedAt": 1797356871763,
+    "summary": "【环境闸报告 · 按指令停止并汇报】 **工具名**：apply_patch（对 index.js 的 TECH §2.1 形状对齐补丁） **原文错误**（两次，均整补丁拒绝、未写入任何变更）： 1. `Error: Patch rejected before any change (1 problems): - operation 1 (update /Users/wingzb/deepseek-harness/content-company/index.js, patch line 2): cannot patch \"...\": hunk at patch line 260 (oldLines) does not match — const search = searchExperts(roster, { q: body.q, occupation: body.occupatio…`（recruits hunk 内一处 `--` 笔误） 2. 同型错误：`hunk at patch line 318 (oldLines) does not match — /** M10 开关读数：意图（work_settings.switches）+ 证据（落盘扫描）分列——反死开关。 */`（已 grep 确认该行存在于 index.js:1908，属 hunk 文本细节不匹配，非环境不可用；但按闸指令不再重试、不改道绕过） **已完成（落盘）**： - T2 数据层：lib/store.js（TABLES+7 新表）、lib/pipeline.js（五段词表/锁链/四态推导）、lib/experts.js（roster 解析+优雅降级）、lib/workbench.js（work_settings 缺省+fade/conductor 证据探针）、lib/tools.js（gatesForStage/checkInputs/guardDispatch/unpassedGates/claimEligibility 增向后兼容 gateOverrides 参数，缺省= r1 默认零回退） - T3 roleflow：/roleflow/index.js 增 commit/reject/revise/close/inbox 5 条路由，复用 lib/host.mjs 校验链与 w",
+    "childId": null,
+    "failed": false
+   }
+  ],
+  "bugs": [
+   {
+    "id": "bug-1",
+    "defectId": "D1",
+    "reqId": "req-2",
+    "taskId": "task-2",
+    "severity": "P1",
+    "module": "roleflow 测试契约",
+    "title": "D1 · roleflow 测试契约",
+    "reproduce": "跑 node --test roleflow/tests/",
+    "expected": "三套 node --test 全绿（AC-9 判据）",
+    "actual": "71/72：tools-surface.test.mjs:229 断言 routes.length===1，dev 按蓝图新增 5 条决策路由后实际为 6，契约测试未同步 ⇒ 套件失败",
+    "ac": "AC-9",
+    "check": "node --test roleflow/tests/ 2&1 | tail -8",
+    "criterion": "fail 0；修复=把该测试更新为 6 条路由且逐条断言 POST+buffered（新路由登记形状已核实正确）",
+    "status": "verified",
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797357353753,
+    "updatedAt": 1797363281157,
+    "events": []
+   },
+   {
+    "id": "bug-2",
+    "defectId": "D2",
+    "reqId": "req-2",
+    "taskId": "task-2",
+    "severity": "P1",
+    "module": "client/panel.js（T1/T5 未实施）",
+    "title": "D2 · client/panel.js（T1/T5 未实施）",
+    "reproduce": "grep 挂载点写法",
+    "expected": "两段式 slot 挂载：ctx.slots.inject('sidebar.footer.action', () = ctx.slots.register({ name: 'sidebar.footer.action', ...})) + shell.overlay order26，inject 与 register.name 逐字同；M0–M11 注册表；client BUILD_TAG",
+    "actual": "panel.js 完全未改（git 无改动）：仍为旧 sidebar.panellist+main 挂载，无浮层壳、无 M0–M11、无 client 侧 BUILD_TAG；GUI 可见端到端判据无从成立",
+    "ac": "AC-13/14/15/16/19",
+    "check": "grep -n \"sidebar.footer.action|shell.overlay|M11\" client/panel.js",
+    "criterion": "两条新 slot 的 inject/register.name 逐字命中且旧挂载退役；client 含 BUILD_TAG='cc-workbench-20261216",
+    "status": "verified",
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797357353753,
+    "updatedAt": 1797363281157,
+    "events": []
+   },
+   {
+    "id": "bug-3",
+    "defectId": "D3",
+    "reqId": "req-2",
+    "taskId": "task-2",
+    "severity": "P1",
+    "module": "测试面（7 个新测试文件缺失）",
+    "title": "D3 · 测试面（7 个新测试文件缺失）",
+    "reproduce": "列出蓝图点名的测试文件",
+    "expected": "tests/pipeline-mapping、store-tables、experts-roster、routes-novel、switches-evidence、roleflow/tests/decision-routes 存在且 node --test 绿；client-views-inline.test.js 钉新契约",
+    "actual": "6 个新测试文件一个都不存在；client-views-inline.test.js 仍钉旧挂载契约（当前绿但与新蓝图矛盾）；AC-1/2/4/5/6/9/10/11 判据锚点无自动化验证佐证",
+    "ac": "AC-1/2/4/5/6/9/10/11/15",
+    "check": "ls tests/pipeline-mapping.test.js tests/store-tables.test.js tests/experts-roster.test.js tests/routes-novel.test.js tests/switches-evidence.test.js roleflow/tests/decision-routes.test.js",
+    "criterion": "六文件齐全，node --test tests/ roleflow/tests/ 全绿",
+    "status": "verified",
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797357353753,
+    "updatedAt": 1797363281157,
+    "events": []
+   },
+   {
+    "id": "bug-4",
+    "defectId": "D4",
+    "reqId": "req-2",
+    "taskId": "task-2",
+    "severity": "P1",
+    "module": "host 路由形状（PART C 未对齐）",
+    "title": "D4 · host 路由形状（PART C 未对齐）",
+    "reproduce": "对照 TECHNICAL.md §2.1 与 index.js/lib/workbench.js 实际形状",
+    "expected": "board 返回 {columns:{todo,claimed,done}}、事件名 claim/assign/done；switches 形状 {fade:{on,evidence},conductor:{on,evidence}}、save body {which,on}",
+    "actual": "board 实际返回 {tasks,handoffs} 无 columns，事件名 board-claim/board-assign/board-done；work_settings.switches 实际为 {novelFade,conductor} 布尔（lib/workbench.js:24-27），switches/save body 为 {switches:{novelFade,conductor}}，均与 TECHNICAL.md:101/143-151 不符；T5 client 若按 TECH 形状编码将直接对不上",
+    "ac": "AC-5/6/10/11（形状契约面）",
+    "check": "grep -n \"novelFade\" lib/workbench.js && grep -n \"columns\" index.js",
+    "criterion": "二者形状与 TECHNICAL §2.1 一致（或经拍板修订 TECH 后一致），grep 命中新形状",
+    "status": "verified",
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797357353753,
+    "updatedAt": 1797363281157,
+    "events": []
+   },
+   {
+    "id": "bug-5",
+    "defectId": "D5",
+    "reqId": "req-2",
+    "taskId": "task-2",
+    "severity": "P3",
+    "module": "自检脚本存档",
+    "title": "D5 · 自检脚本存档",
+    "reproduce": "查 logs/teamflow/tf-mxowad5u-df6jsf/scripts/",
+    "expected": "dev 应落 esm-load-check.mjs 与 contract-check.mjs",
+    "actual": "未落盘（本轮 QA 已代跑等价检查并留 qa-workbench-smoke.mjs，14 断言全过）",
+    "ac": "流程面",
+    "check": "ls logs/teamflow/tf-mxowad5u-df6jsf/scripts/",
+    "criterion": "修复轮补齐同类检查器或确认由 qa-workbench-smoke.mjs 承接",
+    "status": "open",
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797357353754,
+    "updatedAt": 1797357353754,
+    "events": []
+   },
+   {
+    "id": "bug-6",
+    "defectId": "D6",
+    "reqId": "req-2",
+    "taskId": "task-2",
+    "severity": "P2",
+    "module": "版本控制（提交面）",
+    "title": "D6 · 版本控制（提交面）",
+    "reproduce": "test ! -e tests/_depth-probe.mjs（现 exit 1）",
+    "expected": "tests/ 下无开发期临时探针；一次性检查器归 logs/teamflow/<runId/scripts/（日志纪律）",
+    "actual": "tests/_depth-probe.mjs（2245B，12-16 02:56，untracked）为修复轮开发 panel.js 时的括号深度状态机探针，混在交付测试目录；收尾提交按 tests/ 目录暂存将永久入史",
+    "ac": "流程面（提交面卫生）",
+    "check": "test ! -e tests/_depth-probe.mjs",
+    "criterion": "exit 0（文件移入 logs/teamflow/tf-mxowad5u-df6jsf/scripts/ 或删除）",
+    "status": "verified",
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797362813743,
+    "updatedAt": 1797363281157,
+    "events": []
+   },
+   {
+    "id": "bug-7",
+    "defectId": "C1",
+    "reqId": "req-2",
+    "taskId": "task-2",
+    "severity": "P3",
+    "module": "craft（client/panel.js 视觉）",
+    "title": "C1 · craft（client/panel.js 视觉）",
+    "reproduce": "grep client/panel.js 的 :hover/:focus/transition",
+    "expected": "交互元素有 hover/pressed/focus 视觉反馈",
+    "actual": "三者均 0 处（cursor:pointer=9、disabled=27 已有）；按钮/输入无悬停/聚焦态样式",
+    "ac": "0d craft 观察（不阻断）",
+    "check": "-",
+    "criterion": "-",
+    "status": "open",
+    "owner": null,
+    "retries": 0,
+    "humanIntervention": false,
+    "createdAt": 1797362813743,
+    "updatedAt": 1797363281155,
+    "events": []
+   }
+  ],
+  "reqs": [
+   {
+    "id": "req-1",
+    "product": "ws-content-company-fb770417",
+    "productRoot": null,
+    "title": "继续 content-company 的活（工作目录 /Users/wingzb/deepseek-harness/content-company；项目状态详见项目台账 content-company-ledger-memory/LEDGE",
+    "status": "accepted",
+    "createdAt": 1797325236112,
+    "updatedAt": 1797334523350,
+    "events": [
+     {
+      "at": 1797325236113,
+      "by": "teamflow",
+      "from": null,
+      "to": "created",
+      "reason": "流水线立项"
+     },
+     {
+      "at": 1797325236113,
+      "by": "teamflow",
+      "from": "created",
+      "to": "in-progress",
+      "reason": "流水线启动"
+     },
+     {
+      "at": 1797328646827,
+      "by": "teamflow",
+      "from": "in-progress",
+      "to": "needs-human",
+      "reason": "流水线异常退出（m.api.join is not a function），需人工确认后继续（teamflow_resume）或关闭（backlogUpdate closed）"
+     },
+     {
+      "at": 1797328774232,
+      "by": "teamflow",
+      "from": "needs-human",
+      "to": "in-progress",
+      "reason": "断点续跑（从「dev」恢复流水线执行）"
+     },
+     {
+      "at": 1797328774304,
+      "by": "teamflow",
+      "from": "in-progress",
+      "to": "needs-human",
+      "reason": "流水线异常退出（m.api.join is not a function），需人工确认后继续（teamflow_resume）或关闭（backlogUpdate closed）"
+     },
+     {
+      "at": 1797329414487,
+      "by": "teamflow",
+      "from": "needs-human",
+      "to": "in-progress",
+      "reason": "断点续跑（从「dev」恢复流水线执行）"
+     },
+     {
+      "at": 1797334523350,
+      "by": "teamflow",
+      "from": "in-progress",
+      "to": "accepted",
+      "reason": "验收通过"
+     }
+    ],
+    "taskIds": [
+     "task-1"
+    ],
+    "bugIds": [],
+    "humanIntervention": false
+   },
+   {
+    "id": "req-2",
+    "product": "ws-content-company-fb770417",
+    "productRoot": null,
+    "title": "在「内容创作公司」（content-company 插件）的基础上，升级出一个「小说创作可视化工作台」。要把以下功能全部整合进这一个可视化工作台：①小说创作讨论 ②题材讨论确定 ③专家招募选取 ④流程设定 ⑤任务分工 ⑥各岗位、各流程具体工",
+    "status": "accepted",
+    "createdAt": 1797350846758,
+    "updatedAt": 1797363378731,
+    "events": [
+     {
+      "at": 1797350846758,
+      "by": "teamflow",
+      "from": null,
+      "to": "created",
+      "reason": "流水线立项"
+     },
+     {
+      "at": 1797350846759,
+      "by": "teamflow",
+      "from": "created",
+      "to": "in-progress",
+      "reason": "流水线启动"
+     },
+     {
+      "at": 1797363378731,
+      "by": "teamflow",
+      "from": "in-progress",
+      "to": "accepted",
+      "reason": "验收通过"
+     }
+    ],
+    "taskIds": [
+     "task-2"
+    ],
+    "bugIds": [
+     "bug-1",
+     "bug-2",
+     "bug-3",
+     "bug-4",
+     "bug-5",
+     "bug-6",
+     "bug-7"
+    ],
+    "humanIntervention": false
+   }
+  ],
+  "root": "/Users/wingzb/.dsh/teamflow/ws-content-company-fb770417/backlog"
+ },
+ "company": {
+  "works": [
+   {
+    "id": "probe-sop-20261208",
+    "stage": "brief",
+    "line": "novel",
+    "updatedAt": "2026-12-09T10:49:30.817Z"
+   }
+  ],
+  "stageLog": [
+   {
+    "work": "probe-sop-20261208",
+    "line": "novel",
+    "unit": null,
+    "stage": "publish",
+    "seq": 8,
+    "at": "2026-12-10T09:55:17.096Z",
+    "event": "blocked",
+    "seat": "compliance-reader",
+    "missingInputs": [],
+    "missingStages": [
+     "brief",
+     "bible",
+     "script",
+     "draft",
+     "verify",
+     "qc",
+     "assets",
+     "post"
+    ],
+    "actor": "company",
+    "reason": "前置缺失：brief, bible, script, draft, verify, qc, assets, post",
+    "id": "probe-sop-20261208-blocked-1796896517096"
+   },
+   {
+    "work": "probe-sop-20261208",
+    "line": "novel",
+    "unit": null,
+    "stage": "publish",
+    "seq": 7,
+    "at": "2026-12-10T09:54:53.334Z",
+    "event": "blocked",
+    "seat": "compliance-reader",
+    "missingInputs": [
+     "compliance/review-*.md:未回答「哪些段落有平台风控风险」"
+    ],
+    "missingStages": [
+     "brief",
+     "bible",
+     "script",
+     "draft",
+     "verify",
+     "qc",
+     "assets",
+     "post"
+    ],
+    "actor": "company",
+    "reason": "前置缺失：compliance/review-*.md:未回答「哪些段落有平台风控风险」, brief, bible, script, draft, verify, qc, assets, post",
+    "id": "probe-sop-20261208-blocked-1796896493334"
+   },
+   {
+    "work": "probe-sop-20261208",
+    "line": "novel",
+    "unit": null,
+    "stage": "publish",
+    "seq": 6,
+    "at": "2026-12-10T09:54:43.402Z",
+    "event": "blocked",
+    "seat": "compliance-reader",
+    "missingInputs": [
+     "compliance/review-*.md:未回答「哪些段落有平台风控风险」"
+    ],
+    "missingStages": [
+     "brief",
+     "bible",
+     "script",
+     "draft",
+     "verify",
+     "qc",
+     "assets",
+     "post"
+    ],
+    "actor": "company",
+    "reason": "前置缺失：compliance/review-*.md:未回答「哪些段落有平台风控风险」, brief, bible, script, draft, verify, qc, assets, post",
+    "id": "probe-sop-20261208-blocked-1796896483402"
+   },
+   {
+    "work": "probe-sop-20261208",
+    "line": "novel",
+    "unit": null,
+    "stage": "brief",
+    "seq": 5,
+    "at": "2026-12-10T09:51:36.027Z",
+    "event": "rejected",
+    "seat": "editor-in-chief",
+    "gate": "G0-brief",
+    "actor": "company",
+    "reason": "阶段 brief 的闸未过：G0-brief",
+    "blocked": [
+     "阶段 brief 的闸未过：G0-brief"
+    ],
+    "missingGates": [
+     "G0-brief"
+    ],
+    "id": "probe-sop-20261208-rejected-1796896296027"
+   },
+   {
+    "work": "probe-sop-20261208",
+    "line": "novel",
+    "unit": null,
+    "stage": "bible",
+    "seq": 4,
+    "at": "2026-12-10T09:45:27.556Z",
+    "event": "blocked",
+    "seat": "bible-keeper",
+    "missingInputs": [
+     "brief.md"
+    ],
+    "missingStages": [
+     "brief"
+    ],
+    "actor": "company",
+    "reason": "前置缺失：brief.md, brief",
+    "id": "probe-sop-20261208-blocked-1796895927556"
+   },
+   {
+    "work": "probe-sop-20261208",
+    "line": "novel",
+    "unit": null,
+    "stage": "publish",
+    "seq": 3,
+    "at": "2026-12-10T09:45:18.052Z",
+    "event": "blocked",
+    "seat": "publisher-tool",
+    "missingInputs": [
+     "compliance/review-*.md"
+    ],
+    "missingStages": [
+     "brief",
+     "bible",
+     "script",
+     "draft",
+     "verify",
+     "qc",
+     "assets",
+     "post"
+    ],
+    "actor": "company",
+    "reason": "前置缺失：compliance/review-*.md, brief, bible, script, draft, verify, qc, assets, post",
+    "id": "probe-sop-20261208-blocked-1796895918052"
+   },
+   {
+    "work": "probe-sop-20261208",
+    "line": "novel",
+    "unit": "probe-ch1",
+    "stage": "brief",
+    "seq": 2,
+    "at": "2026-12-09T10:49:30.802Z",
+    "event": "dispatched",
+    "seat": "editor-in-chief",
+    "gate": "G0-brief",
+    "state": "assigned",
+    "resumable": true,
+    "assignee": null,
+    "humanRequired": false,
+    "id": "probe-sop-20261208-brief-2"
+   },
+   {
+    "work": "probe-sop-20261208",
+    "line": "novel",
+    "unit": null,
+    "stage": "brief",
+    "seq": 1,
+    "at": "2026-12-08T04:51:55.671Z",
+    "event": "dispatched",
+    "seat": "editor-in-chief",
+    "gate": "G0-brief",
+    "state": "assigned",
+    "resumable": true,
+    "assignee": null,
+    "humanRequired": false,
+    "id": "probe-sop-20261208-brief-1"
+   }
+  ],
+  "handoffs": [
+   {
+    "from": "company",
+    "to": "editor-in-chief",
+    "work": "probe-sop-20261208",
+    "stage": "brief",
+    "inputs": [],
+    "outputs": [],
+    "gate": "G0-brief",
+    "humanRequired": false,
+    "notes": "活体实测 company_assign：验证 handoffs 写入 + stage_log 记账 + 席位状态从 interrupted 复位。产出仅需状态变化，不生产内容。",
+    "dispatchedAt": "2026-12-09T10:49:30.793Z",
+    "completedAt": null,
+    "id": "probe-sop-20261208-brief-2",
+    "seq": 2,
+    "status": "assigned",
+    "line": "novel",
+    "unit": "probe-ch1",
+    "state": "assigned",
+    "resumable": true,
+    "assignee": null,
+    "handoffFile": null
+   },
+   {
+    "from": "company",
+    "to": "editor-in-chief",
+    "work": "probe-sop-20261208",
+    "stage": "brief",
+    "inputs": [],
+    "outputs": [
+     "/Users/wingzb/deepseek-harness/works/probe-sop-20261208/brief.md"
+    ],
+    "gate": "G0-brief",
+    "humanRequired": false,
+    "notes": "SOP 冒烟实测：验证派单写入 handoffs/stage_log 并能读回（不涉及任何生成）",
+    "dispatchedAt": "2026-12-08T04:51:55.663Z",
+    "completedAt": null,
+    "id": "probe-sop-20261208-brief-1",
+    "seq": 1,
+    "status": "assigned",
+    "line": "novel",
+    "unit": null,
+    "state": "assigned",
+    "resumable": true,
+    "assignee": null,
+    "handoffFile": null
+   }
+  ],
+  "seats": [
+   {
+    "slug": "art-director",
+    "name": "美术指导",
+    "kind": "expert",
+    "expert_source": "custom-b41571e4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "art/look.md",
+      "art/palette.md"
+     ],
+     "must_answer": [
+      "全片视觉总锚是哪一句",
+      "哪些角色/场景缺参考图"
+     ]
+    },
+    "write_authority": null,
+    "stage": "assets",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G5-canvas-approve",
+    "human_required": true,
+    "notes": "编成：常驻。只写美术口径（art/），参考图实体归 asset-librarian 的 library/assets/；风格锁与锚句写回设定集走 bible-keeper。",
+    "seat_file": "art-director.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "asset-librarian",
+    "name": "素材管理员",
+    "kind": "expert",
+    "expert_source": "custom-b41571e4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "doubao_reuse_assets",
+     "image_import_asset",
+     "canvas_import_asset",
+     "canvas_list_assets",
+     "ledger_read",
+     "ledger_write",
+     "ledger_log"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "library/assets/index.md",
+      "library/assets/refs/*/",
+      "library/assets/audit/*.md"
+     ],
+     "must_answer": [
+      "这份素材叫什么、归谁、在哪个目录",
+      "占位图/尺寸过小的体检结论"
+     ]
+    },
+    "write_authority": null,
+    "stage": "assets",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G5-canvas-approve",
+    "human_required": true,
+    "notes": "编成：常驻。写权严格限 library/assets/**（跨集复用资产从这里取）。§10.5 配套已补齐：doubao_reuse_assets / image_import_asset / canvas_import_asset / canvas_list_assets + ledger_read / ledger_write / ledger_log（library/assets/ 与台账记录由本岗落盘）。片段与成片仍归 post/clips/（doubao-video-tool 的写域），本岗不写。",
+    "seat_file": "asset-librarian.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "audience-listener",
+    "name": "读者反馈官",
+    "kind": "expert",
+    "expert_source": "custom-eee03f72",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "web_search",
+     "web_fetch",
+     "write",
+     "edit",
+     "company_record_metric"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "audience/feedback-*.md",
+      "audience/drop-points.md"
+     ],
+     "must_answer": [
+      "哪一秒/哪一章掉点",
+      "读者原话的高频抱怨是什么"
+     ]
+    },
+    "write_authority": null,
+    "stage": "publish",
+    "onDemand": true,
+    "trigger": {
+     "stage": "publish",
+     "when": "发布后有评论/完播数据回流，或出品人要求回灌 B6/A6 时",
+     "requires": [
+      "publish/record.md"
+     ],
+     "after": [
+      "publisher-tool"
+     ],
+     "note": "数据回流后才上一轮；只出听众反馈，不改正文"
+    },
+    "gate": "G7-publish-confirm",
+    "human_required": true,
+    "notes": "编成：按需。触发条件：发布后有评论/完播数据回流，或出品人要求回灌 B6/A6 时。",
+    "seat_file": "audience-listener.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "benchmark-analyst",
+    "name": "对标分析师",
+    "kind": "expert",
+    "expert_source": "custom-1811a104",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "web_search",
+     "web_fetch",
+     "write",
+     "edit",
+     "company_record_metric"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "benchmarks/*.md"
+     ],
+     "must_answer": [
+      "它的前三章做对了什么",
+      "我们差在哪一环"
+     ]
+    },
+    "write_authority": null,
+    "stage": "brief",
+    "onDemand": true,
+    "trigger": {
+     "stage": "brief",
+     "when": "立项前需要对标，或数据回流后要重看同类作品时",
+     "requires": [],
+     "after": [
+      "market-researcher"
+     ],
+     "note": "立项前与数据回流后各一轮，非常驻"
+    },
+    "gate": "G0-brief",
+    "human_required": false,
+    "notes": "编成：按需。触发条件：立项前需要对标、或数据回流后要重看同类时。与 T2 配套：tools_allow 已含 company_record_metric，「采纳了哪条对标/热点」这条链靠 metric（词表含 hot-item-adopted），不新开产出目录。写域只有 benchmarks/*.md，research/ 全目录不归本岗。注：PLAN 内部口径不一致——A5 行（:228）写「常驻」，:279 的「新增按需 6」又列本岗；此处按 :279 与现有 trigger 保留按需，待用户裁定。",
+    "seat_file": "benchmark-analyst.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "bible-keeper",
+    "name": "设定圣经管理员",
+    "kind": "expert",
+    "expert_source": "custom-b41571e4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "web_search",
+     "web_fetch",
+     "present"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "bible.md",
+      "characters/",
+      "scenes/",
+      "props/"
+     ],
+     "must_answer": [
+      "世界观与核心规则",
+      "风格锚(≤40字)",
+      "角色/场景/道具条目完整且可引用"
+     ]
+    },
+    "write_authority": null,
+    "stage": "bible",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G1-bible",
+    "human_required": false,
+    "notes": "维护设定集一致性；条目名即引用名。不写作品正文之外的东西，不改代码仓。",
+    "seat_file": "bible-keeper.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "canvas-tool",
+    "name": "无限画布",
+    "kind": "tool",
+    "expert_source": null,
+    "tools_allow": [
+     "canvas_inspect",
+     "canvas_list_projects",
+     "canvas_node_status",
+     "canvas_layout_get"
+    ],
+    "output_contract": {
+     "kind": "canvas",
+     "paths": [],
+     "must_answer": [
+      "分镜表镜头清单来自上游剧本连线",
+      "设定集(G1)已过",
+      "分镜质量(G2)已过"
+     ]
+    },
+    "write_authority": "none",
+    "stage": "assets",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G5-canvas-approve",
+    "human_required": true,
+    "notes": "外部能力型席位（工具席位，不是员工）。只读工具在白名单内；写/生成类(canvas_generate/canvas_patch/canvas_workflow/canvas_run_node/canvas_auto_generate)不进白名单——画布批准令牌与按秒计费由执行会话在画布 UI 侧走人工确认，公司侧一律不触发。 本席产物是画布内的对象（画布项目 / 分镜表节点 / 图片节点），不在 worksRoot 里，没有可判定的本地路径；原先写的「画布项目/分镜表节点」这类中文散文 matchContractPath 结构上不可能命中，等于把写权守卫关掉。现按 Q3 裁决改成可判定口径：write_authority=none + paths=[] ⇒ 刻意零写权（deny-all），本席一旦上报任何本地产出路径就被 checkOutputPaths 打回。画布侧的产物由 canvas_* 只读工具（canvas_node_status / canvas_production_status）核对，不落到本席契约。",
+    "seat_file": "canvas-tool.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "compliance-reader",
+    "name": "合规审读",
+    "kind": "expert",
+    "expert_source": "custom-d6f01ef4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "compliance/review-*.md"
+     ],
+     "must_answer": [
+      "哪些段落有平台风控风险",
+      "素材版权来源是否可查"
+     ]
+    },
+    "write_authority": null,
+    "stage": "publish",
+    "onDemand": true,
+    "trigger": {
+     "stage": "publish",
+     "when": "发布前必上一轮（§10.3 标注\"发布前必上\"）",
+     "requires": [
+      "post/成片.mp4"
+     ],
+     "after": [],
+     "note": "只出风险清单，不触发发布人工闸"
+    },
+    "gate": "G7-publish-confirm",
+    "human_required": true,
+    "notes": "编成：按需。触发条件：§10.3 标注\"发布前必上\"——发布前必上一轮。只出风险清单，不触发发布人工闸。",
+    "seat_file": "compliance-reader.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "continuity-editor",
+    "name": "连续性校对",
+    "kind": "expert",
+    "expert_source": "custom-1811a104",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "present"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "verify/continuity.md"
+     ],
+     "must_answer": [
+      "时间线冲突",
+      "人物状态与伏笔是否断裂",
+      "与 bible 条目名不一致处"
+     ]
+    },
+    "write_authority": null,
+    "stage": "verify",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G3-continuity",
+    "human_required": false,
+    "notes": "只出校对报告（问题清单+定位），不直接改正文；改稿回到 lead-writer 席。",
+    "seat_file": "continuity-editor.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "cover-designer",
+    "name": "封面设计",
+    "kind": "expert",
+    "expert_source": "custom-b41571e4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "covers/plan-*.md",
+      "covers/index.md"
+     ],
+     "must_answer": [
+      "封面标题安全区与主体位置",
+      "缩略图尺寸下还能不能读"
+     ]
+    },
+    "write_authority": null,
+    "stage": "post",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G6-doubao-confirm",
+    "human_required": true,
+    "notes": "编成：常驻。标题文案由人给，本岗不改字（与 doubao_cover 口径一致）；封面文件走 library/assets/。",
+    "seat_file": "cover-designer.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "de-flavor",
+    "name": "去味改写",
+    "kind": "expert",
+    "expert_source": "custom-0a4e2aa7",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "present"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "qc/deflash.md",
+      "qc/deflash/*.patch.md"
+     ],
+     "must_answer": [
+      "模板化/空话具体句",
+      "改法与保留的作者声音",
+      "不改事实与确定程度"
+     ]
+    },
+    "write_authority": null,
+    "stage": "qc",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G4-deflash",
+    "human_required": false,
+    "notes": "只出改写建议与补丁片段，由主笔席落地；不触发任何人工闸。",
+    "seat_file": "de-flavor.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "dop",
+    "name": "摄影指导",
+    "kind": "expert",
+    "expert_source": "custom-b41571e4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "canvas_list_projects",
+     "canvas_node_status",
+     "canvas_production_status",
+     "canvas_layout_get"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "camera/lens-plan-*.md"
+     ],
+     "must_answer": [
+      "机位与镜头焦段的选择",
+      "这一场的光线与曝光口径"
+     ]
+    },
+    "write_authority": null,
+    "stage": "storyboard",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G5-canvas-approve",
+    "human_required": false,
+    "notes": "编成：常驻。输出机位/镜头语言建议（camera/），供 3D-BOX 与画布参考；不改分镜表内容。",
+    "seat_file": "dop.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "doubao-video-tool",
+    "name": "豆包视频",
+    "kind": "tool",
+    "expert_source": null,
+    "tools_allow": [
+     "doubao_status",
+     "doubao_ffmpeg_status",
+     "doubao_selfcheck",
+     "company_record_video"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "post/clips/",
+      "post/成片.mp4"
+     ],
+     "must_answer": [
+      "风格锁已定",
+      "脚本闸已过",
+      "音频方案已人工确认",
+      "每段 10 秒 + 尾帧已登记"
+     ]
+    },
+    "write_authority": null,
+    "stage": "post",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G6-doubao-confirm",
+    "human_required": true,
+    "notes": "外部能力型席位（工具席位，不是员工）。白名单只放只读/自检类。生成与发送类工具（doubao_generate_confirm / doubao_browser_send / doubao_batch_authorize / doubao_script_submit 等）不进白名单——豆包的 confirmText 人工闸与按秒计费一律由执行会话自己走，公司侧绝不代填、绝不触发。 paths 描述画布/成片产物，本席不申请本地写权。 output_contract.kind 由 clip 改为 file（与 publisher-tool 同因）：checkOutputPaths 里 kind!=='file' 会直接 continue，paths 永远不进 matchContractPath，写权守卫等于关闭；这两条 paths 都是 worksRoot 下的真实文件，改成 file 后 post/clips/ 与 post/成片.mp4 才会被逐条判定，落在其外的产物被打回。",
+    "seat_file": "doubao-video-tool.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "editor-in-chief",
+    "name": "网文总编",
+    "kind": "expert",
+    "expert_source": "custom-043401b3",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "web_search",
+     "web_fetch",
+     "present",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "brief.md"
+     ],
+     "must_answer": [
+      "写给谁看",
+      "情绪落点",
+      "题材与压力机制",
+      "为什么现在做这个"
+     ]
+    },
+    "write_authority": null,
+    "stage": "brief",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G0-brief",
+    "human_required": false,
+    "notes": "选题与立项。只在内容仓 dot 目录落 brief.md；不触发任何人工闸。home=brief。",
+    "seat_file": "editor-in-chief.json",
+    "status": "interrupted",
+    "currentWork": "probe-sop-20261208",
+    "stuckAtGate": null,
+    "lastActivityAt": "2026-12-09T10:49:30.809Z"
+   },
+   {
+    "slug": "editorial-scheduler",
+    "name": "连载运营",
+    "kind": "expert",
+    "expert_source": "custom-043401b3",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "schedule/calendar.md",
+      "schedule/backlog.md"
+     ],
+     "must_answer": [
+      "下一话卡在哪个岗",
+      "断更风险还有几天"
+     ]
+    },
+    "write_authority": null,
+    "stage": "publish",
+    "onDemand": true,
+    "trigger": {
+     "stage": "publish",
+     "when": "连载开始且出现存稿/更新节奏问题时",
+     "requires": [
+      "publish/record.md"
+     ],
+     "after": [],
+     "note": "跨作品排产不在本岗，归 production-planner"
+    },
+    "gate": "G7-publish-confirm",
+    "human_required": true,
+    "notes": "编成：按需。触发条件：连载开始且出现存稿/更新节奏问题时。跨作品排产不在本岗，归 production-planner。",
+    "seat_file": "editorial-scheduler.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "generation-operator",
+    "name": "生成操作员",
+    "kind": "expert",
+    "expert_source": "custom-0a4e2aa7",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "canvas_list_projects",
+     "canvas_node_status",
+     "canvas_production_status",
+     "doubao_status",
+     "doubao_selfcheck",
+     "doubao_ffmpeg_status",
+     "write",
+     "edit",
+     "company_record_video"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "generation/log-*.md"
+     ],
+     "must_answer": [
+      "这一条生成用了哪版提示词与哪些参考",
+      "结果是否可收，失败原因是什么"
+     ]
+    },
+    "write_authority": null,
+    "stage": "generating",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G6-doubao-confirm",
+    "human_required": true,
+    "notes": "编成：常驻。按秒付费岗：human_required=true，批准令牌只在画布 UI，公司侧绝不代按、绝不触发 confirmText/批准令牌类意图；本岗只登记与体检生成结果。",
+    "seat_file": "generation-operator.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "growth-operator",
+    "name": "投放运营",
+    "kind": "expert",
+    "expert_source": "custom-0283c4ae",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "web_search",
+     "web_fetch",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "growth/plan-*.md",
+      "growth/titles.md"
+     ],
+     "must_answer": [
+      "这一话的投放角度与标题候选",
+      "预算与回报怎么算"
+     ]
+    },
+    "write_authority": null,
+    "stage": "publish",
+    "onDemand": true,
+    "trigger": {
+     "stage": "publish",
+     "when": "某一话要推流或做封面标题 A/B 时",
+     "requires": [
+      "publish/record.md"
+     ],
+     "after": [
+      "audience-listener"
+     ],
+     "note": "绝不写 publish/record.md（归 publisher-tool），绝不触发发布人工闸"
+    },
+    "gate": "G7-publish-confirm",
+    "human_required": true,
+    "notes": "编成：按需。触发条件：某一话要推流或做封面标题 A/B 时。绝不写 publish/record.md（归 publisher-tool），绝不触发发布人工闸。",
+    "seat_file": "growth-operator.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "hook-optimizer",
+    "name": "追读优化师",
+    "kind": "expert",
+    "expert_source": "custom-eee03f72",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "hooks/read-through-*.md",
+      "hooks/openings.md"
+     ],
+     "must_answer": [
+      "哪一章开头掉读者",
+      "钩子该往前挪到哪一段"
+     ]
+    },
+    "write_authority": null,
+    "stage": "draft",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G2-draft",
+    "human_required": false,
+    "notes": "编成：常驻。建议以补丁式说明写进 hooks/，不直接改 draft/ch-*.md 正文（改稿由 lead-writer 执行）。",
+    "seat_file": "hook-optimizer.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "illustrator",
+    "name": "插画生成",
+    "kind": "expert",
+    "expert_source": "custom-b41571e4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "illustrations/index.md"
+     ],
+     "must_answer": [
+      "这一章插图画哪个瞬间",
+      "用的是哪版提示词与参考图"
+     ]
+    },
+    "write_authority": null,
+    "stage": "assets",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G5-canvas-approve",
+    "human_required": true,
+    "notes": "编成：常驻。novel 线插图在 qc 之后（lib/tools.js ILLUSTRATION）。图片实体走 library/assets/（asset-librarian），本岗只落 illustrations/index.md 的账目。",
+    "seat_file": "illustrator.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "lead-writer",
+    "name": "网文主笔",
+    "kind": "expert",
+    "expert_source": "custom-0283c4ae",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "web_search",
+     "web_fetch",
+     "present"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "draft/ch-*.md"
+     ],
+     "must_answer": [
+      "本场目标与冲突",
+      "场景/角色引用与 bible 一致",
+      "章末钩子"
+     ]
+    },
+    "write_authority": null,
+    "stage": "draft",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G2-draft",
+    "human_required": false,
+    "notes": "长期主笔（排期制，非认单制）：一部作品长期归一席。home=draft；script 拆纲同样由本席接，company_assign 可跨 home 指派。正文只写内容仓 works/<作品>/draft/。",
+    "seat_file": "lead-writer.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "market-researcher",
+    "name": "选题调研员",
+    "kind": "expert",
+    "expert_source": "custom-1811a104",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "web_search",
+     "web_fetch",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "research/market-*.md",
+      "research/candidates.md"
+     ],
+     "must_answer": [
+      "这个题材现在还有人看吗",
+      "同类最近 30 天跑出来的是哪几本"
+     ]
+    },
+    "write_authority": null,
+    "stage": "brief",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G0-brief",
+    "human_required": false,
+    "notes": "编成：常驻（PLAN A2/:278），无 trigger 字段＝常驻判定正确。产出给出品人立项参考，绝不写 brief.md（brief.md 归 editor-in-chief）。写域纪律：只写 research/market-*.md 与 research/candidates.md；research/trend-* 归 trend-scout、research/sources.md 归 research-librarian——同目录靠**文件名前缀**判权，验收也按前缀不按目录。",
+    "seat_file": "market-researcher.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "post-editor",
+    "name": "后期剪辑",
+    "kind": "expert",
+    "expert_source": "custom-0a4e2aa7",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "doubao_ffmpeg_status",
+     "doubao_delivery"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "post/subtitles/*.srt",
+      "post/edl-*.md"
+     ],
+     "must_answer": [
+      "字幕是否按原声实测",
+      "切点是否卡拍"
+     ]
+    },
+    "write_authority": null,
+    "stage": "post",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G6-doubao-confirm",
+    "human_required": true,
+    "notes": "编成：常驻。与 doubao-video-tool 的移交规则：post/clips/ 与 post/成片.mp4 归 doubao-video-tool，本岗只写 post/subtitles/ 与 post/edl-*.md，接缝与归因不覆盖对方产物。",
+    "seat_file": "post-editor.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "production-planner",
+    "name": "排产岗",
+    "kind": "expert",
+    "expert_source": "custom-043401b3",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "company_status",
+     "company_next",
+     "company_knowledge",
+     "ledger_read",
+     "ledger_log",
+     "ledger_status"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [],
+     "must_answer": [
+      "同时开几个作品、谁先谁后",
+      "每个档占几个活跃席位与预估花费"
+     ]
+    },
+    "write_authority": "none",
+    "stage": "brief",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G0-brief",
+    "human_required": false,
+    "notes": "编成：常驻。唯一不挂单作品阶段序的岗（§10.5）：stage=brief 只是落盘位置的载体，不代表它在作品序上。无写权（write_authority:\"none\"）：建议由本岗提出，产物由人/其它岗落盘；tools_allow 只给只读类 read/glob/grep + company_status/company_next/company_knowledge + ledger_read/ledger_log/ledger_status，刻意不含任何写工具（write/edit/ledger_write 一律不声明，ledger_write 已计入 WRITE_TOOLS，声明它会破零写权不变量）。决定权在出品人（G0 人工闸）。",
+    "seat_file": "production-planner.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "prompt-curator",
+    "name": "提示词策展",
+    "kind": "expert",
+    "expert_source": "custom-b41571e4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "canvas_skill_pack",
+     "image_compile_prompt",
+     "ledger_read",
+     "ledger_write",
+     "ledger_log"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "library/prompts/*.md",
+      "library/prompts/changelog.md",
+      "library/prompts/ledger/*.md"
+     ],
+     "must_answer": [
+      "当前生效的是哪版模板",
+      "这次改动为什么改、回滚点在哪"
+     ]
+    },
+    "write_authority": null,
+    "stage": "bible",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G-list",
+    "human_required": false,
+    "notes": "编成：常驻。改模板版本属 G-list 人工闸，本岗只登记变更、不自批。§10.5 配套已补齐：canvas_skill_pack / image_compile_prompt + ledger_read / ledger_write / ledger_log（library/prompts/ 的 changelog 与 ledger/<作品>.md 由本岗落盘）。",
+    "seat_file": "prompt-curator.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "publisher-tool",
+    "name": "发布器",
+    "kind": "tool",
+    "expert_source": null,
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "post/成片.mp4",
+      "publish/record.md"
+     ],
+     "must_answer": [
+      "成片已验收",
+      "标题/文案/话题已人工确认",
+      "可见性由作者决定"
+     ]
+    },
+    "write_authority": null,
+    "stage": "publish",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G7-publish-confirm",
+    "human_required": true,
+    "notes": "外部能力型席位（工具席位，不是员工）。白名单只给读写本席记录的工具：本席唯一自己产出的文件是 publish/record.md（投递结果与时间的公司自有记录），所以补 read/glob/grep/write/edit，否则该文件永远无法由本席落盘、验收无从判定。douyin_upload 这类投递工具绝不进白名单（它在 lib/tools.js KNOWN_TOOLS 里刻意未登记，写了会被 validateSeat fail-closed 打回），也不由公司工具面调用——发布模式 mode:\"publish\"、可见性 public 都是作者的人工闸（默认 draft + private 由插件自身守住），公司只记录投递结果与时间。 post/成片.mp4 是上游 doubao-video-tool 的产物，本席只引用不重写。 output_contract.kind 由 publish 改为 file：checkOutputPaths 对 kind!=='file' 的席位把所有路径塞进 unverified（lib/tools.js:447），写权守卫等于关掉；本席两条路径都是 worksRoot 下的真实文件，改成 file 后派单越权可打回、验收可判定。",
+    "seat_file": "publisher-tool.json",
+    "status": "interrupted",
+    "currentWork": "smoke-t7-20261210",
+    "stuckAtGate": "G7-publish-confirm",
+    "lastActivityAt": "2026-12-10T09:14:26.903Z"
+   },
+   {
+    "slug": "reader-sim",
+    "name": "AI 读者模拟组",
+    "kind": "expert",
+    "expert_source": "custom-eee03f72",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "web_search",
+     "web_fetch",
+     "present",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "verify/reader.md"
+     ],
+     "must_answer": [
+      "弃读点在哪一章/哪一段",
+      "期待落空处",
+      "情绪回报是否兑现"
+     ]
+    },
+    "write_authority": null,
+    "stage": "verify",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G3-reader",
+    "human_required": false,
+    "notes": "以目标读者视角读稿并给可执行的抱怨清单；不写正文、不做生成。",
+    "seat_file": "reader-sim.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "readthrough-analyst",
+    "name": "数据分析师",
+    "kind": "expert",
+    "expert_source": "custom-0283c4ae",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "company_record_metric"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "analytics/perf-*.md"
+     ],
+     "must_answer": [
+      "完播/3 秒留存/点赞转粉的拐点在哪",
+      "回灌给哪一个岗"
+     ]
+    },
+    "write_authority": null,
+    "stage": "publish",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G7-publish-confirm",
+    "human_required": true,
+    "notes": "编成：常驻。只读数据落 analytics/，不发布、不触发 G6 发布闸（发布仍由 publisher-tool 走人工闸）。",
+    "seat_file": "readthrough-analyst.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "research-librarian",
+    "name": "资料研究员",
+    "kind": "expert",
+    "expert_source": "custom-0a4e2aa7",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "web_search",
+     "web_fetch",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "research/notes/*.md",
+      "research/sources.md"
+     ],
+     "must_answer": [
+      "这条设定的事实依据是什么",
+      "出处与可信度"
+     ]
+    },
+    "write_authority": null,
+    "stage": "bible",
+    "onDemand": true,
+    "trigger": {
+     "stage": "bible",
+     "when": "行业文/教材/方案类立项，或纪实/科普内容需要可引用出处时（PLAN A4/B3）",
+     "requires": [],
+     "after": [
+      "market-researcher"
+     ],
+     "note": "设定圣经定稿前一轮；只出资料卡片与出处，设定正文归 bible-keeper"
+    },
+    "gate": "G1-bible",
+    "human_required": false,
+    "notes": "编成：按需。触发条件：行业文/教材/方案立项、纪实/科普内容必上（PLAN A4/B3）。资料卡片落 research/notes/，引用登记归本岗独占 research/sources.md（其他岗要加来源只能写自己前缀的文件）。设定正文仍由 bible-keeper 写 bible.md，不越权改设定。",
+    "seat_file": "research-librarian.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "retro-lead",
+    "name": "复盘官",
+    "kind": "expert",
+    "expert_source": "custom-d6f01ef4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "retro/*.md"
+     ],
+     "must_answer": [
+      "这一话哪几个环节失守",
+      "下一话要改的三条动作"
+     ]
+    },
+    "write_authority": null,
+    "stage": "publish",
+    "onDemand": true,
+    "trigger": {
+     "stage": "publish",
+     "when": "一话完结或出现明显事故（掉点/打回/返工）时",
+     "requires": [
+      "publish/record.md"
+     ],
+     "after": [],
+     "note": "只读，不改他人产出"
+    },
+    "gate": "G7-publish-confirm",
+    "human_required": true,
+    "notes": "编成：按需。触发条件：一话完结或出现明显事故（掉点/打回/返工）时。只读，不改他人产出。",
+    "seat_file": "retro-lead.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "reviewer",
+    "name": "网文审稿人",
+    "kind": "expert",
+    "expert_source": "custom-d6f01ef4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "present"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "qc/review.md"
+     ],
+     "must_answer": [
+      "结构问题",
+      "人物动机是否成立",
+      "是否可进 post（pass/rewrite）"
+     ]
+    },
+    "write_authority": null,
+    "stage": "qc",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G4-review",
+    "human_required": false,
+    "notes": "qc 闸门席位：给 pass/rewrite 判定与理由；不代替作者改稿。",
+    "seat_file": "reviewer.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "screen-writer",
+    "name": "编剧",
+    "kind": "expert",
+    "expert_source": "custom-043401b3",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "script/screenplay-*.md"
+     ],
+     "must_answer": [
+      "这一场的戏剧目标是什么",
+      "台词与旁白是否重复铺陈"
+     ]
+    },
+    "write_authority": null,
+    "stage": "script",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G-script",
+    "human_required": false,
+    "notes": "编成：常驻。影像侧剧本落 script/，与网文侧 draft/ch-*.md 不冲突；过 G-script 后才进分镜。",
+    "seat_file": "screen-writer.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "sound-designer",
+    "name": "声音设计",
+    "kind": "expert",
+    "expert_source": "custom-0a4e2aa7",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "doubao_ffmpeg_status"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "sound/cue-sheet-*.md",
+      "sound/bgm-index.md"
+     ],
+     "must_answer": [
+      "哪一段用原声哪一段配音",
+      "BGM 来源是否用户自有（版权）"
+     ]
+    },
+    "write_authority": null,
+    "stage": "post",
+    "onDemand": true,
+    "trigger": {
+     "stage": "post",
+     "when": "该话有朗读/BGM/cue 表需求时（前置：声音引擎已配讯飞凭据）",
+     "requires": [
+      "post/clips/"
+     ],
+     "after": [
+      "generation-operator"
+     ],
+     "note": "§10.3 表 B11 的条件触发岗；前置条件：声音引擎凭据未配置时报缺前置不硬试；BGM 一律由用户提供，本岗只做归档与 cue 表"
+    },
+    "gate": "G6-doubao-confirm",
+    "human_required": true,
+    "notes": "编成：常驻（全程在册）。归属说明：§10.3 表 B11 把它标为条件触发岗——本岗判定按\"常驻\"记，是否上场由 trigger.when 决定；前置条件：声音引擎需用户配讯飞凭据，未配置时报缺前置不硬试；BGM 一律由用户提供，本岗只做归档与 cue 表。",
+    "seat_file": "sound-designer.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "story-architect",
+    "name": "结构策划",
+    "kind": "expert",
+    "expert_source": "custom-043401b3",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "structure/outline.md",
+      "structure/beats-*.md"
+     ],
+     "must_answer": [
+      "三幕/爽点节奏卡在第几章",
+      "这一稿往下走会不会歪"
+     ]
+    },
+    "write_authority": null,
+    "stage": "script",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G-script",
+    "human_required": false,
+    "notes": "编成：常驻。只出结构稿，正文归 lead-writer（draft/ch-*.md）。G-script 是方向闸，不替代 G2/G3/G4 质量复核。",
+    "seat_file": "story-architect.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "storyboard-artist",
+    "name": "分镜师",
+    "kind": "expert",
+    "expert_source": "custom-0a4e2aa7",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit",
+     "canvas_list_projects",
+     "canvas_node_status",
+     "canvas_production_status",
+     "canvas_layout_get"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "storyboard/shots-*.md"
+     ],
+     "must_answer": [
+      "每镜的景别/运镜/时长",
+      "镜与镜怎么衔接"
+     ]
+    },
+    "write_authority": null,
+    "stage": "storyboard",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G5-canvas-approve",
+    "human_required": false,
+    "notes": "编成：常驻。分镜内容走画布分镜表节点（连线取上游剧本，不复制剧本全文），storyboard/ 只落人类可读的镜表副本；批准走 G5，本岗绝不按生成。",
+    "seat_file": "storyboard-artist.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "subject-expert",
+    "name": "领域顾问",
+    "kind": "tool",
+    "expert_source": null,
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "web_search",
+     "web_fetch",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "subject/notes-*.md"
+     ],
+     "must_answer": [
+      "这个设定的行业真实链条是什么",
+      "可引用的公开出处"
+     ]
+    },
+    "write_authority": null,
+    "stage": "qc",
+    "onDemand": true,
+    "trigger": {
+     "stage": "qc",
+     "when": "领域问题超出 subject-reviewer 范围（外聘按单挂）",
+     "requires": [
+      "draft/ch-*.md"
+     ],
+     "after": [
+      "subject-reviewer"
+     ],
+     "note": "外聘按单挂；结论由 subject-reviewer/编辑采纳后才进正文"
+    },
+    "gate": "G4-review",
+    "human_required": false,
+    "notes": "编成：外聘（按单挂）。外聘按单挂：触发条件 = 领域问题超出 subject-reviewer 范围。产物 subject-expert 是工具岗（kind=tool），结论由 subject-reviewer/编辑采纳后才进正文。",
+    "seat_file": "subject-expert.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "subject-reviewer",
+    "name": "学科审校",
+    "kind": "expert",
+    "expert_source": "custom-d6f01ef4",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "subject/review-*.md"
+     ],
+     "must_answer": [
+      "专业表述哪一处不成立",
+      "改法是什么"
+     ]
+    },
+    "write_authority": null,
+    "stage": "qc",
+    "onDemand": true,
+    "trigger": {
+     "stage": "qc",
+     "when": "稿件涉及医学/法律/工程等专业表述时上一轮",
+     "requires": [
+      "draft/ch-*.md"
+     ],
+     "after": [],
+     "note": "只出审校意见，不直接改 draft/ch-*.md"
+    },
+    "gate": "G4-review",
+    "human_required": false,
+    "notes": "编成：按需。触发条件：稿件涉及医学/法律/工程等专业表述时上一轮；只出审校意见，不直接改 draft/ch-*.md。",
+    "seat_file": "subject-reviewer.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   },
+   {
+    "slug": "trend-scout",
+    "name": "热点哨兵",
+    "kind": "expert",
+    "expert_source": "custom-1811a104",
+    "tools_allow": [
+     "read",
+     "glob",
+     "grep",
+     "web_search",
+     "web_fetch",
+     "write",
+     "edit"
+    ],
+    "output_contract": {
+     "kind": "file",
+     "paths": [
+      "research/trend-*.md"
+     ],
+     "must_answer": [
+      "本周可蹭的热点与衰减速度",
+      "与本作品设定的匹配度"
+     ]
+    },
+    "write_authority": null,
+    "stage": "brief",
+    "onDemand": false,
+    "trigger": null,
+    "gate": "G0-brief",
+    "human_required": false,
+    "notes": "编成：常驻，按日刷新（PLAN A3/:226），无 trigger 字段＝常驻判定正确（trigger 存在即判条件触发岗，故此处刻意不写；notes 里也不出现那个二字词，否则 ON_DEMAND_MARKER 会误命中）。只做只读侦察与落盘，不触发发布、不触发任何人工闸。写域纪律：只写 research/trend-*.md；research/market-* 归 market-researcher、research/sources.md 归 research-librarian——同目录靠文件名前缀判权，验收也按前缀不按目录。热点被采纳那条链走 company_record_metric（词表 hot-item-adopted），不为本岗新开目录。",
+    "seat_file": "trend-scout.json",
+    "status": "idle",
+    "currentWork": null,
+    "stuckAtGate": null,
+    "lastActivityAt": null
+   }
+  ],
+  "seatErr": [],
+  "LINE_STAGES": {
+   "novel": [
+    "brief",
+    "bible",
+    "script",
+    "draft",
+    "verify",
+    "qc",
+    "assets",
+    "post",
+    "publish"
+   ],
+   "video": [
+    "brief",
+    "bible",
+    "assets",
+    "script",
+    "storyboard",
+    "shots_ready",
+    "generating",
+    "qc",
+    "post",
+    "publish"
+   ]
+  },
+  "STAGE_REQUIREMENTS": {
+   "brief": {
+    "inputs": [],
+    "humanRequired": false,
+    "note": "立项：把创意落成 brief.md"
+   },
+   "bible": {
+    "inputs": [
+     "brief.md"
+    ],
+    "humanRequired": false,
+    "note": "设定集：世界观/角色/场景/道具"
+   },
+   "script": {
+    "inputs": [
+     "bible.md"
+    ],
+    "humanRequired": true,
+    "gate": "G-script",
+    "batchable": true,
+    "note": "剧本/大纲成稿：过 G-script（人工闸，可整批批准）后才能进分镜/进审稿"
+   },
+   "draft": {
+    "inputs": [
+     "script.md"
+    ],
+    "humanRequired": false,
+    "note": "正文（章）——由常驻执行会话写，不在公司 session 内做"
+   },
+   "verify": {
+    "inputs": [
+     "draft"
+    ],
+    "humanRequired": false,
+    "note": "连续性/设定一致性校对"
+   },
+   "qc": {
+    "inputs": [
+     "draft",
+     "verify"
+    ],
+    "humanRequired": false,
+    "note": "去味改写 + 审稿人终审"
+   },
+   "assets": {
+    "inputs": [
+     "bible.md"
+    ],
+    "humanRequired": true,
+    "note": "媒体资产（角色/场景参考图）：视频线在 script 之前，人工闸在执行侧（画布 G1）"
+   },
+   "storyboard": {
+    "inputs": [
+     "script.md"
+    ],
+    "humanRequired": false,
+    "note": "画布拆镜：内容来自上游剧本连线，不复制剧本全文"
+   },
+   "shots_ready": {
+    "inputs": [
+     "script.md"
+    ],
+    "humanRequired": false,
+    "note": "分镜表已拆完，G2 校验通过（闸号 canvas:G2）"
+   },
+   "generating": {
+    "inputs": [
+     "script.md"
+    ],
+    "humanRequired": true,
+    "note": "按秒计费的批量生成：需画布批准令牌（quoteId=预算指纹），公司侧绝不代按"
+   },
+   "post": {
+    "inputs": [],
+    "humanRequired": true,
+    "note": "剪辑/字幕/配音：外部能力席位，人工闸在执行侧"
+   },
+   "publish": {
+    "inputs": [],
+    "humanRequired": true,
+    "note": "发布：默认 draft/private，公司只记录不投递（≡ 画布 delivered）"
+   }
+  },
+  "libOk": true,
+  "seatErrCount": 0
+ },
+ "roleflow": {
+  "decisions": [],
+  "persons": [
+   {
+    "id": "p-mxktdndo",
+    "name": "小陈",
+    "roles": [
+     "dev",
+     "accept"
+    ],
+    "channels": [],
+    "note": "M0 验收样本：一人双角色",
+    "createdAt": "2026-12-12T19:34:56.412Z",
+    "updatedAt": "2026-12-12T19:34:56.412Z"
+   },
+   {
+    "id": "p-mxktdnee",
+    "name": "小林",
+    "roles": [
+     "dev"
+    ],
+    "channels": [],
+    "note": "M0 验收样本：单人单角色",
+    "createdAt": "2026-12-12T19:34:56.438Z",
+    "updatedAt": "2026-12-12T19:34:56.438Z"
+   },
+   {
+    "id": "p-mxktdnfb",
+    "name": "小周",
+    "roles": [
+     "dev",
+     "accept"
+    ],
+    "channels": [
+     {
+      "type": "qq",
+      "externalId": "10001",
+      "sessionKey": "",
+      "note": "M0 样本：QQ 小号，只在群里出现",
+      "boundAt": "2026-12-12T19:35:04.434Z"
+     },
+     {
+      "type": "wechat",
+      "externalId": "wx-xiao",
+      "sessionKey": "",
+      "note": "M0 样本：同一个人的微信身份",
+      "boundAt": "2026-12-12T19:35:04.459Z"
+     }
+    ],
+    "note": "M0 验收样本：跨渠道归一（QQ + 微信两个身份绑到同一人）",
+    "createdAt": "2026-12-12T19:34:56.471Z",
+    "updatedAt": "2026-12-12T19:35:04.459Z"
+   },
+   {
+    "id": "wingzb",
+    "name": "wingzb",
+    "roles": [
+     "dev",
+     "qa",
+     "review",
+     "accept",
+     "qa-gate"
+    ],
+    "channels": [
+     {
+      "type": "web",
+      "externalId": "wingzb",
+      "sessionKey": "",
+      "note": "GUI（DeepSeek Harness Web）渠道标识，2026-12-13 本人选定",
+      "boundAt": "2026-12-13T05:12:24.445Z"
+     },
+     {
+      "type": "wechat",
+      "externalId": "o9cq80-P2py2KHiOr-3NcaCJ0lVA@im.wechat",
+      "sessionKey": "",
+      "note": "机主本人真实微信身份（dsh-weixin bot 的 ownerUserId，2026-11-29 接通，baseUrl ilinkai.weixin.qq.com）。接 IM 桥真渠道回测见 decisions/D15 判据②。sessionKey 留空：bot 的 p2p 会话当前已归档，待真实消息流再回填。",
+      "boundAt": "2026-12-15T07:26:52.910Z"
+     }
+    ],
+    "note": "机主本人。§10-1 已裁＝单人多角色优先（一人戴多帽），故五角色同身；M2 的 SOA 检查会在这人身上触发「同人自批」拦截用例。",
+    "createdAt": "2026-12-13T05:12:20.483Z",
+    "updatedAt": "2026-12-15T07:26:52.910Z"
+   }
+  ],
+  "decisionsTableExists": false
+ },
+ "goals": [
+  {
+   "id": "g1",
+   "status": "done",
+   "title": "P1 影像线最小治理闭环（T1–T8 全部入库；不存在 T9）",
+   "updatedAt": "2026-12-11 19:43"
+  }
+ ],
+ "ledger": {
+  "entries": [
+   {
+    "line": 21,
+    "date": "2026-12-15 14:23",
+    "tag": "6fbb",
+    "title": "角色授权开工：现状核实 + 授权方案"
+   },
+   {
+    "line": 27,
+    "date": "2026-12-15 14:26",
+    "tag": "6fbb",
+    "title": "角色授权被存储键校验拦下（真宿主 bug，测试全绿也测不到）"
+   },
+   {
+    "line": 32,
+    "date": "2026-12-15 14:51",
+    "tag": "6fbb",
+    "title": "safeKey 修复落盘：store.mjs 全部 putRecord 键 base64url 化 + 3 测试夹具加真宿主键校验"
+   },
+   {
+    "line": 38,
+    "date": "2026-12-15 15:02",
+    "tag": "6fbb",
+    "title": "热重载遇阻：set_bundle toggle 回 restart-required（与 05:17 那次不同）"
+   },
+   {
+    "line": 42,
+    "date": "2026-12-15 15:10",
+    "tag": "6fbb",
+    "title": "★ 角色授权完成：wingzb 持 dev/qa/review/qa-gate 四角色（global）——方向 B 第 1 步落地"
+   },
+   {
+    "line": 49,
+    "date": "2026-12-15 15:21",
+    "tag": "6fbb",
+    "title": "方向 B 第 3 步开工：接 IM 桥（用户「继续」m01705）"
+   },
+   {
+    "line": 53,
+    "date": "2026-12-15 15:28",
+    "tag": "6fbb",
+    "title": "★ 接 IM 桥（方向 B ②）完成：wingzb 绑真实微信身份＋whoami 真渠道回测过"
+   },
+   {
+    "line": 59,
+    "date": "2026-12-15 16:34",
+    "tag": "6fbb",
+    "title": "台账深清理落盘（归档重试成功）"
+   },
+   {
+    "line": 64,
+    "date": "2026-12-15 16:44",
+    "tag": "6fbb",
+    "title": "交接单落盘，用户切新会话续做 M4"
+   },
+   {
+    "line": 69,
+    "date": "2026-12-15 17:01",
+    "tag": "72a9",
+    "title": "M4 移交 teamflow 流水线（方向 B ③ 开工）"
+   },
+   {
+    "line": 75,
+    "date": "2026-12-15 17:06",
+    "tag": "72a9",
+    "title": "M4 流水线查岗：PRD 阶段运行中；分支实况＝已提交进 main（fd4e6f5）但未建新分支"
+   },
+   {
+    "line": 80,
+    "date": "2026-12-15 17:32",
+    "tag": "72a9",
+    "title": "M4 PRD 批准：用户拍板「全部按缺省直接开工」⇒ 流水线从断点续跑"
+   },
+   {
+    "line": 86,
+    "date": "2026-12-15 18:10",
+    "tag": "72a9",
+    "title": "teamflow dev 阶段崩溃已修复，流水线续跑"
+   },
+   {
+    "line": 93,
+    "date": "2026-12-15 19:14",
+    "tag": "72a9",
+    "title": "用户问「卡了吗」——核查：流水线正常跑"
+   },
+   {
+    "line": 99,
+    "date": "2026-12-15 19:36",
+    "tag": "72a9",
+    "title": "★ M4 决策队列完工（流水线 17/17 阶段通过）"
+   },
+   {
+    "line": 106,
+    "date": "2026-12-15 19:58",
+    "tag": "72a9",
+    "title": "推送完成"
+   },
+   {
+    "line": 110,
+    "date": "2026-12-15 20:04",
+    "tag": "72a9",
+    "title": "全量成果推送完成（df32153）"
+   },
+   {
+    "line": 120,
+    "date": "2026-12-15 20:33",
+    "tag": "72a9",
+    "title": "两线进度盘点（用户问「网文线＋视频线整体进度和未完成任务」）"
+   },
+   {
+    "line": 124,
+    "date": "2026-12-15 21:03",
+    "tag": "72a9",
+    "title": "答用户「p0 p1全部做完了吗」——两口径盘点"
+   },
+   {
+    "line": 129,
+    "date": "2026-12-15 22:27",
+    "tag": "72a9",
+    "title": "路线图总分期答复"
+   },
+   {
+    "line": 132,
+    "date": "2026-12-15 22:36",
+    "tag": "72a9",
+    "title": "focus 视图补全·根因已定位（开工中）"
+   },
+   {
+    "line": 137,
+    "date": "2026-12-15 22:45",
+    "tag": "72a9",
+    "title": "★ focus 视图补全完成：五页签 missing-view 根因修复（全测试绿，已推送 fd29406）"
+   },
+   {
+    "line": 145,
+    "date": "2026-12-15 22:50",
+    "tag": "72a9",
+    "title": "答用户「五个页签在什么地方」"
+   },
+   {
+    "line": 148,
+    "date": "2026-12-15 22:52",
+    "tag": "72a9",
+    "title": "用户报 Web GUI「页面加载失败」——诊断：服务活着、会话失效（401）"
+   },
+   {
+    "line": 152,
+    "date": "2026-12-15 22:56",
+    "tag": "72a9",
+    "title": "用户已到 Web GUI 登录页（「连接到此 Host」）；盘上无 token 可读"
+   },
+   {
+    "line": 156,
+    "date": "2026-12-15 22:58",
+    "tag": "72a9",
+    "title": "答用户「content-company 面板是指内容创作公司吗」"
+   },
+   {
+    "line": 163,
+    "date": "2026-12-15 23:02",
+    "tag": "72a9",
+    "title": "台账深清理②＋修复归档时引入的乱码行"
+   },
+   {
+    "line": 168,
+    "date": "2026-12-15 23:03",
+    "tag": "72a9",
+    "title": "★ 用户目视确认：五页签修复生效，focus 视图正常渲染——路线图 P0 例外项清零"
+   },
+   {
+    "line": 172,
+    "date": "2026-12-15 23:09",
+    "tag": "72a9",
+    "title": "台账容量整理"
+   },
+   {
+    "line": 175,
+    "date": "2026-12-15 23:27",
+    "tag": "72a9",
+    "title": "用户问小说线状态——实查：probe-sop 是测试探针，无真实创作内容"
+   },
+   {
+    "line": 181,
+    "date": "2026-12-15 23:50",
+    "tag": "72a9",
+    "title": "★ 用户给出新方向：建「小说创作可视化工作台」（项目转向）"
+   },
+   {
+    "line": 196,
+    "date": "2026-12-16 00:57",
+    "tag": "1216a",
+    "title": "新会话接手小说工作台流水线：核查正常——design ✅ / tech 🔄，无需续跑"
+   },
+   {
+    "line": 202,
+    "date": "2026-12-16 01:01",
+    "tag": "11ab",
+    "title": "台账合规修复（用户选「只补缺的」）：.gitignore 追加记忆目录忽略行"
+   },
+   {
+    "line": 239,
+    "date": "2026-12-16 10:02",
+    "tag": "0d6c",
+    "title": "定时「每日简报」第二次触发（只读盘点）"
+   },
+   {
+    "line": 248,
+    "date": "2026-12-16 11:34",
+    "tag": "d9de",
+    "title": "新会话接手（交接自 session-72a960d8）：状态核实＋safeKey 修复已提交＋台账容量整理"
+   },
+   {
+    "line": 259,
+    "date": "2026-12-16 11:50",
+    "tag": "d9de",
+    "title": "进度看板设计方案落盘（待用户拍板范围）"
+   }
+  ],
+  "revision": 448,
+  "lineCount": 285,
+  "maxLines": null
+ },
+ "git": {
+  "ahead": 16,
+  "behind": 0,
+  "dirty": 6,
+  "commits": [
+   {
+    "hash": "6880dcd",
+    "date": "12-16 11:48",
+    "subject": "chore(ledger): 回合末记账（rev448）"
+   },
+   {
+    "hash": "3a3c062",
+    "date": "12-16 11:47",
+    "subject": "docs: 进度看板设计方案 BOARD-DESIGN.md；台账合并上午条目＋设计条（rev447）"
+   },
+   {
+    "hash": "2dd161d",
+    "date": "12-16 11:40",
+    "subject": "chore(ledger): 回合末记账（rev446）＋分流单"
+   },
+   {
+    "hash": "373f098",
+    "date": "12-16 11:40",
+    "subject": "chore(ledger): 分流单补录（conform 干跑细节）"
+   },
+   {
+    "hash": "f9a9293",
+    "date": "12-16 11:39",
+    "subject": "chore(memsearch): 当日记忆更新"
+   },
+   {
+    "hash": "c5f8e5d",
+    "date": "12-16 11:39",
+    "subject": "chore(ledger): 用户裁定不执行 conform 忽略行（维持记忆目录入库）＋分流单"
+   },
+   {
+    "hash": "a696ed3",
+    "date": "12-16 11:34",
+    "subject": "chore(ledger): 新会话接手记账——safeKey 修复已提交(6831ec9)＋收尾标记簇合并(297→287行)＋L1 日志"
+   },
+   {
+    "hash": "6831ec9",
+    "date": "12-16 11:31",
+    "subject": "fix(store): safeKey——中文作品名建书被拒（per-record key not path-safe）修复"
+   },
+   {
+    "hash": "2974c69",
+    "date": "12-16 08:50",
+    "subject": "chore(ledger): 回合收尾记账（rev437-438 收尾标记）"
+   },
+   {
+    "hash": "e8be2e4",
+    "date": "12-16 08:48",
+    "subject": "chore(ledger): .gitignore 恢复入库记账（rev436）＋深清理④归档 holding-pattern 簇＋修复乱码行 LEDGER.md:12"
+   },
+   {
+    "hash": "a5a88d5",
+    "date": "12-16 08:37",
+    "subject": "chore: 恢复记忆目录入库——移除 ledger 插件写回 .gitignore 的覆盖行（用户批准），补录 _stash 与日志"
+   },
+   {
+    "hash": "13d534e",
+    "date": "12-16 08:33",
+    "subject": "chore(ledger): 合回 main 记账（rev434·安装实查=仅需重启·.gitignore 冲突待决）"
+   }
+  ]
+ },
+ "waiting": [
+  {
+   "what": "重启 DSH 宿主（加载小说创作工作台＋roleflow safeKey 修复 6831ec9）",
+   "waiter": "用户",
+   "since": "2026-12-15",
+   "from": "LEDGER 12-15 15:02/16:44 条＋12-16 11:34 条"
+  },
+  {
+   "what": "git push（main 领先 origin，提交数见区5 健康度）",
+   "waiter": "用户",
+   "since": "2026-12-15",
+   "from": "LEDGER 12-15 晚＋12-16 条"
+  },
+  {
+   "what": "漫画线两拍板：T2 数据回流是否重启（先决）＋feat/comic-line 分支协调",
+   "waiter": "用户",
+   "since": "2026-12-15",
+   "from": "LEDGER 12-15 晚＋ROADMAP P1.5"
+  }
+ ],
+ "health": {
+  "tests": {
+   "tests": 319,
+   "pass": 319,
+   "fail": 0,
+   "skipped": false
+  },
+  "git": {
+   "ahead": 16,
+   "behind": 0,
+   "dirty": 6,
+   "commits": [
+    {
+     "hash": "6880dcd",
+     "date": "12-16 11:48",
+     "subject": "chore(ledger): 回合末记账（rev448）"
+    },
+    {
+     "hash": "3a3c062",
+     "date": "12-16 11:47",
+     "subject": "docs: 进度看板设计方案 BOARD-DESIGN.md；台账合并上午条目＋设计条（rev447）"
+    },
+    {
+     "hash": "2dd161d",
+     "date": "12-16 11:40",
+     "subject": "chore(ledger): 回合末记账（rev446）＋分流单"
+    },
+    {
+     "hash": "373f098",
+     "date": "12-16 11:40",
+     "subject": "chore(ledger): 分流单补录（conform 干跑细节）"
+    },
+    {
+     "hash": "f9a9293",
+     "date": "12-16 11:39",
+     "subject": "chore(memsearch): 当日记忆更新"
+    },
+    {
+     "hash": "c5f8e5d",
+     "date": "12-16 11:39",
+     "subject": "chore(ledger): 用户裁定不执行 conform 忽略行（维持记忆目录入库）＋分流单"
+    },
+    {
+     "hash": "a696ed3",
+     "date": "12-16 11:34",
+     "subject": "chore(ledger): 新会话接手记账——safeKey 修复已提交(6831ec9)＋收尾标记簇合并(297→287行)＋L1 日志"
+    },
+    {
+     "hash": "6831ec9",
+     "date": "12-16 11:31",
+     "subject": "fix(store): safeKey——中文作品名建书被拒（per-record key not path-safe）修复"
+    },
+    {
+     "hash": "2974c69",
+     "date": "12-16 08:50",
+     "subject": "chore(ledger): 回合收尾记账（rev437-438 收尾标记）"
+    },
+    {
+     "hash": "e8be2e4",
+     "date": "12-16 08:48",
+     "subject": "chore(ledger): .gitignore 恢复入库记账（rev436）＋深清理④归档 holding-pattern 簇＋修复乱码行 LEDGER.md:12"
+    },
+    {
+     "hash": "a5a88d5",
+     "date": "12-16 08:37",
+     "subject": "chore: 恢复记忆目录入库——移除 ledger 插件写回 .gitignore 的覆盖行（用户批准），补录 _stash 与日志"
+    },
+    {
+     "hash": "13d534e",
+     "date": "12-16 08:33",
+     "subject": "chore(ledger): 合回 main 记账（rev434·安装实查=仅需重启·.gitignore 冲突待决）"
+    }
+   ]
+  },
+  "ledger": {
+   "entries": [
+    {
+     "line": 21,
+     "date": "2026-12-15 14:23",
+     "tag": "6fbb",
+     "title": "角色授权开工：现状核实 + 授权方案"
+    },
+    {
+     "line": 27,
+     "date": "2026-12-15 14:26",
+     "tag": "6fbb",
+     "title": "角色授权被存储键校验拦下（真宿主 bug，测试全绿也测不到）"
+    },
+    {
+     "line": 32,
+     "date": "2026-12-15 14:51",
+     "tag": "6fbb",
+     "title": "safeKey 修复落盘：store.mjs 全部 putRecord 键 base64url 化 + 3 测试夹具加真宿主键校验"
+    },
+    {
+     "line": 38,
+     "date": "2026-12-15 15:02",
+     "tag": "6fbb",
+     "title": "热重载遇阻：set_bundle toggle 回 restart-required（与 05:17 那次不同）"
+    },
+    {
+     "line": 42,
+     "date": "2026-12-15 15:10",
+     "tag": "6fbb",
+     "title": "★ 角色授权完成：wingzb 持 dev/qa/review/qa-gate 四角色（global）——方向 B 第 1 步落地"
+    },
+    {
+     "line": 49,
+     "date": "2026-12-15 15:21",
+     "tag": "6fbb",
+     "title": "方向 B 第 3 步开工：接 IM 桥（用户「继续」m01705）"
+    },
+    {
+     "line": 53,
+     "date": "2026-12-15 15:28",
+     "tag": "6fbb",
+     "title": "★ 接 IM 桥（方向 B ②）完成：wingzb 绑真实微信身份＋whoami 真渠道回测过"
+    },
+    {
+     "line": 59,
+     "date": "2026-12-15 16:34",
+     "tag": "6fbb",
+     "title": "台账深清理落盘（归档重试成功）"
+    },
+    {
+     "line": 64,
+     "date": "2026-12-15 16:44",
+     "tag": "6fbb",
+     "title": "交接单落盘，用户切新会话续做 M4"
+    },
+    {
+     "line": 69,
+     "date": "2026-12-15 17:01",
+     "tag": "72a9",
+     "title": "M4 移交 teamflow 流水线（方向 B ③ 开工）"
+    },
+    {
+     "line": 75,
+     "date": "2026-12-15 17:06",
+     "tag": "72a9",
+     "title": "M4 流水线查岗：PRD 阶段运行中；分支实况＝已提交进 main（fd4e6f5）但未建新分支"
+    },
+    {
+     "line": 80,
+     "date": "2026-12-15 17:32",
+     "tag": "72a9",
+     "title": "M4 PRD 批准：用户拍板「全部按缺省直接开工」⇒ 流水线从断点续跑"
+    },
+    {
+     "line": 86,
+     "date": "2026-12-15 18:10",
+     "tag": "72a9",
+     "title": "teamflow dev 阶段崩溃已修复，流水线续跑"
+    },
+    {
+     "line": 93,
+     "date": "2026-12-15 19:14",
+     "tag": "72a9",
+     "title": "用户问「卡了吗」——核查：流水线正常跑"
+    },
+    {
+     "line": 99,
+     "date": "2026-12-15 19:36",
+     "tag": "72a9",
+     "title": "★ M4 决策队列完工（流水线 17/17 阶段通过）"
+    },
+    {
+     "line": 106,
+     "date": "2026-12-15 19:58",
+     "tag": "72a9",
+     "title": "推送完成"
+    },
+    {
+     "line": 110,
+     "date": "2026-12-15 20:04",
+     "tag": "72a9",
+     "title": "全量成果推送完成（df32153）"
+    },
+    {
+     "line": 120,
+     "date": "2026-12-15 20:33",
+     "tag": "72a9",
+     "title": "两线进度盘点（用户问「网文线＋视频线整体进度和未完成任务」）"
+    },
+    {
+     "line": 124,
+     "date": "2026-12-15 21:03",
+     "tag": "72a9",
+     "title": "答用户「p0 p1全部做完了吗」——两口径盘点"
+    },
+    {
+     "line": 129,
+     "date": "2026-12-15 22:27",
+     "tag": "72a9",
+     "title": "路线图总分期答复"
+    },
+    {
+     "line": 132,
+     "date": "2026-12-15 22:36",
+     "tag": "72a9",
+     "title": "focus 视图补全·根因已定位（开工中）"
+    },
+    {
+     "line": 137,
+     "date": "2026-12-15 22:45",
+     "tag": "72a9",
+     "title": "★ focus 视图补全完成：五页签 missing-view 根因修复（全测试绿，已推送 fd29406）"
+    },
+    {
+     "line": 145,
+     "date": "2026-12-15 22:50",
+     "tag": "72a9",
+     "title": "答用户「五个页签在什么地方」"
+    },
+    {
+     "line": 148,
+     "date": "2026-12-15 22:52",
+     "tag": "72a9",
+     "title": "用户报 Web GUI「页面加载失败」——诊断：服务活着、会话失效（401）"
+    },
+    {
+     "line": 152,
+     "date": "2026-12-15 22:56",
+     "tag": "72a9",
+     "title": "用户已到 Web GUI 登录页（「连接到此 Host」）；盘上无 token 可读"
+    },
+    {
+     "line": 156,
+     "date": "2026-12-15 22:58",
+     "tag": "72a9",
+     "title": "答用户「content-company 面板是指内容创作公司吗」"
+    },
+    {
+     "line": 163,
+     "date": "2026-12-15 23:02",
+     "tag": "72a9",
+     "title": "台账深清理②＋修复归档时引入的乱码行"
+    },
+    {
+     "line": 168,
+     "date": "2026-12-15 23:03",
+     "tag": "72a9",
+     "title": "★ 用户目视确认：五页签修复生效，focus 视图正常渲染——路线图 P0 例外项清零"
+    },
+    {
+     "line": 172,
+     "date": "2026-12-15 23:09",
+     "tag": "72a9",
+     "title": "台账容量整理"
+    },
+    {
+     "line": 175,
+     "date": "2026-12-15 23:27",
+     "tag": "72a9",
+     "title": "用户问小说线状态——实查：probe-sop 是测试探针，无真实创作内容"
+    },
+    {
+     "line": 181,
+     "date": "2026-12-15 23:50",
+     "tag": "72a9",
+     "title": "★ 用户给出新方向：建「小说创作可视化工作台」（项目转向）"
+    },
+    {
+     "line": 196,
+     "date": "2026-12-16 00:57",
+     "tag": "1216a",
+     "title": "新会话接手小说工作台流水线：核查正常——design ✅ / tech 🔄，无需续跑"
+    },
+    {
+     "line": 202,
+     "date": "2026-12-16 01:01",
+     "tag": "11ab",
+     "title": "台账合规修复（用户选「只补缺的」）：.gitignore 追加记忆目录忽略行"
+    },
+    {
+     "line": 239,
+     "date": "2026-12-16 10:02",
+     "tag": "0d6c",
+     "title": "定时「每日简报」第二次触发（只读盘点）"
+    },
+    {
+     "line": 248,
+     "date": "2026-12-16 11:34",
+     "tag": "d9de",
+     "title": "新会话接手（交接自 session-72a960d8）：状态核实＋safeKey 修复已提交＋台账容量整理"
+    },
+    {
+     "line": 259,
+     "date": "2026-12-16 11:50",
+     "tag": "d9de",
+     "title": "进度看板设计方案落盘（待用户拍板范围）"
+    }
+   ],
+   "revision": 448,
+   "lineCount": 285,
+   "maxLines": null
+  }
+ },
+ "roadmap": [
+  {
+   "id": "P0",
+   "name": "基础治理",
+   "status": "done",
+   "note": "三插件激活修复／身份登记／角色授权／IM 桥接通／A3 面板目视确认（12-15，目标树＋台账）"
+  },
+  {
+   "id": "P1",
+   "name": "影像线最小治理闭环",
+   "status": "active",
+   "note": "T1–T8 全部入库（目标 g1 · 12-11 done）；数据回流代码就绪（de1cf34）但用户已暂停；共用层岗会话化无验收记录"
+  },
+  {
+   "id": "P1.5",
+   "name": "漫画线",
+   "status": "pending",
+   "note": "未开工；先决：T2 数据回流拍板悬＋feat/comic-line 分支未建（见等待清单）"
+  },
+  {
+   "id": "P2",
+   "name": "规模化 / 内容化",
+   "status": "pending",
+   "note": "未开工"
+  }
+ ]
+}

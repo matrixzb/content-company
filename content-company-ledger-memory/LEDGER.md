@@ -265,11 +265,19 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 【回合末记账】看板方案轮收尾：设计文档行数快照修正（282/300）＋L1＋提交 3a3c062（BOARD-DESIGN.md＋台账合并条＋设计条）；工作区干净，main 领先 origin 15、未推送。无其他实质进展；仍等用户拍板看板三件＋重启/push/漫画线。
 
+## 2026-12-16 11:59 [d9de] ★ 进度看板 B 版完工：board/board.html 静态快照（五区齐）
+- 用户拍板（m00210）：「五区全做，先 B 验证内容再做 A，看板上也能直接认卡、批准/打回决策」→ MVP=五区全做＋形态先 B 后 A＋交互目标=认卡/批准打回（在 A 版实现）。
+- 产物：`board/build.mjs`（纯 node 构建脚本：live import content-company lib 的 loadSeats/LINE_STAGES/STAGE_REQUIREMENTS＋跑 node --test 319 例）→ `board/snapshot.json`＋`board/board.html`（单文件无外链，暗色）。刷新＝`node board/build.mjs`。
+- 五区：①总体进度（目标树＋三线路线＋台账当前焦点）②三线流水线（网文九段/视频十态，人工闸🔒＋悬停看前置缺口＋席位级卡点🛑：网文总编/发布器 interrupted@G7）③任务看板（主任务六列＋子任务七列含已完成＋bug 状态机；卡片带停留时长/分派/token）④等待清单（roleflow pending 队列＋外部等待＋人工闸清单）⑤健康（测试 319/319／git ahead-behind／台账 rev 行数／open 派单）。
+- 首跑修 3 坑：①loadSeats 目录错配——storages/seats 是运行态 {version,record} 包装，项目 seats/ 才是定义口径，两边按 slug 合并（与 company_status 同构）②goal 卡状态盘上有中文「已完成」→ normGoalStatus 词表归一③子任务以 done 收尾而 TASK_COLS 无此列 → SUB_COLS 补「已完成」。
+- Open：A 版（面板页签＋可操作认卡/批准打回）待用户目验 B 版内容后开工；漫画线两拍板仍悬。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-16 11:58:58 (append) [d9de] +7 行 → 273 行 · revision→449
 - 2026-12-16 11:48:11 (append) [d9de] +2 行 → 266 行 · revision→448
 - 2026-12-16 11:47:38 (append) [d9de] +7 行 → 264 行 · revision→447
 - 2026-12-16 11:40:19 (append) [d9de] +2 行 → 280 行 · revision→446
@@ -281,4 +289,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-16 08:54:32 (append) [72a9] +2 行 → 268 行 · revision→440
 - 2026-12-16 08:52:40 (append) [72a9] +2 行 → 266 行 · revision→439
 - 2026-12-16 08:50:27 (append) [72a9] +2 行 → 264 行 · revision→438
-- 2026-12-16 08:49:33 (append) [72a9] +2 行 → 262 行 · revision→437
