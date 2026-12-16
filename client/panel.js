@@ -59,7 +59,7 @@ window.__ModuleLoader__.load({
         progressTab: '进度', progressTitle: '进度看板（五区聚合 · 数据全部从落盘读取）',
         pZ1: '区1 · 总体进度', pZ2: '区2 · 三线流水线', pZ3: '区3 · 任务看板',
         pZ4: '区4 · 等待与阻塞', pZ5: '区5 · 活动流＋健康度',
-        pFocus: '当前焦点', pGoals: '目标树', pRoadmapNote: '路线图骨架静态（计划本体），完成状态注出处',
+        pFocus: '当前焦点', pGoals: '目标树', pRoadmapNote: '路线图骨架静态（计划本体），完成状态注出处；阶段↔需求归属手维护，点阶段/子项逐级展开',
         pStuck: '席位卡点', pNoHandoff: '无进行中派单',
         pManga: '漫画线 · 未开工（先决：数据回流拍板悬＋feat/comic-line 分支未建，见等待清单）',
         pTfBoard: 'teamflow 管线（只读——无 HTTP 写口，认领走 agent 工具）',
@@ -142,7 +142,7 @@ window.__ModuleLoader__.load({
         progressTab: 'Progress', progressTitle: 'Progress board (five zones; all data read from disk)',
         pZ1: 'Zone 1 · Overall', pZ2: 'Zone 2 · Pipelines', pZ3: 'Zone 3 · Task board',
         pZ4: 'Zone 4 · Waiting & blockers', pZ5: 'Zone 5 · Activity & health',
-        pFocus: 'Focus', pGoals: 'Goal tree', pRoadmapNote: 'Roadmap skeleton static; completion noted with sources',
+        pFocus: 'Focus', pGoals: 'Goal tree', pRoadmapNote: 'Roadmap skeleton static; phase↔requirement mapping hand-kept; click phases/items to expand',
         pStuck: 'Stuck seats', pNoHandoff: 'No open dispatches',
         pManga: 'Comic line · not started (prereqs pending — see waiting list)',
         pTfBoard: 'teamflow pipeline (read-only — no HTTP write API; claiming via agent tools)',
@@ -944,6 +944,7 @@ window.__ModuleLoader__.load({
       const [seatPick, setSeatPick] = React.useState({});
       const [busy, setBusy] = React.useState(false);
       const [note, setNote] = React.useState(null);
+      const [treeOpen, setTreeOpen] = React.useState({});
 
       React.useEffect(() => {
         let alive = true;
@@ -1003,12 +1004,42 @@ window.__ModuleLoader__.load({
 
       // ── 区1 · 总体进度
       const phaseLabel = { done: '已完成', active: '进行中', pending: '未开工', paused: '暂停' };
+      const stLabel = { pending: '待办', running: '进行中', testable: '待测试', testing: '测试中', acceptance: '待验收', accepted: '已完成', done: '已完成', closed: '已完结', 'needs-human': '需人工' };
       const focus = ledgerEntries.length ? ledgerEntries[ledgerEntries.length - 1] : null;
       const goalCount = { active: 0, done: 0, paused: 0 };
       for (const g of goals) if (goalCount[g.status] !== undefined) goalCount[g.status]++;
+      // 三级下钻树（阶段→子项→任务）；快照无 roadmapTree 时退回平面 chip（旧行为）
+      const treeGroups = snap.roadmapTree || [];
+      const toggleKey = (k) => setTreeOpen((prev) => ({ ...prev, [k]: !prev[k] }));
+      const isTreeOpen = (k, def) => (k in treeOpen ? treeOpen[k] : !!def);
+      const treeHtml = treeGroups.map((g) => {
+        const gk = `p:${g.id}`;
+        const gOpen = isTreeOpen(gk, g.status === 'active');
+        return h('div', { key: g.id, className: `${NS}-treePhase` },
+          h('div', { className: `${NS}-treeRow${gOpen ? ' is-open' : ''}`, onClick: () => toggleKey(gk) },
+            h('span', { className: `${NS}-treeCaret` }, gOpen ? '▾' : '▸'),
+            badge(`${g.id} ${g.name} · ${phaseLabel[g.status] || '?'}`),
+            h('span', { className: `${NS}-treeCount` }, g.items && g.items.length ? `子项 ${g.doneItems}/${g.items.length} 完成` : '无 teamflow 记录')),
+          gOpen ? h('div', { className: `${NS}-treeKids` },
+            (g.items && g.items.length) ? g.items.map((it) => {
+              const ik = `r:${it.reqId}`;
+              const iOpen = isTreeOpen(ik, false);
+              return h('div', { key: it.reqId, className: `${NS}-treeItem` },
+                h('div', { className: `${NS}-treeRow lv2${iOpen ? ' is-open' : ''}`, onClick: () => toggleKey(ik) },
+                  h('span', { className: `${NS}-treeCaret` }, iOpen ? '▾' : '▸'),
+                  h('span', { className: `${NS}-treeTitle`, title: it.title }, `${it.reqId} ${it.title}`),
+                  badge(stLabel[it.status] || it.status || '?'),
+                  h('span', { className: `${NS}-treeCount` }, it.total ? `任务 ${it.done}/${it.total}` : '无任务')),
+                iOpen ? h('div', { className: `${NS}-treeTasks` },
+                  (it.tasks || []).map((tk) => h('div', { key: tk.id, className: `${NS}-treeTask${tk.type === 'subtask' ? ' is-sub' : ''}`, title: `${tk.id} ${tk.title}` },
+                    `${tk.type === 'subtask' ? '└ ' : ''}${tk.id} ${tk.title} · ${stLabel[tk.status] || tk.status}`))) : null);
+            }) : h('p', { className: `${NS}-empty` }, '本阶段无子项记录（工作在 teamflow 之外完成，见台账）')) : null);
+      });
       const zone1 = h('section', { className: `${NS}-card` },
         h('h4', null, t('pZ1')),
-        h('div', { className: `${NS}-track` }, (snap.roadmap || []).map((p) => badge(`${p.id} ${p.name} · ${phaseLabel[p.status] || '?'}`))),
+        treeGroups.length
+          ? h('div', { className: `${NS}-tree` }, treeHtml)
+          : h('div', { className: `${NS}-track` }, (snap.roadmap || []).map((p) => badge(`${p.id} ${p.name} · ${phaseLabel[p.status] || '?'}`))),
         focus ? h('p', { className: `${NS}-muted` }, `${t('pFocus')}（${focus.date}）：${focus.title}`) : null,
         h('p', { className: `${NS}-muted` }, `${t('pGoals')}: active ${goalCount.active} · done ${goalCount.done} · paused ${goalCount.paused}（共 ${goals.length} 张）。${t('pRoadmapNote')}`));
 
@@ -1712,6 +1743,17 @@ window.__ModuleLoader__.load({
 .${NS}-stagechip.is-done{color:#2e7d4f;border-color:#2e7d4f}
 .${NS}-stagechip.is-current{background:#0a6cc2;border-color:#0a6cc2;color:#fff}
 .${NS}-stagechip.is-gate{border-style:dashed}
+.${NS}-tree{display:flex;flex-direction:column;gap:2px}
+.${NS}-treeRow{align-items:center;border-radius:6px;cursor:pointer;display:flex;gap:6px;padding:4px 6px}
+.${NS}-treeRow:hover{background:#efe6d5}
+.${NS}-treeRow.lv2{font-size:13px}
+.${NS}-treeCaret{color:#8a8177;display:inline-block;width:12px}
+.${NS}-treeTitle{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.${NS}-treeCount{color:#8a8177;font-size:12px;margin-left:auto;white-space:nowrap}
+.${NS}-treeKids{border-left:1px dashed #d8cfbf;margin-left:16px;padding-left:8px}
+.${NS}-treeTasks{border-left:1px dashed #d8cfbf;margin-left:14px;padding:2px 0 2px 10px}
+.${NS}-treeTask{color:#4a453d;font-size:12px;overflow:hidden;padding:2px 0;text-overflow:ellipsis;white-space:nowrap}
+.${NS}-treeTask.is-sub{color:#8a8177}
 `;
 
     function injectCss() {

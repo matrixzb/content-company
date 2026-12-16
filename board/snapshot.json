@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-16T05:03:44.511Z",
+ "generatedAt": "2026-12-16T05:31:53.158Z",
  "teamflow": {
   "tasks": [
    {
@@ -2802,254 +2802,117 @@
  "ledger": {
   "entries": [
    {
-    "line": 21,
-    "date": "2026-12-15 14:23",
-    "tag": "6fbb",
-    "title": "角色授权开工：现状核实 + 授权方案"
-   },
-   {
-    "line": 27,
-    "date": "2026-12-15 14:26",
-    "tag": "6fbb",
-    "title": "角色授权被存储键校验拦下（真宿主 bug，测试全绿也测不到）"
-   },
-   {
-    "line": 32,
-    "date": "2026-12-15 14:51",
-    "tag": "6fbb",
-    "title": "safeKey 修复落盘：store.mjs 全部 putRecord 键 base64url 化 + 3 测试夹具加真宿主键校验"
-   },
-   {
-    "line": 38,
-    "date": "2026-12-15 15:02",
-    "tag": "6fbb",
-    "title": "热重载遇阻：set_bundle toggle 回 restart-required（与 05:17 那次不同）"
-   },
-   {
-    "line": 42,
-    "date": "2026-12-15 15:10",
-    "tag": "6fbb",
-    "title": "★ 角色授权完成：wingzb 持 dev/qa/review/qa-gate 四角色（global）——方向 B 第 1 步落地"
-   },
-   {
-    "line": 49,
-    "date": "2026-12-15 15:21",
-    "tag": "6fbb",
-    "title": "方向 B 第 3 步开工：接 IM 桥（用户「继续」m01705）"
-   },
-   {
-    "line": 53,
-    "date": "2026-12-15 15:28",
-    "tag": "6fbb",
-    "title": "★ 接 IM 桥（方向 B ②）完成：wingzb 绑真实微信身份＋whoami 真渠道回测过"
-   },
-   {
-    "line": 59,
-    "date": "2026-12-15 16:34",
-    "tag": "6fbb",
-    "title": "台账深清理落盘（归档重试成功）"
-   },
-   {
-    "line": 64,
+    "line": 24,
     "date": "2026-12-15 16:44",
     "tag": "6fbb",
     "title": "交接单落盘，用户切新会话续做 M4"
    },
    {
-    "line": 69,
-    "date": "2026-12-15 17:01",
-    "tag": "72a9",
-    "title": "M4 移交 teamflow 流水线（方向 B ③ 开工）"
-   },
-   {
-    "line": 75,
-    "date": "2026-12-15 17:06",
-    "tag": "72a9",
-    "title": "M4 流水线查岗：PRD 阶段运行中；分支实况＝已提交进 main（fd4e6f5）但未建新分支"
-   },
-   {
-    "line": 80,
-    "date": "2026-12-15 17:32",
-    "tag": "72a9",
-    "title": "M4 PRD 批准：用户拍板「全部按缺省直接开工」⇒ 流水线从断点续跑"
-   },
-   {
-    "line": 86,
-    "date": "2026-12-15 18:10",
-    "tag": "72a9",
-    "title": "teamflow dev 阶段崩溃已修复，流水线续跑"
-   },
-   {
-    "line": 93,
-    "date": "2026-12-15 19:14",
-    "tag": "72a9",
-    "title": "用户问「卡了吗」——核查：流水线正常跑"
-   },
-   {
-    "line": 99,
-    "date": "2026-12-15 19:36",
-    "tag": "72a9",
-    "title": "★ M4 决策队列完工（流水线 17/17 阶段通过）"
-   },
-   {
-    "line": 106,
-    "date": "2026-12-15 19:58",
-    "tag": "72a9",
-    "title": "推送完成"
-   },
-   {
-    "line": 110,
-    "date": "2026-12-15 20:04",
-    "tag": "72a9",
-    "title": "全量成果推送完成（df32153）"
-   },
-   {
-    "line": 120,
-    "date": "2026-12-15 20:33",
-    "tag": "72a9",
-    "title": "两线进度盘点（用户问「网文线＋视频线整体进度和未完成任务」）"
-   },
-   {
-    "line": 124,
-    "date": "2026-12-15 21:03",
-    "tag": "72a9",
-    "title": "答用户「p0 p1全部做完了吗」——两口径盘点"
-   },
-   {
-    "line": 129,
-    "date": "2026-12-15 22:27",
-    "tag": "72a9",
-    "title": "路线图总分期答复"
-   },
-   {
-    "line": 132,
-    "date": "2026-12-15 22:36",
-    "tag": "72a9",
-    "title": "focus 视图补全·根因已定位（开工中）"
-   },
-   {
-    "line": 137,
-    "date": "2026-12-15 22:45",
-    "tag": "72a9",
-    "title": "★ focus 视图补全完成：五页签 missing-view 根因修复（全测试绿，已推送 fd29406）"
-   },
-   {
-    "line": 145,
-    "date": "2026-12-15 22:50",
-    "tag": "72a9",
-    "title": "答用户「五个页签在什么地方」"
-   },
-   {
-    "line": 148,
-    "date": "2026-12-15 22:52",
-    "tag": "72a9",
-    "title": "用户报 Web GUI「页面加载失败」——诊断：服务活着、会话失效（401）"
-   },
-   {
-    "line": 152,
-    "date": "2026-12-15 22:56",
-    "tag": "72a9",
-    "title": "用户已到 Web GUI 登录页（「连接到此 Host」）；盘上无 token 可读"
-   },
-   {
-    "line": 156,
-    "date": "2026-12-15 22:58",
-    "tag": "72a9",
-    "title": "答用户「content-company 面板是指内容创作公司吗」"
-   },
-   {
-    "line": 163,
-    "date": "2026-12-15 23:02",
-    "tag": "72a9",
-    "title": "台账深清理②＋修复归档时引入的乱码行"
-   },
-   {
-    "line": 168,
-    "date": "2026-12-15 23:03",
-    "tag": "72a9",
-    "title": "★ 用户目视确认：五页签修复生效，focus 视图正常渲染——路线图 P0 例外项清零"
-   },
-   {
-    "line": 172,
-    "date": "2026-12-15 23:09",
-    "tag": "72a9",
-    "title": "台账容量整理"
-   },
-   {
-    "line": 175,
-    "date": "2026-12-15 23:27",
-    "tag": "72a9",
-    "title": "用户问小说线状态——实查：probe-sop 是测试探针，无真实创作内容"
-   },
-   {
-    "line": 181,
-    "date": "2026-12-15 23:50",
-    "tag": "72a9",
-    "title": "★ 用户给出新方向：建「小说创作可视化工作台」（项目转向）"
-   },
-   {
-    "line": 196,
+    "line": 33,
     "date": "2026-12-16 00:57",
     "tag": "1216a",
     "title": "新会话接手小说工作台流水线：核查正常——design ✅ / tech 🔄，无需续跑"
    },
    {
-    "line": 202,
+    "line": 39,
     "date": "2026-12-16 01:01",
     "tag": "11ab",
     "title": "台账合规修复（用户选「只补缺的」）：.gitignore 追加记忆目录忽略行"
    },
    {
-    "line": 239,
+    "line": 76,
     "date": "2026-12-16 10:02",
     "tag": "0d6c",
     "title": "定时「每日简报」第二次触发（只读盘点）"
    },
    {
-    "line": 248,
+    "line": 85,
     "date": "2026-12-16 11:34",
     "tag": "d9de",
     "title": "新会话接手（交接自 session-72a960d8）：状态核实＋safeKey 修复已提交＋台账容量整理"
    },
    {
-    "line": 259,
+    "line": 96,
     "date": "2026-12-16 11:50",
     "tag": "d9de",
     "title": "进度看板设计方案落盘（待用户拍板范围）"
    },
    {
-    "line": 268,
+    "line": 105,
     "date": "2026-12-16 11:59",
     "tag": "d9de",
     "title": "★ 进度看板 B 版完工：board/board.html 静态快照（五区齐）"
    },
    {
-    "line": 277,
-    "date": "2026-12-16 12:48",
+    "line": 114,
+    "date": "2026-12-16 13:15",
     "tag": "d9de",
-    "title": "A 版开工（水位 50% 顺手记账）"
+    "title": "★ A 版进度看板完工：第 14 页签「进度看板」＋深清理⑤（台账 307→130 行）"
    },
    {
-    "line": 282,
-    "date": "2026-12-16 13:01",
+    "line": 122,
+    "date": "2026-12-16 13:12",
     "tag": "d9de",
-    "title": "A 版进度看板开工中：采集 lib＋宿主路由＋B 版改造＋面板骨架已落盘（组件本体未插）"
+    "title": "收尾提交：深清理⑤入库 ad64eda；board/waiting.json（外部等待清单·唯一手维文件）转入版本控制"
    },
    {
-    "line": 289,
-    "date": "2026-12-16 13:02",
+    "line": 125,
+    "date": "2026-12-16 13:13",
     "tag": "d9de",
-    "title": "收尾实检补记：13:01 条之后无新增工作，台账＋分流已按实检补完（记号条）"
+    "title": "本轮无实质更新"
+   },
+   {
+    "line": 128,
+    "date": "2026-12-16 13:14",
+    "tag": "d9de",
+    "title": "本轮无实质更新（记号二）"
+   },
+   {
+    "line": 131,
+    "date": "2026-12-16 13:16",
+    "tag": "d9de",
+    "title": "答用户「进度看板页签在哪」＋补录前两条记号入库"
+   },
+   {
+    "line": 135,
+    "date": "2026-12-16 13:30",
+    "tag": "d9de",
+    "title": "用户新需求：进度看板三级下钻（大项→子项→任务）"
    }
   ],
-  "revision": 453,
-  "lineCount": 308
+  "revision": 459,
+  "lineCount": 156
  },
  "git": {
-  "ahead": 17,
+  "ahead": 22,
   "behind": 0,
-  "dirty": 22,
+  "dirty": 13,
   "commits": [
+   {
+    "hash": "609a7e9",
+    "date": "12-16 13:11",
+    "subject": "chore(ledger): 无实质更新记号 rev456＋分流单（回合末实检补记）"
+   },
+   {
+    "hash": "8e61186",
+    "date": "12-16 13:11",
+    "subject": "chore(ledger): 收尾条 rev455＋分流单"
+   },
+   {
+    "hash": "33ace74",
+    "date": "12-16 13:10",
+    "subject": "chore: 补录 waiting.json（构建副产物）＋memsearch 当日记忆"
+   },
+   {
+    "hash": "ad64eda",
+    "date": "12-16 13:10",
+    "subject": "chore(ledger): 深清理⑤——12-15 三簇过程史实 170 行逐字归档＋就地合并指针（307→130 行）；A 版完工条 rev454"
+   },
+   {
+    "hash": "effd640",
+    "date": "12-16 13:04",
+    "subject": "feat(panel): A 版进度看板——/progress 聚合路由 + ProgressView 五区视图 + 认卡/批准打回动作"
+   },
    {
     "hash": "bb49091",
     "date": "12-16 11:59",
@@ -3084,31 +2947,6 @@
     "hash": "c5f8e5d",
     "date": "12-16 11:39",
     "subject": "chore(ledger): 用户裁定不执行 conform 忽略行（维持记忆目录入库）＋分流单"
-   },
-   {
-    "hash": "a696ed3",
-    "date": "12-16 11:34",
-    "subject": "chore(ledger): 新会话接手记账——safeKey 修复已提交(6831ec9)＋收尾标记簇合并(297→287行)＋L1 日志"
-   },
-   {
-    "hash": "6831ec9",
-    "date": "12-16 11:31",
-    "subject": "fix(store): safeKey——中文作品名建书被拒（per-record key not path-safe）修复"
-   },
-   {
-    "hash": "2974c69",
-    "date": "12-16 08:50",
-    "subject": "chore(ledger): 回合收尾记账（rev437-438 收尾标记）"
-   },
-   {
-    "hash": "e8be2e4",
-    "date": "12-16 08:48",
-    "subject": "chore(ledger): .gitignore 恢复入库记账（rev436）＋深清理④归档 holding-pattern 簇＋修复乱码行 LEDGER.md:12"
-   },
-   {
-    "hash": "a5a88d5",
-    "date": "12-16 08:37",
-    "subject": "chore: 恢复记忆目录入库——移除 ledger 插件写回 .gitignore 的覆盖行（用户批准），补录 _stash 与日志"
    }
   ]
  },
@@ -3134,16 +2972,38 @@
  ],
  "health": {
   "tests": {
-   "tests": 320,
-   "pass": 319,
-   "fail": 1,
-   "skipped": false
+   "skipped": true
   },
   "git": {
-   "ahead": 17,
+   "ahead": 22,
    "behind": 0,
-   "dirty": 22,
+   "dirty": 13,
    "commits": [
+    {
+     "hash": "609a7e9",
+     "date": "12-16 13:11",
+     "subject": "chore(ledger): 无实质更新记号 rev456＋分流单（回合末实检补记）"
+    },
+    {
+     "hash": "8e61186",
+     "date": "12-16 13:11",
+     "subject": "chore(ledger): 收尾条 rev455＋分流单"
+    },
+    {
+     "hash": "33ace74",
+     "date": "12-16 13:10",
+     "subject": "chore: 补录 waiting.json（构建副产物）＋memsearch 当日记忆"
+    },
+    {
+     "hash": "ad64eda",
+     "date": "12-16 13:10",
+     "subject": "chore(ledger): 深清理⑤——12-15 三簇过程史实 170 行逐字归档＋就地合并指针（307→130 行）；A 版完工条 rev454"
+    },
+    {
+     "hash": "effd640",
+     "date": "12-16 13:04",
+     "subject": "feat(panel): A 版进度看板——/progress 聚合路由 + ProgressView 五区视图 + 认卡/批准打回动作"
+    },
     {
      "hash": "bb49091",
      "date": "12-16 11:59",
@@ -3178,279 +3038,92 @@
      "hash": "c5f8e5d",
      "date": "12-16 11:39",
      "subject": "chore(ledger): 用户裁定不执行 conform 忽略行（维持记忆目录入库）＋分流单"
-    },
-    {
-     "hash": "a696ed3",
-     "date": "12-16 11:34",
-     "subject": "chore(ledger): 新会话接手记账——safeKey 修复已提交(6831ec9)＋收尾标记簇合并(297→287行)＋L1 日志"
-    },
-    {
-     "hash": "6831ec9",
-     "date": "12-16 11:31",
-     "subject": "fix(store): safeKey——中文作品名建书被拒（per-record key not path-safe）修复"
-    },
-    {
-     "hash": "2974c69",
-     "date": "12-16 08:50",
-     "subject": "chore(ledger): 回合收尾记账（rev437-438 收尾标记）"
-    },
-    {
-     "hash": "e8be2e4",
-     "date": "12-16 08:48",
-     "subject": "chore(ledger): .gitignore 恢复入库记账（rev436）＋深清理④归档 holding-pattern 簇＋修复乱码行 LEDGER.md:12"
-    },
-    {
-     "hash": "a5a88d5",
-     "date": "12-16 08:37",
-     "subject": "chore: 恢复记忆目录入库——移除 ledger 插件写回 .gitignore 的覆盖行（用户批准），补录 _stash 与日志"
     }
    ]
   },
   "ledger": {
    "entries": [
     {
-     "line": 21,
-     "date": "2026-12-15 14:23",
-     "tag": "6fbb",
-     "title": "角色授权开工：现状核实 + 授权方案"
-    },
-    {
-     "line": 27,
-     "date": "2026-12-15 14:26",
-     "tag": "6fbb",
-     "title": "角色授权被存储键校验拦下（真宿主 bug，测试全绿也测不到）"
-    },
-    {
-     "line": 32,
-     "date": "2026-12-15 14:51",
-     "tag": "6fbb",
-     "title": "safeKey 修复落盘：store.mjs 全部 putRecord 键 base64url 化 + 3 测试夹具加真宿主键校验"
-    },
-    {
-     "line": 38,
-     "date": "2026-12-15 15:02",
-     "tag": "6fbb",
-     "title": "热重载遇阻：set_bundle toggle 回 restart-required（与 05:17 那次不同）"
-    },
-    {
-     "line": 42,
-     "date": "2026-12-15 15:10",
-     "tag": "6fbb",
-     "title": "★ 角色授权完成：wingzb 持 dev/qa/review/qa-gate 四角色（global）——方向 B 第 1 步落地"
-    },
-    {
-     "line": 49,
-     "date": "2026-12-15 15:21",
-     "tag": "6fbb",
-     "title": "方向 B 第 3 步开工：接 IM 桥（用户「继续」m01705）"
-    },
-    {
-     "line": 53,
-     "date": "2026-12-15 15:28",
-     "tag": "6fbb",
-     "title": "★ 接 IM 桥（方向 B ②）完成：wingzb 绑真实微信身份＋whoami 真渠道回测过"
-    },
-    {
-     "line": 59,
-     "date": "2026-12-15 16:34",
-     "tag": "6fbb",
-     "title": "台账深清理落盘（归档重试成功）"
-    },
-    {
-     "line": 64,
+     "line": 24,
      "date": "2026-12-15 16:44",
      "tag": "6fbb",
      "title": "交接单落盘，用户切新会话续做 M4"
     },
     {
-     "line": 69,
-     "date": "2026-12-15 17:01",
-     "tag": "72a9",
-     "title": "M4 移交 teamflow 流水线（方向 B ③ 开工）"
-    },
-    {
-     "line": 75,
-     "date": "2026-12-15 17:06",
-     "tag": "72a9",
-     "title": "M4 流水线查岗：PRD 阶段运行中；分支实况＝已提交进 main（fd4e6f5）但未建新分支"
-    },
-    {
-     "line": 80,
-     "date": "2026-12-15 17:32",
-     "tag": "72a9",
-     "title": "M4 PRD 批准：用户拍板「全部按缺省直接开工」⇒ 流水线从断点续跑"
-    },
-    {
-     "line": 86,
-     "date": "2026-12-15 18:10",
-     "tag": "72a9",
-     "title": "teamflow dev 阶段崩溃已修复，流水线续跑"
-    },
-    {
-     "line": 93,
-     "date": "2026-12-15 19:14",
-     "tag": "72a9",
-     "title": "用户问「卡了吗」——核查：流水线正常跑"
-    },
-    {
-     "line": 99,
-     "date": "2026-12-15 19:36",
-     "tag": "72a9",
-     "title": "★ M4 决策队列完工（流水线 17/17 阶段通过）"
-    },
-    {
-     "line": 106,
-     "date": "2026-12-15 19:58",
-     "tag": "72a9",
-     "title": "推送完成"
-    },
-    {
-     "line": 110,
-     "date": "2026-12-15 20:04",
-     "tag": "72a9",
-     "title": "全量成果推送完成（df32153）"
-    },
-    {
-     "line": 120,
-     "date": "2026-12-15 20:33",
-     "tag": "72a9",
-     "title": "两线进度盘点（用户问「网文线＋视频线整体进度和未完成任务」）"
-    },
-    {
-     "line": 124,
-     "date": "2026-12-15 21:03",
-     "tag": "72a9",
-     "title": "答用户「p0 p1全部做完了吗」——两口径盘点"
-    },
-    {
-     "line": 129,
-     "date": "2026-12-15 22:27",
-     "tag": "72a9",
-     "title": "路线图总分期答复"
-    },
-    {
-     "line": 132,
-     "date": "2026-12-15 22:36",
-     "tag": "72a9",
-     "title": "focus 视图补全·根因已定位（开工中）"
-    },
-    {
-     "line": 137,
-     "date": "2026-12-15 22:45",
-     "tag": "72a9",
-     "title": "★ focus 视图补全完成：五页签 missing-view 根因修复（全测试绿，已推送 fd29406）"
-    },
-    {
-     "line": 145,
-     "date": "2026-12-15 22:50",
-     "tag": "72a9",
-     "title": "答用户「五个页签在什么地方」"
-    },
-    {
-     "line": 148,
-     "date": "2026-12-15 22:52",
-     "tag": "72a9",
-     "title": "用户报 Web GUI「页面加载失败」——诊断：服务活着、会话失效（401）"
-    },
-    {
-     "line": 152,
-     "date": "2026-12-15 22:56",
-     "tag": "72a9",
-     "title": "用户已到 Web GUI 登录页（「连接到此 Host」）；盘上无 token 可读"
-    },
-    {
-     "line": 156,
-     "date": "2026-12-15 22:58",
-     "tag": "72a9",
-     "title": "答用户「content-company 面板是指内容创作公司吗」"
-    },
-    {
-     "line": 163,
-     "date": "2026-12-15 23:02",
-     "tag": "72a9",
-     "title": "台账深清理②＋修复归档时引入的乱码行"
-    },
-    {
-     "line": 168,
-     "date": "2026-12-15 23:03",
-     "tag": "72a9",
-     "title": "★ 用户目视确认：五页签修复生效，focus 视图正常渲染——路线图 P0 例外项清零"
-    },
-    {
-     "line": 172,
-     "date": "2026-12-15 23:09",
-     "tag": "72a9",
-     "title": "台账容量整理"
-    },
-    {
-     "line": 175,
-     "date": "2026-12-15 23:27",
-     "tag": "72a9",
-     "title": "用户问小说线状态——实查：probe-sop 是测试探针，无真实创作内容"
-    },
-    {
-     "line": 181,
-     "date": "2026-12-15 23:50",
-     "tag": "72a9",
-     "title": "★ 用户给出新方向：建「小说创作可视化工作台」（项目转向）"
-    },
-    {
-     "line": 196,
+     "line": 33,
      "date": "2026-12-16 00:57",
      "tag": "1216a",
      "title": "新会话接手小说工作台流水线：核查正常——design ✅ / tech 🔄，无需续跑"
     },
     {
-     "line": 202,
+     "line": 39,
      "date": "2026-12-16 01:01",
      "tag": "11ab",
      "title": "台账合规修复（用户选「只补缺的」）：.gitignore 追加记忆目录忽略行"
     },
     {
-     "line": 239,
+     "line": 76,
      "date": "2026-12-16 10:02",
      "tag": "0d6c",
      "title": "定时「每日简报」第二次触发（只读盘点）"
     },
     {
-     "line": 248,
+     "line": 85,
      "date": "2026-12-16 11:34",
      "tag": "d9de",
      "title": "新会话接手（交接自 session-72a960d8）：状态核实＋safeKey 修复已提交＋台账容量整理"
     },
     {
-     "line": 259,
+     "line": 96,
      "date": "2026-12-16 11:50",
      "tag": "d9de",
      "title": "进度看板设计方案落盘（待用户拍板范围）"
     },
     {
-     "line": 268,
+     "line": 105,
      "date": "2026-12-16 11:59",
      "tag": "d9de",
      "title": "★ 进度看板 B 版完工：board/board.html 静态快照（五区齐）"
     },
     {
-     "line": 277,
-     "date": "2026-12-16 12:48",
+     "line": 114,
+     "date": "2026-12-16 13:15",
      "tag": "d9de",
-     "title": "A 版开工（水位 50% 顺手记账）"
+     "title": "★ A 版进度看板完工：第 14 页签「进度看板」＋深清理⑤（台账 307→130 行）"
     },
     {
-     "line": 282,
-     "date": "2026-12-16 13:01",
+     "line": 122,
+     "date": "2026-12-16 13:12",
      "tag": "d9de",
-     "title": "A 版进度看板开工中：采集 lib＋宿主路由＋B 版改造＋面板骨架已落盘（组件本体未插）"
+     "title": "收尾提交：深清理⑤入库 ad64eda；board/waiting.json（外部等待清单·唯一手维文件）转入版本控制"
     },
     {
-     "line": 289,
-     "date": "2026-12-16 13:02",
+     "line": 125,
+     "date": "2026-12-16 13:13",
      "tag": "d9de",
-     "title": "收尾实检补记：13:01 条之后无新增工作，台账＋分流已按实检补完（记号条）"
+     "title": "本轮无实质更新"
+    },
+    {
+     "line": 128,
+     "date": "2026-12-16 13:14",
+     "tag": "d9de",
+     "title": "本轮无实质更新（记号二）"
+    },
+    {
+     "line": 131,
+     "date": "2026-12-16 13:16",
+     "tag": "d9de",
+     "title": "答用户「进度看板页签在哪」＋补录前两条记号入库"
+    },
+    {
+     "line": 135,
+     "date": "2026-12-16 13:30",
+     "tag": "d9de",
+     "title": "用户新需求：进度看板三级下钻（大项→子项→任务）"
     }
    ],
-   "revision": 453,
-   "lineCount": 308
+   "revision": 459,
+   "lineCount": 156
   }
  },
  "roadmap": [
@@ -3477,6 +3150,164 @@
    "name": "规模化 / 内容化",
    "status": "pending",
    "note": "未开工"
+  }
+ ],
+ "roadmapTree": [
+  {
+   "id": "P0",
+   "name": "基础治理",
+   "status": "done",
+   "note": "三插件激活修复／身份登记／角色授权／IM 桥接通／A3 面板目视确认（12-15，目标树＋台账）",
+   "items": [],
+   "doneItems": 0
+  },
+  {
+   "id": "P1",
+   "name": "影像线最小治理闭环",
+   "status": "active",
+   "note": "T1–T8 全部入库（目标 g1 · 12-11 done）；数据回流代码就绪（de1cf34）但用户已暂停；共用层岗会话化无验收记录",
+   "items": [
+    {
+     "reqId": "req-1",
+     "title": "继续 content-company 的活（工作目录 /Users/wingzb/deepseek-harness/content-company；项目状态详见项目台账 content-company-ledger-memory/LEDGE",
+     "status": "accepted",
+     "total": 14,
+     "done": 14,
+     "tasks": [
+      {
+       "id": "task-1",
+       "title": "需求任务 · 继续 content-company 的活（工作目录 /Users/wingzb/deepseek-harness/content-company；项目状态详见项目台账 content-company",
+       "type": "task",
+       "status": "accepted"
+      },
+      {
+       "id": "dev-1",
+       "title": "开发 · descriptors.mjs 工具面扩展 17→21",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-10",
+       "title": "开发 · 身份面板待答决策数转真实",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-11",
+       "title": "开发 · 既有夹具机械更新",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-12",
+       "title": "开发 · 交付自检（三套测试全绿 + 产物齐套）",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-13",
+       "title": "开发 · 开发 · 越界发现收口（专属文件，末尾串行）",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-2",
+       "title": "开发 · .gitignore 动作项（待 wingzb 确认）",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-3",
+       "title": "开发 · store.mjs 增 inbox 表与读写",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-4",
+       "title": "开发 · taskflow.mjs 增 askedOf 读取回退",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-5",
+       "title": "开发 · identity.mjs 跨包只读身份适配",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-6",
+       "title": "开发 · notify.mjs 两级投递",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-7",
+       "title": "开发 · host.mjs 身份闸 + askedFill 落账 + reject/revise/close + board queue",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-8",
+       "title": "开发 · index.js 装配（deps 注入 + 投递挂钩 + 新 handler）",
+       "type": "subtask",
+       "status": "done"
+      },
+      {
+       "id": "dev-9",
+       "title": "开发 · decision-queue.test.mjs ≥7 场景",
+       "type": "subtask",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "doneItems": 1
+  },
+  {
+   "id": "P1.5",
+   "name": "漫画线",
+   "status": "pending",
+   "note": "未开工；先决：T2 数据回流拍板悬＋feat/comic-line 分支未建（见等待清单）",
+   "items": [],
+   "doneItems": 0
+  },
+  {
+   "id": "P2",
+   "name": "规模化 / 内容化",
+   "status": "pending",
+   "note": "未开工",
+   "items": [],
+   "doneItems": 0
+  },
+  {
+   "id": "extra",
+   "name": "额外科目（路线图外）",
+   "note": "未映射到任何阶段的需求（如小说工作台转向）——状态由 teamflow 推导",
+   "status": "done",
+   "items": [
+    {
+     "reqId": "req-2",
+     "title": "在「内容创作公司」（content-company 插件）的基础上，升级出一个「小说创作可视化工作台」。要把以下功能全部整合进这一个可视化工作台：①小说创作讨论 ②题材讨论确定 ③专家招募选取 ④流程设定 ⑤任务分工 ⑥各岗位、各流程具体工",
+     "status": "accepted",
+     "total": 2,
+     "done": 2,
+     "tasks": [
+      {
+       "id": "task-2",
+       "title": "需求任务 · 在「内容创作公司」（content-company 插件）的基础上，升级出一个「小说创作可视化工作台」。要把以下功能全部整合进这一个可视化工作台：①小说创作讨论 ②题材讨论确定 ③专家招募选取 ④流程",
+       "type": "task",
+       "status": "accepted"
+      },
+      {
+       "id": "dev-14",
+       "title": "开发 · T1 client 挂载契约与浮层壳 + T5 client M0–M11 模块组件 + T2 数据层：存储表+流水线词表+专家库+work_settings + T3 roleflow 决策路由（拍板台写路径） + T4 host 工作台路由 + T6 交付自检（当场修、只记结论）",
+       "type": "subtask",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "doneItems": 1
   }
  ],
  "pipelines": [
