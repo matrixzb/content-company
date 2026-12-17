@@ -26,7 +26,7 @@ import {
   guardDispatch, guardAcceptance, GATES, GATE_IDS, gatesForStage, contractPaths,
   onDemandForStage, isOnDemandSeat, RESERVED_WORK_NAMES, isReservedWorkName,
   claimEligibility, declineHandoff, forceAssignOnAllDecline,
-  seatStageOf, isOpenHandoff, unpassedGates, seatArtifactRow,
+  seatStageOf, seatStagesOf, isOpenHandoff, unpassedGates, seatArtifactRow,
   COMPANY_METRICS, METRIC_NAMES, normalizeMetric, checkMetricValue,
 } from './lib/tools.js';
 
@@ -52,7 +52,7 @@ const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
 
 /** 构建特征串（AC-13~20 契约判据：client/contract-check 都 grep 它）。 */
-export const BUILD_TAG = 'cc-workbench-20261217a';
+export const BUILD_TAG = 'cc-workbench-20261217b';
 
 /** 派单/配置里绝不允许出现的闸意图（fail closed，运行期第二道闸）。 */
 const GATED_MARKERS = ['confirmText', 'mode:"publish"', 'mode: "publish"', 'awaiting_author', '批准令牌'];
@@ -163,8 +163,11 @@ export function apply(ctx, config = {}) {
     return cfg.dispatchMode === 'assign' ? 'assign' : 'claim';
   }
 
+  // 名册对称（P2 缓行回收 2026-12-17）：展示口径与认单资格同口径——
+  // seatStagesOf 并集（主阶段 ∪ line_stages 附加阶段，lib/tools.js:1108；claimEligibility :1160 即此口径）。
+  // 否则带 line_stages 的席位（如 continuity-editor@comic qc）在名册里隐形、认单却接得到。
   function seatsOfStage(stage) {
-    return seatCache.filter((s) => s.stage === stage);
+    return seatCache.filter((s) => seatStagesOf(s).includes(stage));
   }
 
   async function currentStage(snap, workId) {

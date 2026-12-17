@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const NS = 'content-company';
-    const BUILD_TAG = 'cc-workbench-20261217a';
+    const BUILD_TAG = 'cc-workbench-20261217b';
     const API = new URL('api/content-company', document.baseURI).pathname;
     const STUDIO_API = new URL('novel-studio/api/', document.baseURI).pathname;
     const ROLEFLOW_API = new URL('api/roleflow', document.baseURI).pathname;
@@ -90,6 +90,7 @@ window.__ModuleLoader__.load({
         // M1 作品
         worksTitle: '作品列表', noWorks: '尚未登记作品（works 表为空）', newWork: '开新书',
         workName: '作品名', projectDir: '项目目录（缺省 worksRoot/<id>）', create: '创建', selectWork: '选为当前',
+        lineLabel: '制作线', lineNovel: '网文线', lineVideo: '视频线', lineComic: '漫画线',
         // M2 流水线
         pipelineTitle: '流水线总览（题材→大纲→章节→修订→发布）', focusMissing: '缺失前置', pendingCount: '待拍板',
         stageLockedHint: '题材未确定，本段锁定——topics/confirm 是唯一解锁点',
@@ -191,6 +192,7 @@ window.__ModuleLoader__.load({
         cSeatMissing: 'not registered yet', cSeatNew: 'new seat',
         worksTitle: 'Works', noWorks: 'No works registered', newWork: 'New work',
         workName: 'Work name', projectDir: 'Project dir (default worksRoot/<id>)', create: 'Create', selectWork: 'Select',
+        lineLabel: 'Line', lineNovel: 'Novel', lineVideo: 'Video', lineComic: 'Comic',
         pipelineTitle: 'Pipeline (topic → outline → chapters → revision → publish)', focusMissing: 'Missing inputs', pendingCount: 'Pending',
         stageLockedHint: 'Topic not confirmed — this stage is locked; topics/confirm is the only unlock point',
         statusNotStarted: 'not started', statusActive: 'active', statusWaiting: 'waiting decision', statusFinalized: 'finalized',
@@ -558,6 +560,7 @@ window.__ModuleLoader__.load({
       const [err, setErr] = React.useState(null);
       const [name, setName] = React.useState('');
       const [projectDir, setProjectDir] = React.useState('');
+      const [line, setLine] = React.useState('novel');
       const [busy, setBusy] = React.useState(false);
 
       React.useEffect(() => {
@@ -571,7 +574,8 @@ window.__ModuleLoader__.load({
         if (busy) return;
         if (!name.trim()) { toast(t('workName'), 'error'); return; }
         setBusy(true);
-        call('works/create', { name: name.trim(), projectDir: projectDir.trim() || undefined })
+        // line 不随创建重置：连开多条同线作品是常态；后端 index.js:1497 按 LINE_STAGES 键校验
+        call('works/create', { name: name.trim(), projectDir: projectDir.trim() || undefined, line })
           .then(() => { toast(`${t('create')}: ${name.trim()}`, 'ok'); setName(''); setProjectDir(''); refresh(); })
           .catch((e) => { toast(`works/create · ${e.message}`, 'error'); report('works/create:fail', e.message); })
           .finally(() => setBusy(false));
@@ -595,6 +599,10 @@ window.__ModuleLoader__.load({
         h('div', { className: `${NS}-form` },
           h('input', { className: `${NS}-input`, placeholder: t('workName'), value: name, onChange: (e) => setName(e.target.value) }),
           h('input', { className: `${NS}-input`, placeholder: t('projectDir'), value: projectDir, onChange: (e) => setProjectDir(e.target.value) }),
+          h('select', { className: `${NS}-input`, value: line, onChange: (e) => setLine(e.target.value), title: t('lineLabel') },
+            h('option', { value: 'novel' }, t('lineNovel')),
+            h('option', { value: 'video' }, t('lineVideo')),
+            h('option', { value: 'comic' }, t('lineComic'))),
           h('button', { className: `${NS}-primary`, disabled: busy, onClick: create }, t('create'))));
     }
 
