@@ -52,7 +52,7 @@ const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
 
 /** 构建特征串（AC-13~20 契约判据：client/contract-check 都 grep 它）。 */
-export const BUILD_TAG = 'cc-workbench-20261216b';
+export const BUILD_TAG = 'cc-workbench-20261216c';
 
 /** 派单/配置里绝不允许出现的闸意图（fail closed，运行期第二道闸）。 */
 const GATED_MARKERS = ['confirmText', 'mode:"publish"', 'mode: "publish"', 'awaiting_author', '批准令牌'];
@@ -288,16 +288,39 @@ export function apply(ctx, config = {}) {
       const upcoming = stageIndex >= 0 ? order.slice(stageIndex) : [stage];
       const missingInputs = [];
       const pendingGates = [];
+      const pendingGateQueue = [];
       const gRows = snap.stage_log.filter((l) => l.event === 'gate' && (!l.work || l.work === work.id));
       for (const s of upcoming) {
         const chk = dir ? checkInputs(dir, s, snap.handoffs, line, gRows, snap.stage_log) : { missing: ['<work dir not found>'], missingStages: [], humanRequired: STAGE_REQUIREMENTS[s].humanRequired };
         if (chk.missing.length) missingInputs.push({ stage: s, files: chk.missing });
-        if (chk.humanRequired && (chk.gateBlocked ?? true)) pendingGates.push(s);
+        // 闸口径与 guardDispatch 对齐（2026-12-16 修）：待批队列由「未批准的拦单闸」（missingGates）
+        // 驱动，不再被阶段级 humanRequired 把关。brief/bible 阶段 humanRequired=false，但 G0-brief/G1-bible
+        // 照样拦派单（guardDispatch 按 gatesForStage 查、不看阶段 humanRequired）；旧口径把这两道闸
+        // 挡在面板外，批准人根本没机会批。missingGates 与 guardDispatch/unpassedGates 同一 approved-set
+        // 口径，批后重拉即掉队。work dir 缺失时 checkInputs 给不出 missingGates，退回旧口径。
+        const unapproved = Array.isArray(chk.missingGates)
+          ? chk.missingGates
+          : (chk.humanRequired && (chk.gateBlocked ?? true) ? gatesForStage(s) : []);
+        if (unapproved.length) {
+          pendingGates.push(s);
+          // 前置对照（2026-12-16 用户要求）：列出本闸所在阶段及之前各阶段的完成状态，
+          // 让批准人一眼确认「前面的工作都完成了」再点批准。完成与否按当前机位判定
+          // （线性流水线：机位之前的阶段即已完成）；本闸所在阶段标 current。
+          const gateIdx = order.indexOf(s);
+          const curIdx = order.indexOf(stage);
+          const preconditions = gateIdx >= 0
+            ? order.slice(0, gateIdx + 1).map((S) => ({ stage: S, done: order.indexOf(S) < curIdx, current: S === s }))
+            : [];
+          for (const gid of unapproved) {
+            const g = GATES[gid];
+            if (g && g.humanRequired !== false) pendingGateQueue.push({ stage: s, gate: gid, name: g.name, approver: g.approver || null, batchable: g.batchable === true, reason: g.reason || null, blocks: g.blocks || null, preconditions });
+          }
+        }
       }
       works.push({
         work: work.id, stage, dir, line, lineKnown,
         seatsInStage: seatsOfStage(stage).map((s) => s.slug),
-        missingInputs, pendingHumanGates: pendingGates,
+        missingInputs, pendingHumanGates: pendingGates, pendingGateQueue,
         handoffs: snap.handoffs.filter((h) => h.work === work.id).length,
       });
     }
@@ -427,7 +450,7 @@ export function apply(ctx, config = {}) {
     if (!LINE_STAGES[line].includes(stage)) {
       return {
         ok: false,
-        error: `stage "${stage}" 不在作品 ${workId} 的制作线 ${line} 的阶段序里（该线：${LINE_STAGES[line].join(' → ')}）。派单时带 line:"novel" 或 line:"video" 给作品定线。`,
+        error: `stage "${stage}" 不在作品 ${workId} 的制作线 ${line} 的阶段序里（该线：${LINE_STAGES[line].join(' → ')}）。派单时带 ${Object.keys(LINE_STAGES).map((l) => `line:"${l}"`).join(' 或 ')} 给作品定线。`,
       };
     }
     // logRows = snap.stage_log：阶段「做没做过」除 handoff.completedAt 外再认派单/认单流水
@@ -849,6 +872,7 @@ export function apply(ctx, config = {}) {
       gates: GATE_IDS.map((id) => ({
         id, stage: GATES[id].stage, humanRequired: GATES[id].humanRequired !== false,
         batchable: GATES[id].batchable === true, note: GATES[id].note || '',
+        approver: GATES[id].approver || null, blocks: GATES[id].blocks || null,
       })),
       lines: Object.fromEntries(Object.entries(LINE_STAGES).map(([k, v]) => [k, v])),
       records: gateRows(store, work),
@@ -905,9 +929,15 @@ export function apply(ctx, config = {}) {
       // 否则每条都会因「缺 actor」被拒，整批看起来失败——那是载荷形状问题，不是闸的问题。
       const actor = String(item.actor ?? body.actor ?? '');
       const reason = String(item.reason ?? body.reason ?? '');
-      // 人工闸：必须留下人名与理由，否则这条批准不可审计 ⇒ 拒绝写入。
-      if (GATES[gate].humanRequired !== false && (!actor || !reason)) {
-        refused.push({ gate, reason: 'human gate needs actor + reason（人工闸要有署名和理由）' });
+      // 人工闸：署名（actor）恒必填——没有「谁批的」就不可审计 ⇒ 拒绝写入。
+      // 理由口径（2026-12-16 用户裁定）：批准可选——能走到批准闸＝前面的工作已干完且没出差错，
+      // 批准不必再强制填理由；驳回必填——打回必须说清为什么，否则执行侧无从改起。
+      if (GATES[gate].humanRequired !== false && !actor) {
+        refused.push({ gate, reason: 'human gate needs actor（人工闸要有署名）' });
+        continue;
+      }
+      if (decision === 'rejected' && !reason) {
+        refused.push({ gate, reason: 'rejection needs a reason（驳回必须填理由）' });
         continue;
       }
       if (items.length > 1 && GATES[gate].batchable !== true && decision === 'approved') {
@@ -928,7 +958,11 @@ export function apply(ctx, config = {}) {
         attribution: at,
       }));
     }
-    return { ok: refused.length === 0, approved: done, refused };
+    const result = { ok: refused.length === 0, approved: done, refused };
+    // 有被拒条目时附 error 摘要——前端 call() 在 ok:false 时抛 value.error，
+    // 没这字段面板只能显示笼统「rejected」，用户不知道是哪道闸因何被拒。
+    if (refused.length) result.error = refused.map((r) => `${r.gate}: ${r.reason}`).join('; ');
+    return result;
   });
 
   /** 验收侧写权闸（两件套之二）：产物落在契约外 ⇒ verdict:'reject'。 */

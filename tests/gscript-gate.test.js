@@ -166,9 +166,10 @@ test('D2 gates 路由列出 12 个闸与 G-script 的属性（人工闸 + 可整
   }
 });
 
-test('D3 gates/approve：人工闸缺 actor 或缺 reason ⇒ 拒绝写入（不可审计的批准不算过闸）', async () => {
+test('D3 gates/approve：批准理由可选（不填也能过）· 驳回必填理由 · 署名恒必填', async () => {
   const h = makeFakeCtx({ worksRoot: mkTmp('cc-gate-approve') });
   try {
+    // 缺 actor ⇒ 拒（理由填了也白搭：不可审计的批准不算过闸）。
     const noActor = await h.post('/api/content-company/gates/approve', { ...SIG,
       gate: 'G-script', work: '某作品', reason: '方向可以',
     });
@@ -176,13 +177,31 @@ test('D3 gates/approve：人工闸缺 actor 或缺 reason ⇒ 拒绝写入（不
     const v1 = noActor.body.value || noActor.body;
     assert.ok((v1.refused || []).length >= 1, `缺 actor 的人工闸批准应被拒绝，实际 ${JSON.stringify(noActor.body)}`);
     assert.match(JSON.stringify(v1.refused), /actor/, `拒绝理由要点名 actor，实际 ${JSON.stringify(v1.refused)}`);
-    assert.equal((v1.approved || v1.done || []).length, 0, '被拒的批准不能落库');
+    assert.equal((v1.approved || []).length, 0, '被拒的批准不能落库');
 
-    const noReason = await h.post('/api/content-company/gates/approve', { ...SIG,
+    // 批准缺 reason ⇒ 放行（2026-12-16 用户裁定：能走到批准闸＝前面的活已干完且没出差错，批准不再强制填理由）。
+    const approveNoReason = await h.post('/api/content-company/gates/approve', { ...SIG,
       gate: 'G-script', work: '某作品', actor: '出品人（测试）',
     });
-    const v2 = noReason.body.value || noReason.body;
-    assert.ok((v2.refused || []).length >= 1, `缺 reason 的人工闸批准应被拒绝，实际 ${JSON.stringify(noReason.body)}`);
+    const v2 = approveNoReason.body.value || approveNoReason.body;
+    assert.deepEqual(v2.refused || [], [], `批准缺 reason 不该被拒，实际 ${JSON.stringify(approveNoReason.body)}`);
+    assert.equal((v2.approved || []).length, 1, '批准缺 reason 应放行并落库（理由可选）');
+
+    // 驳回缺 reason ⇒ 拒（打回必须说清哪儿不行，否则执行侧无从改起）。
+    const rejectNoReason = await h.post('/api/content-company/gates/approve', { ...SIG,
+      gate: 'G-script', work: '某作品', actor: '出品人（测试）', decision: 'rejected',
+    });
+    const v3 = rejectNoReason.body.value || rejectNoReason.body;
+    assert.ok((v3.refused || []).length >= 1, `驳回缺 reason 应被拒绝，实际 ${JSON.stringify(rejectNoReason.body)}`);
+    assert.match(JSON.stringify(v3.refused), /reason/, `拒绝理由要点名 reason，实际 ${JSON.stringify(v3.refused)}`);
+
+    // 驳回带 reason ⇒ 放行并落库（decision=rejected）。
+    const rejectOk = await h.post('/api/content-company/gates/approve', { ...SIG,
+      gate: 'G-script', work: '某作品', actor: '出品人（测试）', decision: 'rejected', reason: '人物设定与设定集不符',
+    });
+    const v4 = rejectOk.body.value || rejectOk.body;
+    assert.deepEqual(v4.refused || [], [], `驳回带 reason 不该被拒，实际 ${JSON.stringify(rejectOk.body)}`);
+    assert.equal((v4.approved || []).length, 1, '驳回带 reason 应放行并落库');
   } finally {
     await h.dispose();
   }

@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const NS = 'content-company';
-    const BUILD_TAG = 'cc-workbench-20261216b';
+    const BUILD_TAG = 'cc-workbench-20261216c';
     const API = new URL('api/content-company', document.baseURI).pathname;
     const STUDIO_API = new URL('novel-studio/api/', document.baseURI).pathname;
     const ROLEFLOW_API = new URL('api/roleflow', document.baseURI).pathname;
@@ -67,6 +67,19 @@ window.__ModuleLoader__.load({
         pMore: '更多操作（再提交/关闭/收件箱）在 M9 拍板台。',
         pGates: '人工闸 · 前置对照', pGatesOk: '前置齐',
         pWaiting: '外部等待清单（手维，带出处）', pNoWaiting: '等待清单为空', pWaitingShort: '外部等待',
+        // 闸门批准页（G0–G-list 人工闸；批准入审计台账、解开派单链）
+        gatesTab: '闸门', gatesTitle: '人工闸批准',
+        gatesPendingTitle: '待批闸（批准即入审计台账、解开对应派单）', gatesNoPending: '当前作品没有待批的人工闸',
+        gatesApprove: '批准', gatesApproving: '批准中…', gatesReason: '批准/驳回理由（批准可选 · 驳回必填 · 入审计）',
+        gatesReasonPh: '为什么批准这道闸（批准可不填，点上方短语快速填入）',
+        gatesApproved: '已批准（入审计台账）', gatesApproveFail: '批准失败',
+        gatesReject: '驳回', gatesRejecting: '驳回中…', gatesRejectRequired: '驳回必须填写理由',
+        gatesRejected: '已驳回（入审计台账）', gatesRejectFail: '驳回失败',
+        gatesPresets: '常用理由',
+        gatesDefsTitle: '闸定义（12 道 · 全为人工闸）', gatesHistoryTitle: '审批历史（最近 20 条）',
+        gatesNoHistory: '暂无审批记录', gatesStage: '阶段', gatesApprover: '审批人',
+        gatesBatch: '可整批', gatesBlocks: '挡住',
+        gatesPreconditions: '前置工作对照', gatesPreCurrent: '当前待批', gatesPrePending: '未完成',
         // M1 作品
         worksTitle: '作品列表', noWorks: '尚未登记作品（works 表为空）', newWork: '开新书',
         workName: '作品名', projectDir: '项目目录（缺省 worksRoot/<id>）', create: '创建', selectWork: '选为当前',
@@ -150,6 +163,19 @@ window.__ModuleLoader__.load({
         pMore: 'More actions (revise/close/inbox) live in the M9 decision board.',
         pGates: 'Human gates · input check', pGatesOk: 'inputs complete',
         pWaiting: 'External waiting list (manual, sourced)', pNoWaiting: 'Waiting list empty', pWaitingShort: 'External waiting',
+        // Gate approval page (G0–G-list human gates; approval is audited and unblocks dispatch)
+        gatesTab: 'Gates', gatesTitle: 'Human Gate Approval',
+        gatesPendingTitle: 'Pending gates (approval is audited and unblocks dispatch)', gatesNoPending: 'No pending human gates for this work',
+        gatesApprove: 'Approve', gatesApproving: 'Approving…', gatesReason: 'Approve/reject reason (optional to approve · required to reject · audited)',
+        gatesReasonPh: 'Why approve this gate (optional — click a preset above to fill)',
+        gatesApproved: 'Approved (logged to audit)', gatesApproveFail: 'Approval failed',
+        gatesReject: 'Reject', gatesRejecting: 'Rejecting…', gatesRejectRequired: 'A reason is required to reject',
+        gatesRejected: 'Rejected (logged to audit)', gatesRejectFail: 'Rejection failed',
+        gatesPresets: 'Common reasons',
+        gatesDefsTitle: 'Gate definitions (12 · all human gates)', gatesHistoryTitle: 'Approval history (last 20)',
+        gatesNoHistory: 'No approval records yet', gatesStage: 'Stage', gatesApprover: 'Approver',
+        gatesBatch: 'Batchable', gatesBlocks: 'Blocks',
+        gatesPreconditions: 'Preconditions', gatesPreCurrent: 'pending now', gatesPrePending: 'not done',
         worksTitle: 'Works', noWorks: 'No works registered', newWork: 'New work',
         workName: 'Work name', projectDir: 'Project dir (default worksRoot/<id>)', create: 'Create', selectWork: 'Select',
         pipelineTitle: 'Pipeline (topic → outline → chapters → revision → publish)', focusMissing: 'Missing inputs', pendingCount: 'Pending',
@@ -372,6 +398,14 @@ window.__ModuleLoader__.load({
       'G6-doubao-confirm': '生成确认闸', 'G7-publish-confirm': '发布确认闸', 'G-list': '清单闸',
     };
 
+    // 阶段中文名（闸门「前置工作对照」用；取自 lib/tools.js STAGE_REQUIREMENTS 各阶段 note，
+    // 未知 id 回退英文原样——不编造翻译）。
+    const STAGE_LABELS = {
+      brief: '立项', bible: '设定集', assets: '媒体资产', script: '剧本', draft: '正文',
+      verify: '校对', qc: '审稿', storyboard: '分镜', shots_ready: '分镜就绪',
+      generating: '视频生成', post: '后期', publish: '发布',
+    };
+
     // 浮层开关总线：Entry（侧栏按钮）与 Shell（浮层壳）是两处独立 slot 注册，
     // 经模块级总线互通；everOpen＝首次打开后只 display:none 不卸载（TECHNICAL §4.1）。
     const shellBus = {
@@ -421,7 +455,7 @@ window.__ModuleLoader__.load({
 
     const NAV = [
       ['M1', 'm1'], ['M2', 'm2'], ['M3', 'm3'], ['M4', 'm4'], ['M5', 'm5'], ['M6', 'm6'],
-      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'],
+      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'],
     ];
 
     function ShellView() {
@@ -1663,13 +1697,161 @@ window.__ModuleLoader__.load({
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // 闸门批准页（人工闸 G0–G-list）：待批队列＋批准（入审计）＋定义＋历史。
+    // 数据：state.works[].pendingGateQueue（companyStatus 按闸 id 映射）＋ gates（定义＋records）。
+    // 批准走 gates/approve（署名双键 D17：actor+reason+on_behalf_of+session_key），批准即解开派单链。
+    // ─────────────────────────────────────────────────────────────────────
+
+    function GatesView(props) {
+      const { t, work, operator, toast } = props;
+      const [stateData, setStateData] = React.useState(null);
+      const [gateData, setGateData] = React.useState(null);
+      const [reasons, setReasons] = React.useState({});   // 每闸各一份理由（key=`${gate}-${i}`），批准/驳回共用
+      const [busyKey, setBusyKey] = React.useState(null); // 正在提交的「闸+动作」（`${gate}-${i}:approve|reject`），null=空闲
+      const [err, setErr] = React.useState(null);
+
+      function load() {
+        Promise.all([callGet('state'), callGet('gates')])
+          .then(([st, gt]) => { setStateData(st); setGateData(gt); setErr(null); })
+          .catch((e) => setErr(e.message));
+      }
+      // 挂载拉一次；组件 key 含 work，切作品即重挂载，故依赖空数组。
+      React.useEffect(() => { load(); }, []);
+
+      const myWork = stateData && Array.isArray(stateData.works)
+        ? stateData.works.find((w) => w && w.work === work) : null;
+      const pending = myWork && Array.isArray(myWork.pendingGateQueue) ? myWork.pendingGateQueue : [];
+      const defs = gateData && Array.isArray(gateData.gates) ? gateData.gates : [];
+      const history = gateData && Array.isArray(gateData.records)
+        ? gateData.records.filter((r) => !r.work || r.work === work) : [];
+
+      const reasonKey = (p, i) => `${p.gate}-${i}`;
+      function setReasonFor(key, val) { setReasons((m) => ({ ...m, [key]: val })); }
+      function clearReason(key) { setReasons((m) => { const n = { ...m }; delete n[key]; return n; }); }
+
+      // 批准：理由可选（2026-12-16 用户拍板——能走到批准闸＝前置活都干完且没差错）；署名必填。
+      function approve(p, i) {
+        const op = String(operator || '').trim();
+        if (!op) { toast(t('needOperator'), 'warn'); return; }
+        const key = reasonKey(p, i);
+        const why = String(reasons[key] || '').trim();
+        setBusyKey(`${key}:approve`);
+        call('gates/approve', { gate: p.gate, work, actor: op, reason: why, decision: 'approved', ...attributionOf(op) })
+          .then(() => { setBusyKey(null); clearReason(key); toast(t('gatesApproved'), 'ok'); load(); })
+          .catch((e) => { setBusyKey(null); toast(`${t('gatesApproveFail')}: ${e.message}`, 'err'); });
+      }
+
+      // 驳回：理由必填（打回必须说清哪儿不行，否则执行侧无从改起）；署名必填。
+      function rejectGate(p, i) {
+        const op = String(operator || '').trim();
+        if (!op) { toast(t('needOperator'), 'warn'); return; }
+        const key = reasonKey(p, i);
+        const why = String(reasons[key] || '').trim();
+        if (!why) { toast(t('gatesRejectRequired'), 'warn'); return; }
+        setBusyKey(`${key}:reject`);
+        call('gates/approve', { gate: p.gate, work, actor: op, reason: why, decision: 'rejected', ...attributionOf(op) })
+          .then(() => { setBusyKey(null); clearReason(key); toast(t('gatesRejected'), 'ok'); load(); })
+          .catch((e) => { setBusyKey(null); toast(`${t('gatesRejectFail')}: ${e.message}`, 'err'); });
+      }
+
+      function gateMetaLine(p) {
+        const parts = [`${t('gatesStage')}:${dash(p.stage)}`];
+        if (p.approver) parts.push(`${t('gatesApprover')}:${p.approver}`);
+        if (p.batchable) parts.push(t('gatesBatch'));
+        return ` · ${p.gate} · ${parts.join(' · ')}`;
+      }
+
+      // 前置对照：本闸及其之前各阶段的完成情况（后端 pendingGateQueue[].preconditions），
+      // 让你点批准前一眼确认「前面的活都齐了」。当前阶段标 ▶，已完成标 ✅，未齐标 ⬜。
+      function preconditionsLine(p) {
+        const pre = Array.isArray(p.preconditions) ? p.preconditions : [];
+        if (pre.length === 0) return null;
+        return h('div', { className: `${NS}-gate-pre` },
+          h('span', { className: `${NS}-muted` }, `${t('gatesPreconditions')}:`),
+          pre.map((s) => h('span', {
+            key: s.stage, title: s.stage,
+            className: `${NS}-gate-pre-item${s.current ? ' is-current' : s.done ? ' is-done' : ' is-pending'}`,
+          }, s.current ? `▶ ${STAGE_LABELS[s.stage] || s.stage}（${t('gatesPreCurrent')}）`
+            : s.done ? `✅ ${STAGE_LABELS[s.stage] || s.stage}`
+              : `⬜ ${STAGE_LABELS[s.stage] || s.stage}（${t('gatesPrePending')}）`)));
+      }
+
+      // 常用理由预设：点一下填进本闸理由框（批准可选填，驳回也可用）。
+      const REASON_PRESETS = ['前置工作已完成，无差错', '确认通过，同意推进'];
+      function presetChips(p, i) {
+        const key = reasonKey(p, i);
+        return h('div', { className: `${NS}-gate-presets` },
+          h('span', { className: `${NS}-muted` }, `${t('gatesPresets')}:`),
+          REASON_PRESETS.map((ph) => h('button', {
+            key: ph, type: 'button', className: `${NS}-gate-preset`, disabled: busyKey !== null,
+            onClick: () => setReasonFor(key, ph),
+          }, ph)));
+      }
+
+      const pendingList = pending.length === 0
+        ? h('p', { className: `${NS}-muted` }, t('gatesNoPending'))
+        : h('ul', { className: `${NS}-gate-pending` }, pending.map((p, i) => {
+          const key = reasonKey(p, i);
+          return h('li', { key, className: `${NS}-gate-item` },
+            h('div', null,
+              h('b', null, GATE_LABELS[p.gate] || p.name || p.gate),
+              h('span', { className: `${NS}-muted` }, gateMetaLine(p))),
+            p.blocks ? h('div', { className: `${NS}-muted` }, `${t('gatesBlocks')}: ${p.blocks}`) : null,
+            preconditionsLine(p),
+            presetChips(p, i),
+            h('input', {
+              className: `${NS}-gate-reason-input`, value: reasons[key] || '',
+              placeholder: t('gatesReasonPh'), disabled: busyKey !== null,
+              onChange: (e) => setReasonFor(key, e.target.value),
+            }),
+            h('div', { className: `${NS}-gate-actions` },
+              h('button', { className: `${NS}-gate-approve`, disabled: busyKey !== null, onClick: () => approve(p, i) },
+                busyKey === `${key}:approve` ? t('gatesApproving') : t('gatesApprove')),
+              h('button', { className: `${NS}-gate-reject`, disabled: busyKey !== null, onClick: () => rejectGate(p, i) },
+                busyKey === `${key}:reject` ? t('gatesRejecting') : t('gatesReject'))));
+        }));
+
+      const defRows = defs.map((g, i) => h('tr', { key: i },
+        h('td', null, `${GATE_LABELS[g.id] || g.name || g.id} (${g.id})`),
+        h('td', null, dash(g.stage)),
+        h('td', null, dash(g.approver)),
+        h('td', null, g.batchable ? '✓' : '—'),
+        h('td', null, dash(g.blocks || g.note))));
+
+      const historyList = history.length === 0
+        ? h('p', { className: `${NS}-muted` }, t('gatesNoHistory'))
+        : h('ul', { className: `${NS}-gate-history` }, history.slice(-20).reverse().map((r, i) => h('li', { key: i },
+          h('span', null, `${dash(r.at)} · ${r.gate || ''} · ${r.actor || ''}${r.decision ? ` · ${r.decision}` : ''}`),
+          r.reason ? h('span', { className: `${NS}-muted` }, ` · ${r.reason}`) : null)));
+
+      if (stateData === null && gateData === null) {
+        return h('div', { className: `${NS}-gates` },
+          h('h3', null, t('gatesTitle')),
+          h('p', null, t('loading')));
+      }
+      return h('div', { className: `${NS}-gates` },
+        h('h3', null, t('gatesTitle')),
+        err ? h('p', { className: `${NS}-error` }, err) : null,
+        h('h4', null, t('gatesPendingTitle')),
+        pendingList,
+        h('h4', null, t('gatesDefsTitle')),
+        h('table', { className: `${NS}-gate-def-table` },
+          h('thead', null, h('tr', null,
+            h('th', null, 'id'), h('th', null, t('gatesStage')), h('th', null, t('gatesApprover')),
+            h('th', null, t('gatesBatch')), h('th', null, t('gatesBlocks')))),
+          h('tbody', null, defRows)),
+        h('h4', null, t('gatesHistoryTitle')),
+        historyList);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
     // 注册表（契约测试锚点：window.__DSH_CC_VIEWS__ 含 M0–M11；宿主注入版优先）
     // ─────────────────────────────────────────────────────────────────────
 
     const VIEW_COMPONENTS = {
       M1: WorksView, M2: OverviewView, M3: TopicsView, M4: RecruitView, M5: FlowView,
       M6: BoardView, M7: SeatsWorkbenchView, M8: DiscussView, M9: DecisionView,
-      M10: StudioView, M11: SwitchBarView, progress: ProgressView, costs: CostsView,
+      M10: StudioView, M11: SwitchBarView, progress: ProgressView, costs: CostsView, gates: GatesView,
     };
 
     const INLINE_VIEWS = { M0: ShellView, ...VIEW_COMPONENTS };
@@ -1765,6 +1947,26 @@ window.__ModuleLoader__.load({
 .${NS}-treeTask{color:#4a453d;font-size:12px;overflow:hidden;padding:2px 0;text-overflow:ellipsis;white-space:nowrap}
 .${NS}-treeTask.is-sub{color:#8a8177}
 .${NS}-treeSource{color:#8a8177;font-size:12px;padding:0 6px 4px 20px}
+.${NS}-gate-pending{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
+.${NS}-gate-item{background:#fffdf8;border:1px solid #d8cfbf;border-radius:8px;display:flex;flex-direction:column;gap:6px;padding:10px 12px}
+.${NS}-gate-pre{align-items:center;display:flex;flex-wrap:wrap;gap:6px}
+.${NS}-gate-pre-item{border:1px solid #d8cfbf;border-radius:999px;color:#8a8177;font-size:12px;padding:1px 8px}
+.${NS}-gate-pre-item.is-done{border-color:#2e7d4f;color:#2e7d4f}
+.${NS}-gate-pre-item.is-current{background:#0a6cc2;border-color:#0a6cc2;color:#fff}
+.${NS}-gate-pre-item.is-pending{border-style:dashed}
+.${NS}-gate-presets{align-items:center;display:flex;flex-wrap:wrap;gap:6px}
+.${NS}-gate-preset{background:#efe6d5;border:1px solid #d8cfbf;border-radius:999px;color:#2a2620;cursor:pointer;font:inherit;font-size:12px;padding:1px 10px}
+.${NS}-gate-preset:hover{border-color:#0a6cc2;color:#0a6cc2}
+.${NS}-gate-preset:disabled{opacity:.5;cursor:default}
+.${NS}-gate-reason-input{background:#fffdf8;border:1px solid #d8cfbf;border-radius:6px;color:#2a2620;font:inherit;padding:5px 8px;width:100%}
+.${NS}-gate-actions{display:flex;gap:8px}
+.${NS}-gate-approve{background:#0a6cc2;border:none;border-radius:6px;color:#fff;cursor:pointer;font:inherit;padding:5px 14px}
+.${NS}-gate-approve:disabled{opacity:.5;cursor:default}
+.${NS}-gate-reject{background:#fffdf8;border:1px solid #b03a2e;border-radius:6px;color:#b03a2e;cursor:pointer;font:inherit;padding:5px 14px}
+.${NS}-gate-reject:disabled{opacity:.5;cursor:default}
+.${NS}-gate-def-table{border-collapse:collapse;width:100%}
+.${NS}-gate-def-table td,.${NS}-gate-def-table th{border-bottom:1px solid #d8cfbf;padding:4px 8px;text-align:left}
+.${NS}-gate-history{display:flex;flex-direction:column;gap:4px;list-style:none;margin:0;padding:0}
 `;
 
     function injectCss() {
