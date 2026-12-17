@@ -87,3 +87,12 @@
 - 2026-12-17 09:47:46 (user:b058) 继续
 - 2026-12-17 09:48:22 (user:a3ae) 恢复 m00211 暂停的数据线：先读 docs/P1-ANALYTICS-CADENCE.md 与台账确认「恢复」具体动作（翻状态配置／跑已就绪的三条回流 de1cf34（A20/B15→拆解树）／补代码），查 21:00 夜间排程状态（schedule_list）按「恢复」处理，跑通回流管道一遍并报结果；若需在本 git 目录改代码提交，须与漫画线错峰或各开独立 git worktree，勿同工作区并行。
 - 2026-12-17 11:48:55 (user:2d33) 开工漫画线（已批准：T2 数据回流「代码就绪但线暂停」算满足开工先决、认从 main 切 feat/comic-line）。⚠️先决：当前工作区有一批未提交改动（闸门面板＋台账），先把它们 commit 进 main 或 stash（别丢），确保干净分支点；再 feat/comic-line 从 main 切出，按 docs/PLAN-ONE-PLUGIN.md §10.6 先做①（LINES 加 'comic'＋LINE_STAGES.comic 十态含 lettering＋docs/stage-map.md 对齐，硬前提 :338），①落地后再做②③④（11 席加 comic stage 名 lib/tools.js:42／新设 panel-artist·letterer 专家／工作台 C 复用一页五区骨架）——②③④会话内子代理并行即可、勿拆多会话。
+- 2026-12-17 19:24:08 (user:2d33) 合回 main：
+- 2026-12-17 20:40:03 (user:2d33) 漫画线是不是全部完成了
+- 2026-12-17 21:17:00 (user:2d33) 更新措辞
+- 2026-12-17 21:19:23 (user:2d33) 还剩哪些任务
+- 2026-12-17 21:23:39 (user:2d33) P2能开始了吗
+- 2026-12-17 21:26:12 (user:2d33) 写一段话贴进新窗口就能开始后续工作
+- 2026-12-17 22:21:51 (user:8a04) 接手 content-company 项目（工作区 /Users/wingzb/deepseek-harness/content-company），开工 P2 合体期。先读交接单 _handoff/2026-12-17-2126-P2-合体开工（小说工坊内收＋UI-重设计）.md 与台账 LEDGER.md 最新条目。\n\n背景：P0／P1／P1.5 已全部闭环（main=2da01aa 已 push，node --test tests/ 333/333 绿，脏区仅记忆/台账文件）。P2 范围＝docs/PLAN-ONE-PLUGIN.md :371＋§八-8（:179）：把 dsh-novel-workbench 的能力——章节看板、候选稿抽卡、成品书库、插图链——在本插件内原生实现（不再跳转），＋UI 整体重设计。\n\n源码已盘点：/Users/wingzb/.dsh/profiles/desktop/node_modules/dsh-novel-workbench，约 20k 行——lib/client.js 337KB 单文件 UI、lib/server/api.js 5214 行、lib/core/{draft,text,pipeline,detail}.js、lib/server/{novel-learn,cross-learn,pack-assemble,work-create,context,summary,novel-import,distill}.js。\n\n开工步骤：① 从 main 切 feat/p2-integration 分支；② 先盘点四簇能力现状，出内收设计稿（哪些内联重写、哪些复用、数据怎么并入 works/stage_log/handoffs 唯一事实源），交我核后再拆路实施；③ 顺收缓行三小项：WorksView 表单 line 字段、KNOWN_TOOLS 扩展、index.js:166 名册对称。\n\n工程约定：client/panel.js 单文件契约（无构建步骤）；BUILD_TAG 三处同步（index.js:55／panel.js:27／tests/client-views-inline.test.js）；提交前测试必须全绿；push 与合 main 须我拍板。回合末落盘义务（ledger_write＋ledger_log_write＋ledger_triage）照做。台账现 293/300 行，写入前若超限先归档。
+- 2026-12-18 01:54:24 (user:8a04) 卡了？
+- 2026-12-18 01:56:06 (user:8a04) 全按建议

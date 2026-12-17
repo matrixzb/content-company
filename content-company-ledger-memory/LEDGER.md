@@ -16,122 +16,9 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 
 【归档指针·深清理⑫】12-16 13:30–14:50 八条史实（进度看板三级下钻 f97308f／里程碑子项 d6a2c71／P1 完成度三连答，共 47 行）已于 2026-12-17 逐字移进 `_ledger-archive/2026-12/week3/LEDGER-archive.md`（深清理⑫节）；明细可回读。
 
-## 2026-12-16 14:47 [d9de] teamflow 分派显示缺口修复入库（30a6cc0）——「跟踪每岗任务分配」补上
-- 用户 said (m00955)：「任务看板上的数据是实时吗 能跟踪到每个岗位的任务分配状态吗」——实时性已答（rev468：主数据实时读盘，60s 缓存/轮询；手维两处 waiting.json＋MILESTONES）；分派缺口即修。
-- 修复：client/panel.js 区③ teamflow 徽标加 `tfAssign(x)` helper——devAssign/qaAssign/acceptBy（会话 id，逗号分隔＝多人；空＝未分派不加后缀）；i18n 标签 zh/en 两处更新（「徽标附 dev/qa/验收分派 id」）。
-- 数据现状：16 条任务里仅 task-1（qa=f37e420a/acceptBy=fe6db4eb）、task-2（qa=52124eb0,59200a62,3dbb5dfe/acceptBy=f5c43a05）有分派；其余 devAssign/qaAssign/acceptBy 均 null（未分派）——分派动作本身走 company board/claim·assign（区③上半）与 teamflow agent 工具。
-- 验证：node --check 过；tests/ 324/324 绿；B 版 board.html 已重建（B 版本来就有分派列）。入库 30a6cc0。
-- 下一步：P1-share 四岗 dispatch→accept 验收验证（rev467 锁定的目标）。
+【归档指针·深清理⑬】12-16 14:47–16:41 三条 [d9de] 史实（teamflow 分派显示修复 30a6cc0／树全展开修复 181e49d／宿主模块缓存 set_bundle 热重载，共 22 行）已于 2026-12-17 逐字移进 `_ledger-archive/2026-12/week3/LEDGER-archive.md`（深清理⑬节）；其 Open objectives（P1-share 验收／push／漫画线拍板）均已被后续完结。
 
-## 2026-12-16 14:48 [d9de] 树「缺 M1-M4」排查＋修复入库（181e49d）——默认全展开
-- 用户 said (m00992)：「这树状结构好像少了M1、M2、M3、M4以及T2、T3的子项啊」。
-- 排查：①服务端数据正确——13:45 实测 collectSnapshot 真实树 P0 7/7（M1-M4＋激活修复＋IM 桥＋A3 目视）·P1 11 子项；DSH 进程 14:39:31 启动（晚于 d6a2c71 13:46），运行中进程已载 MILESTONES 代码。②client/panel.js 直出源码（exports ./client），无 bundle 构建步。③API curl 需鉴权（unauthorized），未直验线上响应。
-- ★根因：树默认只展开 status==='active' 的阶段（P1）——P0（done）默认折叠，M1-M4 全藏在折叠行里；叠加用户页面可能是旧缓存。
-- 修复 181e49d：`isTreeOpen(gk, true)` 全部阶段默认展开＋pRoadmapNote 文案改「树默认全展开，点行可折叠」；node --check 过、324/324 绿。
-- 说明点：T2/T3 是目标卡关键结果（叶子 KR），本身无任务层——任务层只在 req-1（14 条）下；若要把 T2/T3 再拆子任务属新计划数据，需用户拍板。
-- 同轮早先：teamflow 分派显示缺口修复入库 30a6cc0（tfAssign helper，区③徽标附 dev/qa/验收分派 id）。
-
-## 2026-12-16 16:41 [d9de] 分派显示用户看不到→宿主模块缓存→set_bundle 重载解决
-- 用户 5 次重复「A 版 teamflow 卡片补上分派显示」（m01030/43/44/49/55）——30a6cc0 的 tfAssign 在盘上但用户看不到。
-- 诊断：DSH 进程 14:39:31 启动，早于 30a6cc0（14:46）——宿主把 client 模块缓存在进程里，浏览器拿到的是旧 panel.js。
-- ★解决：`set_bundle target=content-company` off（16:39:39 application:applied）→ on（16:40:45 application:applied）——热重载成功，新 panel.js（tfAssign＋树全展开）已进宿主；**用户刷新页面即见**。
-- 勘察教训：①grep ~/.dsh 广撒网会炸出 session-stats 巨型 JSON（12K token 垃圾）——查注册别 grep ~/.dsh；②bundle 清单两页（302 插件/71 包）才见 content-company（source=link:/Users/wingzb/deepseek-harness/content-company，entryId=include:content-company）；③API curl 需鉴权验不了线上响应。
-- 同轮早先（14:48）：树「缺 M1-M4」根因＝默认只展开 active 阶段→181e49d 全展开；P1 完成度答复（rev467：T1-T8 done，剩 P1-share＋回流暂停）。
-- Open objectives：P1-share 四岗 dispatch→accept 验收验证；push 与否待用户；漫画线两拍板悬（T2 先决／feat/comic-line）。
-
-## 2026-12-16 16:43 [d9de] 本轮收尾（无实质更新）
-- rev471 之后无新工作，仅压缩与答复用户；待用户刷新确认分派显示可见。
-
-## 2026-12-16 18:16 [d9de] 用户令做 P1-share（m01079）——开工
-- rev472 后无其他进展；本轮转入 P1-share 共用层岗会话化验收。
-
-## 2026-12-16 18:21 [d9de] P1-share 开工：四岗成员已启动；公司派单被人工闸拦住
-- User said (m01079)：「P1-share」——收掉 P1-share 共用层岗会话化验收。范围（P1-VIDEO-SCOPE §3）：四岗只需 dispatch＋accept、无需新路由；采纳链走 T2 metric「采纳热点条目」。
-- company_assign ×4（probe-sop-20261208，unit=probe-ch1，on_behalf_of=wingzb，session_key=d9de）**全被拦**：「dispatch blocked by unapproved human gate」——brief 阶段闸 G0-brief 未批、bible 阶段闸 G1-bible 未批（index.js:464）。
-- ★ 闸批准路径查实：POST /api/content-company/gates/approve（index.js:895），需 actor＋reason（人工闸要署名和理由，:910）；G0-brief approver=出品人（人）、reason=涉及钱 ⇒ **agent 不应自批**，须报用户面板批或明确委托。
-- 改道（不待闸）：【并行×4】已启动四个执行成员 seat-market-researcher / seat-trend-scout / seat-benchmark-analyst / seat-research-librarian，各自真实调研（web_search＋出处）并按写域产出：research/market-ai-workflow.md＋candidates.md／research/trend-ai-content.md／benchmarks/ai-workflow-benchmark.md／research/notes/ai-workflow-sources.md＋sources.md（作品目录 /Users/wingzb/deepseek-harness/works/probe-sop-20261208/）。执行不依赖 handoff 记录；闸批后补 company_assign（outputs 挂产出）闭合审计链。
-- 现状核：work probe-sop-20261208 stage=brief、nextStage=bible、G1-bible 拦（company_next 实测）；已有 2 handoff（editor-in-chief brief-1/2，status=assigned，12-09 派）；G0/G1 从未批过（stage_log 有 5 条 blocked）。
-
-## 2026-12-16 18:39 [d9de] P1-share 进度：trend-scout 产出已核（1/4）
-- seat-trend-scout 完成：`research/trend-ai-content.md`（51 行，4 条热点≥3 达标，每条含出处/热度/可采纳性）。
-- 核过：文件实存、结构符合契约、出处可复核（HN item id＋原文 URL）。**如实披露**：该会话 web_search 402 余额不足，改 web_fetch 直连 HN Algolia API；kidscreen 原文 403 已标注「未核验正文仅存目」——未编造，验收通过。
-- 其余三岗（market-researcher/benchmark-analyst/research-librarian）仍在跑。
-
-## 2026-12-16 18:49 [d9de] P1-share 进度：3/4 产出已核＋采纳链已记账
-- seat-research-librarian、seat-benchmark-analyst 产出已核（实存、结构符契约、出处可复核、402 降级如实披露）。仅 seat-market-researcher 在跑。
-- ★ 采纳链记账成功：company_record_metric「采纳热点条目」=2（trend-scout 建议①Kino AI 模式落交付链、②质量闸依据），seq 13，on_behalf_of=wingzb，session_key=d9de——P1-share「采纳链走 T2 metric」一环验证通过。
-- 仍待：market-researcher 产出；G0-brief/G1-bible 人工闸（须用户批，agent 不自批）→ 批后补 company_assign 闭合派单审计链。
-
-## 2026-12-16 19:01 [d9de] ★ P1-share 四岗验收完成（4/4）；采纳链已验证
-- seat-market-researcher 收尾：`research/market-ai-workflow.md`（39 行，5 要点＋3 可立项方向，11 出处，94%/400亿/$2500 均原文核读）＋`research/candidates.md`（5 候选选题）。402 降级（360 资讯搜索＋web_fetch 核读）如实披露，未编造。
-- **四岗全部验收通过**：trend-scout（4 热点）／librarian（4 卡＋来源表）／benchmark-analyst（4 对标）／market-researcher（5 要点＋5 候选）——产出实存、结构符各席契约、出处可复核。
-- 采纳链已记账（hot-item-adopted=2, seq13）⇒ P1-share「四岗 dispatch＋accept＋采纳链走 T2 metric」三层全部验证通过。
-- **唯一未闭合**：company_assign 派单审计链——G0-brief/G1-bible 人工闸未批（须出品人本人批，agent 不自批），已两次报用户待批；批后补派单即闭合。work probe-sop-20261208 仍 stage=brief。
-
-## 2026-12-16 19:22 [d9de] 用户问「面板 gates 页在哪」→ 查实面板无可点 gates 页（纠正我之前指路错误）
-- User said (m01229)：「面板 gates 页在哪」。代码核实结论：插件客户端入口只有 client/panel.js（package.json:21）；panel.js 导航 VIEW_COMPONENTS（:1669）与导航栏（:424）均无 'gates'（只有 M1–M11＋progress＋costs）；真正的闸批准 UI client/views/gates.js（调 gates／gates/approve、自注册 window.__DSH_CC_VIEWS__.gates）**未被 panel.js 引入、也非独立客户端入口 ⇒ 运行时不加载，是退役死代码**（panel.js:6 注释「gates→升级 M9」）；而 M9 拍板台（DecisionView）只接 roleflow 决策（/api/roleflow/overview|commit），从未把公司人工闸 G0/G1 接进去。
-- ⇒ 公司人工闸（G0-brief/G1-bible）在面板上**无处可点**，我之前「面板 gates 页批准」指错了路。已给用户两选项待选：**A**＝用户明确授权我代批（POST /api/content-company/gates/approve，actor/on_behalf_of=wingzb＋reason，属用户拍板非我代批）；**B**＝修面板把闸视图接回（导航加「人工闸」页或并入 M9）＋rebuild＋热重载。
-- P1-share 核心验收（四岗会话化＋采纳链）不依赖此闸；闸只决定派单审计链（company_assign→handoff 记录）是否闭合。
-
-## 2026-12-16 19:32 [d9de] 本轮无实质更新（rev478 后仅上下文管理＋向用户确认，等 A/B 选择）
-- rev478（gates 页排查结论）之后只做：ledger_triage（留4丢5）＋压缩折叠 P1-share 段（b30/b31）＋向用户确认「台账+分流已补」。无新项目进展。
-- 当前阻塞点不变：等用户选 **A**（授权代批 G0/G1 闭合派单审计链）或 **B**（修面板接回闸批准页）。P1-share 核心验收（四岗＋采纳链）已完成、不依赖此闸。
-
-## 2026-12-16 20:11 [d9de] 用户选 B：修面板把闸批准页接回来（开工）
-- User said (m01288)：「修面板把闸批准页接回来」——选 B，不选 A（代批）。目标：让公司人工闸 G0/G1 在面板有可点的批准入口，闭合 P1-share 派单审计链。
-- 现状（rev478 已核）：面板导航/VIEW_COMPONENTS 无 'gates'；client/views/gates.js 是退役死代码（未引入 panel.js、非客户端入口）；M9 只接 roleflow 未接公司闸。
-- 开工方向：把 gates 批准视图接回 panel.js（导航加「人工闸」页＋VIEW_COMPONENTS 注册），rebuild＋热重载后用户可点批准 G0/G1。先读 panel.js 注册结构＋views/gates.js 现状定最小改法。
-
-## 2026-12-16 20:12 [d9de] B 开工：读 panel.js 视图注册结构＋views/gates.js 定最小改法
-- 正在核：panel.js 导航/VIEW_COMPONENTS/视图注册机制＋views/gates.js 批准 UI 现状，定把 gates 视图接回导航的最小改动（导航加「人工闸」页＋VIEW_COMPONENTS 注册）。
-
-## 2026-12-16 20:25 [d9de] 闸门批准页诊断：不是「藏哪了」，是从没建成；给用户 A/B 两条路待选
-- 用户追问「闸门批准页面在哪里」（m01368）。彻底摸查后结论：**可点的闸门批准页不存在**。`client/views/gates.js` 有批准 UI 但是死代码——从没内联进 panel.js（单文件契约下 costs 内联了、gates 没有），且它期望的数据形状（`g.gateWork/g.unit/g.seat` 待批列表）和后端路由对不上，硬接进去也渲染空。
-- 后端真实：`gates` 路由（index.js:846）＝闸定义（GATE_IDS 12 个）＋审批历史 `records`；「待批闸」＝`state` 路由（companyStatus:276→route:838）按作品算的 `pendingHumanGates`（**阶段名、非闸 id**）；批准走 `gates/approve`（:895）需署名 actor+reason+on_behalf_of+session_key（D17）。GATES 定义在 lib/tools.js:614，gatesForStage(:641) 处理 alsoStages。
-- ★ 要点：数据模型里**没有现成「待批队列」**、现有视图又是死的 ⇒ 做能点能批批得对的闸门页＝实打实功能（后端补带闸 id 的待批队列＋前端内联对齐视图＋接署名），不是一小时接线活。
-- 已给用户两条路：**A 快速解堵**（直接调 gates/approve 批当前待批 G0-brief/G1-bible，解 comic-line-33-days 的堵；需用户给署名＋批语）；**B 正经做面板**（改 index.js＋panel.js，立项开工）。**待用户选 A/B**。
-- 下一步：等用户选。A⇒用户给署名后批 G0/G1；B⇒立项改 index.js（待批队列）＋panel.js（内联 gates 视图）。
-
-## 2026-12-16 20:28 [d9de] 闸门面板（B 案）开工：读通后端，定位改法
-- 用户选 B（正经做闸门面板，m01390）。本会话实现（单产出物不拆）。
-- 读通 companyStatus（index.js:276-345）：**已在算 pendingGates**（:290 建数组、:295 `if(chk.humanRequired && (chk.gateBlocked ?? true)) pendingGates.push(s)`），但推的是**阶段名**非闸 id，返回 `pendingHumanGates`(:300)。gates 路由(:846-892)＝定义＋records＋B7 artifacts，无 pending。
-- ★ 后端改法定位：companyStatus 把 pending 阶段映射成闸 id（gatesForStage lib/tools.js:641 处理 alsoStages）⇒ 加 `pendingGateQueue`；或 gates 路由补 pending。gates/approve(:895-932) 已可用（actor+reason+attribution D17，batchable 校验）。
-- 下一步：①后端加带闸 id 的待批队列；②前端内联 gates 视图（仿 createCostsView:1603/CostsView:1659 模式）＋DICT＋NAV:422＋VIEW_COMPONENTS:1669＋批准接 attributionOf:357；③测试。
-
-## 2026-12-16 20:48 [d9de] ★ 闸门批准面板（方案 B）实现完成：324/324 全绿；生效需重启 DSH
-- 用户选 B（正经做面板，非 A 直接批闸）。本会话实现（单产出物不拆）：
-  - 后端 index.js：companyStatus 加 `pendingGateQueue`（gatesForStage 把 pending 阶段映射成闸 id，处理 alsoStages）；gates 路由定义加 `approver`/`blocks`；gates/approve refused 附 error 摘要。
-  - 前端 panel.js：新增 `GatesView`（待批闸带批准按钮＋闸定义表＋审批历史三区；approve 前校验 reason+operator 非空，署名走 attributionOf）；NAV 加 `['gates','gatesTab']`；VIEW_COMPONENTS 注册 `gates: GatesView`；DICT zh/en；BUILD_TAG b→c（index.js:55／panel.js:27／tests:24 三处同步，V2 测试钉同值）。
-  - 测试：tests/client-views-inline.test.js `VIEW_IDS` 加 'gates'（14→15）。
-- ★ 验证：`node --test tests/` **324/324 全绿**；`node --check` index.js＋panel.js 过。
-- ★ 生效条件（关键）：content-company 是 **symlink** 挂进 profile（node_modules/content-company → workspace）；运行中的 DSH 桌面 host（14:39 启动）载的是旧版、且无 dev:web 热重载 ⇒ **需重启 DSH（重载 index.js 服务端＋client）＋刷新页面**才能看到「闸门」tab。我没自行重启 DSH（它正跑着本会话）。
-- 下一步：用户重启 DSH＋刷新页面后点「闸门」tab 验收；若有待批闸（如 comic-line-33-days 的 G0/G1）即可在面板内批。
-
-## 2026-12-16 21:05 [d9de] 台账深清理⑥（机械归档）＋当前状态快照
-- 台账触顶 300/300 无法 ledger_write；脚本（零手抄）把 76–134 行（12-16 10:02～13:16 过程史实×14：每日简报／safeKey 修复／新会话接手／conform 裁定／看板设计＋B/A 版＋深清理⑤／收尾提交／3×无实质记号／看板页签答复）逐字切进 week3/LEDGER-archive.md（深清理⑥节），就地换指针行 ⇒ **300→243 行**；复核关键行完好（项目目标 Work→Stage→Seat→Handoff／漫画线／13:30 下钻／变更登记）。
-- 当前快照：闸门批准面板（rev485）已建 324/324 全绿，**待用户重启 DSH＋刷新页面**才见「闸门」tab；P1-share 四岗验收＋采纳链（hot-item-adopted=2）完成，**唯一未闭合＝派单审计链，阻于 G0/G1 人工闸（待用户批，agent 不自批）**。
-- 其余待用户拍板：push 远端／漫画线两拍板（T2 先决、feat/comic-line 从 main 切）／数据线（m00211 暂停）。
-
-## 2026-12-16 21:13 [d9de] 回合收尾补记（gate 唤醒）
-- 本轮增量＝ACP 压缩 no-op＋向用户报告「全部未闭合项待其拍板」；无新代码/资产改动。状态不变：闸门面板（324/324）待用户重启 DSH＋刷新生效；P1-share 审计链待 G0/G1 批闸（agent 不自批）；台账 251 行。
-
-## 2026-12-16 22:12 [d9de] 用户对闸门批准面板提逻辑修改（m01622）——批准不该要理由＋写清前置完成情况＋驳回才要理由
-- User said (m01622)：「这个审批的。逻辑有问题。如果能到批准阶段的话说明。前面的准备工作和前续的工作已经全部完成，而且没有差错。这时候点批准的话应该是不需要理由，批准事项应该写清前置的完成情况。的这个特定的可选词语。.不批准的话要给出理由。」
-- 理解：①批准理由由**必填改可选**（现 panel 是「批准理由（必填·入审计）」）②每道待批闸**写清前置工作完成情况**（让批准人一眼看到前面都齐了再点）③**驳回（不批准）必须给理由**入审计。
-- ★ 歧义点待澄清：「这个特定的可选词语」——疑为「给批准配一个**可选的预设短语**」（下拉选「前置工作已完成，无差错」之类），已向用户确认。
-- ★ 面板已生效（用户重启了 DSH）：截图 m01620 显示「闸门」tab 渲染正常，待批闸 4 道＝剧本闸(G-script)/画布批准闸(G5-canvas-approve)/生成确认闸(G6-doubao-confirm)/发布确认闸(G7-publish-confirm)＋底部必填理由框；**未见驳回按钮**（需新增）。
-- 状态：已提改法，待用户确认歧义点后开工改 client/panel.js GatesView＋后端（index.js 待批队列补前置完成情况＋可能加 reject 路径）。
-
-## 2026-12-16 22:30 [d9de] 闸门三点改造完成：批准理由可选＋前置完成对照＋驳回按钮（324/324 全绿）
-- 用户拍板（m01629「你看着改，改完我验」）：①批准理由必填→可选（能走到批准闸＝前面的活都干完且没差错）；②每道待批闸写清前置阶段完成状况；③加「驳回」按钮（理由必填·入审计）。
-- 后端 index.js：approve 路由 :926-936（actor 恒必填；reason 仅 decision==='rejected' 必填）；pendingGateQueue :303-310 新增 preconditions（按当前机位 order/curIdx 对照，本闸标 current）。
-- 前端 panel.js：i18n zh/en 增 gatesReject*/gatesPre*/gatesPresets；STAGE_LABELS（12 阶段中文）；GatesView 重写（每闸独立理由框＋预设短语 chip「前置工作已完成，无差错」＋前置对照 ✅/▶/⬜＋批准/驳回双按钮）；CSS 补 gate-item/pre/preset/reject/def-table/history 样式。视图仍 15 个（gates 是第 15）。
-- 测试：D3 重写（批准缺 reason 放行／驳回缺 reason 拒／驳回带 reason 落库）；`node --test tests/` 324/324 全绿。
-- 改动文件 client/panel.js ＋ index.js ＋ tests/gscript-gate.test.js，**未提交**——等用户面板验收后再议 commit。
-
-## 2026-12-16 22:31 [d9de] 闸门改造增量：核实 client/panel.js 无构建步骤、由 DSH 直接提供（dsh.client platform:web／immediately:true，无 dist/build 目录）⇒ 用户刷新画布即可验；没生效则是客户端 bundle 未热重载，需重载插件/重启 DSH。改动仍未提交。
-
-## 2026-12-16 22:32 [d9de] 收尾核对（回合末实检触发）：本轮增量已全部落盘（rev492 闸门三点改造／rev493 client 分发核实），此后无更多实质工作；改动未提交、等用户面板验收。
+【归档指针·深清理⑭】12-16 16:43–22:32 的 [d9de] 史实 19 条（P1-share 开工与四岗验收／人工闸排查与批准路径查实／闸门批准面板实现 324/324＋热重载生效／深清理⑥快照，94 行）已于 2026-12-17 23:09 逐字移进 `_ledger-archive/2026-12/week3/LEDGER-archive.md`（深清理⑭节）；结论均被后续完结（P1-share 审计链 12-17 03:47 闭合 4/4；闸门面板已提交 6c9f9dc 并 push origin/main）。保留约束一行：人工闸须本人批、agent 不自批（POST /api/content-company/gates/approve 需 actor+reason）。
 
 ## 2026-12-16 22:40 [d9de] 用户验收反馈：会话框/署名框是死的且没必要——闸口批准应自动关联会话 id
 - 用户（m01844，附面板截图）：「会话框和署名框都是死的，且没有必要，每一个需批准的闸口应该自动关联会话id 号，不是审批者自己去填」。
@@ -264,20 +151,107 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - works/create 的 line 参数已就绪（index.js:1497-1498，LINE_STAGES 校验），comic 开书 API 可用；WorksView 表单 line 字段为 UI 后续项（缓行记录）。
 - 集成提交 3fbbdcd（7 文件 +284/−18，feat/comic-line 分支）。P1.5 五路全部完结，待终报。
 
+## 2026-12-17 [1700] P1.5 收尾增量：memsearch 提交 8953ee6、终报已发、待用户拍板合回 main
+- 集成提交 3fbbdcd（7 文件）之后补记：memsearch 日记落盘提交 8953ee6；台账目录按 .gitignore 约定不入 git；工作区干净。
+- 终报已发用户：P1.5 五路全完结、333/333 绿；待拍板——① feat/comic-line 4 笔提交（9920b06→1d18882→3fbbdcd→8953ee6）是否合回 main；② 缓行项（WorksView 表单 line 字段、KNOWN_TOOLS 扩展、index.js:166 名册对称，P2 议）。
+
+## 2026-12-17 [1925] P1.5 合回 main 完成：merge f2258f2 已 push origin
+- 用户拍板「合回 main」：feat/comic-line → main 以 --no-ff 合并（merge f2258f2，18 文件 +471/−34）；合并前 stash 台账未提交增量、合并后 pop 无冲突。
+- main 上 node --test 333/333 绿；push origin/main 成功（e98388c..f2258f2，5 笔提交：9920b06→1d18882→3fbbdcd→8953ee6→f2258f2）。
+- P1.5 漫画线全程闭环：①lib 落盘／B1 line_stages／②③席位／④工作台／⑤集成／合回 main。遗留缓行项不变（WorksView line 字段、KNOWN_TOOLS、index.js:166 名册对称，P2 议）。
+
+## 2026-12-17 [2040] 状态问答：漫画线 P1.5 已完结，但全线未闭环（无实质文件改动）
+- 用户问「漫画线是不是全部完成了」：答 P1.5 落盘范围（①三线②席位适配③两专家席④工作台）全部完成并合 main（f2258f2）；但①先决「P1 T2 数据回流拍板」仍悬（PLAN :370，不落地则 C 线完成度量看不到数）；②尚无 line=comic 实际作品，开书暂走 works/create API（WorksView line 字段 P2 缓行）；③PLAN §10.6 标题（:334「草案，P1 之后开工」）与 :336「不是已落地口径」措辞已过时，可顺手更新（表面项，未动）。
+
+## 2026-12-17 [2118] PLAN §10.6 措辞更新为已落盘口径（提交 8857a6e 已 push）
+- 用户拍板「更新措辞」：docs/PLAN-ONE-PLUGIN.md 六处——:197 工作台树「P1 之后开工」→「P1.5 已落盘」；:334 §10.6 标题「草案，P1 之后开工」→「已落盘（P1.5，main f2258f2）」；:336 「不是已落地口径」→「已落盘，口径以代码为准」；:338 硬前提标注「已随 P1.5-① 落盘 9920b06」；:340 「阶段序草案」→「已按 lib/tools.js 落盘」；:370 P1.5 行尾加完结标注（含「先决 T2 数据回流拍板仍悬」如实披露）。6 行增删，已 push origin/main。
+
+## 2026-12-17 21:22 [2122] 深清理⑬＋T2 口径修正（2da01aa）＋剩余任务清单已报用户
+- 深清理⑬：12-16 14:47–16:41 三条 [d9de] 史实（22 行）逐字归档 week3（备份 _backup/LEDGER.md.pre-archive-1217b），台账 298→277 行。
+- ★ T2 口径修正（提交 2da01aa 已 push）：PLAN §10.6 :370「拍板仍悬」有误——用户已于 12-17 09:23（m00601）裁定「T2 代码就绪但线暂停算满足开工先决」，且数据线已恢复（schedule-1642042b 每日 21:00 active＋scripts/analytics-read.mjs 只读桩端到端验证）；修正为「已拍板…C 线完成度量待生成侧 company_record_video 报段后见数」。
+- 剩余任务清单已报用户：①开第一部 line=comic 作品（works/create API）②C 线度量待报段见数③P2 缓行三小项④P2 合体大期⑤内务（feat/comic-line 分支可删、gh 未登录）。
+
+## 2026-12-17 21:24 [2122] P2 就绪核查：能开工，无阻塞项
+- User said (m00494)：「P2能开始了吗」。只读核查：PLAN :371 P2＝合体（`dsh-novel-workbench` 能力全量内收——章节看板/候选稿抽卡/成品书库/插图链＋UI 整体重设计，§八-8 :179）。
+- 就绪判据全过：P0/P1/P1.5 全部闭环（main=2da01aa 已 push、333/333 绿、T2 先决已拍板、数据线已恢复）；脏区仅记忆/台账文件（LEDGER.md 等），**零代码未提交** ⇒ 切分支点干净。
+- 已报用户：能开工＋建议开工第一步（盘点 dsh-novel-workbench 四能力簇现状→出内收设计→再拆路派活）＋内务提示（feat/comic-line 已合并可删）。等用户指令再动。
+
+## 2026-12-17 21:27 [2127] 用户索 P2 开工贴段 → 已交付＋novel-workbench 盘点落账＋交接单已写
+- User said (m00519)：「写一段话贴进新窗口就能开始后续工作」——交付 P2（合体）新会话开工段落。
+- 盘点（只读）：/Users/wingzb/.dsh/profiles/desktop/node_modules/dsh-novel-workbench ~20k 行——lib/client.js 337KB 单文件 UI、lib/server/api.js 5214 行、lib/core/{draft,text,pipeline,detail}.js、lib/server/{novel-learn,cross-learn,pack-assemble,work-create,context,summary,novel-import,distill}.js。
+- 段落要素：现状（main=2da01aa／333 绿／脏区仅记忆文件）→ P2 依据（§八-8 :179／§十一 :371）→ 源码盘点 → 步骤（切 feat/p2-integration→盘点→内收设计→拆路；顺收缓行三小项）→ 工程约定（panel.js 单文件契约／BUILD_TAG 三处同步／测试全绿／提交 push 须拍板）→ 回合末义务（ledger 三件套）→ 注意事项。
+- ledger_handoff 已写 _handoff/2026-12-17-2127-P2-合体开工.md（与段落同口径）。
+
+## 2026-12-17 22:55 [2221] P2 开工：feat/p2-integration 已切＋三小项回收 c6f0565（333/333 绿）＋server 盘点毕
+- 三小项提交 c6f0565（4 文件 +20/−6）：WorksView line 选择器（DICT zh/en 各 4 键）＋works/create 传 line（后端 index.js:1497 已支持）／KNOWN_TOOLS += image_cover_plan（只读准则合规）／seatsOfStage 改 seatStagesOf 并集（与认单资格 lib/tools.js:1160 同口径，line_stages 席不再名册隐形）；BUILD_TAG a→b 三处同步。
+- p2-inventory-server 毕 → docs/P2-inventory-server.md（259 行）：四簇 84 动作（看板26/抽卡22/书库33/插图3）；三耦合＝全局单作品态（cx.requireProject）／15 处 LLM 通道（hostCtx.get('llm')）／偏好档案跨簇资产；建议 core ~5.4k 行近原样内联＋api.js action 壳 ~3k 行按 company route() 形态重写；annotate.js 死代码不收、cross-learn 缓收 P3、workbench core/pipeline.js 与 company lib/pipeline.js 同名须改名。
+- p2-inventory-client 在跑；设计稿汇总两路后交用户核，核后才拆路实施。
+
+## 2026-12-17 23:12 [2310] ★ P2 合体设计稿已交付（fdee2ab）：两路盘点毕＋设计稿待用户核（含 D1–D8 拍板）
+- 两路盘点毕：docs/P2-inventory-server.md（260 行：四簇 84 动作／三耦合＝全局单作品态 cx.requireProject＋15 处 LLM 通道＋偏好档案跨簇／内联判据 core ~5.4k 行近原样＋api.js 壳 ~3k 行重写；annotate.js 死代码不收、cross-learn 缓 P3、pipeline.js 同名须改名）＋ docs/P2-inventory-client.md（232 行：8 页左导航／四簇 UI 现状／9 维契约冲突面／最值得搬 3 交互＝抽卡双通道＋leaveFlow 守卫＋成本透明分层；最大重写障碍＝648 内联 style、中文无 i18n、单 RPC＋CustomEvent 刷新）。
+- ★ 设计稿 docs/P2-design.md 已写并 git 提交 fdee2ab（232 行，feat/p2-integration）：§二服务端＝lib/novel/ 五件套＋单端点 POST /api/content-company/novel/api（105 动作名不改）＋数据并入总表（章节级数据留 projectDir 文件、公司级状态留 kv、作品配置进 work_settings）；§三四簇由薄到厚＝插图链 3 动作先行→看板 26→抽卡 22→书库 33（work.create 合并进 works/create）；§四 UI 8 页→4 视图（novel/drafts/library/art，按 work.line==='novel' 显示；全量重写三项）；§五 6 阶段拆路（0 底座→1 插图→2 看板→3 抽卡→4 书库→5 收尾退役桥；Phase 1+2 可双路试点、panel.js 集成序贯）；§六 D1–D8 决策点（各带建议）。
+- ★ Open objectives：设计稿交用户核（含 D1–D8 拍板），核过才拆路实施；push 与合 main 须用户拍板。
+- 深清理⑭：12-16 16:43–22:32 [d9de] 史实 19 条（94 行）逐字归档 week3（备份 _backup/LEDGER.md.pre-archive-1217c），台账 299→206 行。
+
+## 2026-12-17 23:14 [2310] 设计稿已交用户核＋D1–D8 决策清单已报（无新代码）
+- docs/P2-design.md 已 present 给用户；D1–D8 八决策点（各带建议）已随汇报列出。状态：等用户核设计稿＋拍 D1–D8；核过才按 §五 拆路开工。无新文件改动。
+
+## 2026-12-18 01:54 [2310] 用户问「卡了？」——未卡，等用户核设计稿＋拍 D1–D8
+- 已答复：P2 实施未开工的唯一阻塞＝用户拍板（D1–D8 全按建议回一句即可开工）。无新文件改动。
+
+## 2026-12-18 01:56 [2310] ★ 用户拍板「全按建议」——D1–D8 全部按建议采纳，P2 拆路开工
+- User said (m00260)：「全按建议」——D1 保留原位豁免／D2 先分列看板后拖拽／D3 cross-learn 缓 P3／D4 annotate 不收／D5 候选稿收敛单开／D6 插图关联单列需求／D7 M10 桥直接删不双轨／D8 单端点＋a 分发，八条全采纳。
+- 设计稿 docs/P2-design.md 核过、口径生效。开工：Phase 0 底座（冒烟基线＋works.js 定位层＋llm.js 移植＋novel 路由壳）本会话做；底座绿后 Phase 1（插图链）＋Phase 2（看板）【并行×2】试点。
+- 工程约定不变：panel.js 单文件契约／BUILD_TAG 三处同步／node --test 全绿基线（现 333）／提交在 feat/p2-integration、push 与合 main 须用户拍板。
+
+## 2026-12-18 02:14 [8a04] P2 Phase 0 底座落地（feat/p2-integration 11e30c6，未 push）
+
+- 内联 WB core 10 件到 `lib/novel/core/`（text/draft/detail/plot/pack/rules/provenance/ledger/workspace ＋ pipeline→novel-stages 改名），共 5413 行；annotate.js 按 D4 除外。core 零宿主绑定（只 import node:fs/path/crypto ＋ 互引 text/workspace），「近原样内联」成立。
+- 新写 `lib/novel/works.js` 定位层：`resolveNovelDir(deps, workId)` projectDir 两级回落＝works 行 projectDir 字段（index.js:1504）→ `resolveWorkDir(cfg.worksRoot, workId)`（lib/tools.js:890，保留名/逃逸校验、允许缺目录）；`novelCx` 回 {projectDir,stateDir,config}。取代 WB 全局单作品（server/context.js createContext），无 book.switch（多作品）。
+- 移植 `lib/novel/llm.js`（WB core/llm.js 124 行逐字，仅 source.plugin 'dsh-novel-workbench'→'content-company'）。
+- `lib/novel/api.js` 骨架：ACTIONS 表 ＋ `novelApi(body,deps)`，Phase 0 只挂 state（readWorkspace 读看板骨架，错误由 route 外壳转 400）。
+- index.js 挂载 `route('/api/content-company/novel/api', body→novelApi(body,{store,cfg}))`（D8 单端点 a 分发）；顶部 import novelApi。store 是 apply 闭包 let（index.js:79），handler 调用时读取。
+- `tests/novel-phase0.test.js` 冒烟 11 例（core 纯函数／works 两级回落／llm／路由 {ok,value}＋错误 ok:false）全绿。
+- ★`tests/routes-novel.test.js` 契约更新：路由总数 41→42（加 novel/api），NOVEL_ROUTES 22→23，测试名同步。
+- ★node --test 全量 **344/344 绿**（基线 333 ＋ 11）。BUILD_TAG 未动（纯后端，无 client 改动）。
+- 提交 11e30c6 到 feat/p2-integration；★push 与合 main 须用户拍板（未 push）。
+- Open objectives: 底座已绿 ⇒ Phase 1（插图链 portraits 3 动作＋art 视图）＋Phase 2（章节看板 26 动作＋novel 视图＋leaveFlow 引入）可【并行×2】试点开工。
+
+## 2026-12-18 02:36 [8a04] 派 Phase 1+2 试点【并行×2，复用闲置成员】：p2-inventory-client←插图链 portraits（lib/novel/portraits.js＋art 视图＋tests）、p2-inventory-server←章节看板（lib/novel/chapters.js＋novel 视图＋leaveFlow＋tests）；各自只碰域内文件、不动 api.js/index.js/注册表、不做 git，lead 收口集成。api.js 骨架核实：ACTIONS={state:novelState}、novelApi(body,deps) 按 body.a 分发、handler(body,deps)、未知 a 抛错。
+
+## 2026-12-18 02:45 [8a04] 派发落地：send_message 两路均送达（p2-inventory-client／p2-inventory-server），Phase 1+2 试点在跑待回收；todo 已更新。本轮无其它实质变更。
+
+## 2026-12-18 03:05 [8a04] Phase 1 插图链交付（p2-inventory-client）：lib/novel/portraits.js（portraitsActions={portraits.list/save/delete}，handler(body,deps) 裸值+throw，268 行，删除即备份 rename 进 备份/立绘/，安全加固「..」在 basename 前查原始串比 WB 更严）＋client/novel/art.js（未注册视图，宿主取件口 window.__DSH_CC_ART__）＋tests/novel-portraits.test.js 8/8 绿。遗留：files.list 未内收→卡片路径手填；hidden:true 代 token CSS。Phase 2 章节看板（p2-inventory-server）仍在跑。收口三件＝合并 ACTIONS＋注册视图（VIEW_COMPONENTS['art']＋nav＋DICT）＋可选 CSS。
+
+## 2026-12-18 03:10 [8a04] ⚠ Phase 2 章节看板失败：p2-inventory-server 上下文耗尽停写（末句「契约全部钉死，开始写 chapters.js」），三交付物全缺（lib/novel/chapters.js／client/novel/board.js／tests/novel-chapters.test.js 均不存在，git untracked 仅 Phase 1 的 portraits.js/art.js/tests）。零落盘，契约分析随上下文丢。恢复：起新成员 p2-chapters 重做，★收紧范围＝只做服务端核心子集（state＋chapter 列表/读/存＋summary）＋tests 为硬要求，board.js 视图明确延后。Phase 1 插图链完好（8/8 绿）。
+
+## 2026-12-18 03:12 [8a04] 已起新成员 p2-chapters 接管 Phase 2（范围收紧：chapters.js 核心子集＋tests 硬要求，board.js 视图延后）；在跑待交付。本轮无其它实质变更。
+
+## 2026-12-18 03:16 [8a04] Phase 2 章节看板核心交付（p2-chapters，恢复后新成员）：lib/novel/chapters.js（chaptersActions 4 动作 chapter.list/get/save/summary，裸值+throw，★比 WB 两处加固：备份撞名追加 -2/-3 旧备份永不覆盖＋enqueueWrite/writeAtomic 原子写）＋tests/novel-chapters.test.js 9/9 绿。board.js 视图延后（按指示）。TODO 未收：chapter.delete/setup/newchapter/summary YAML 头（需内联 summary.js）/people/consistency/plot/config。★两路齐（Phase 1 portraits 8/8＋Phase 2 chapters 9/9），转收口：合并 ACTIONS＋注册 art 视图＋全量测试＋提交。
+
+## 2026-12-18 03:36 [8a04] ★ P2 Phase 1 插图链视图收口（eebb29f，feat/p2-integration，未 push）：ArtWorkbenchView 内联注册，P2 客户端链路打通
+- ArtWorkbenchView 内联进 client/panel.js：VIEW_COMPONENTS['art']＋NAV ['art','artTab']＋DICT zh/en 各 15 键（artTab/artTitle/artCardPath/artCardPathPh/artLoad/artUpload/artUploadHint/artDelete/artDeleteConfirm/artEmpty/artNoWork/artOthers/artBusy/artBackedUp/artCard）。
+- ★传输定案：走 call('novel/api')（CC novel 端点，route index.js:833 await handler＋包 {ok:true,value}），非 studioCall（那是 /novel-studio/api/ 工坊端点）——member art.js 原假设 ui.studioCall 优先是错的，内联时纠正。删除走 window.confirm＋备份 toast。
+- client/novel/art.js 改留档注记（运行时以 panel.js 内联版为准）；契约测试 VIEW_IDS 钉 'art'（16→17 视图）。
+- node --test 462/462 全绿；panel.js node --check OK。
+- 至此 P2 Phase 1 插图链全链路打通：服务端 lib/novel/portraits.js（portraits.list/save/delete）＋客户端 ArtWorkbenchView。
+- 遗留（非阻塞）：board.js 视图延后；art 专属 CSS token panel.js 或缺→未渲染样式不致崩后续补；files.list 未内收（卡片路径手填）。
+- 未 push、未合 main（须用户拍板）。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
-- 2026-12-17 16:58:57 (append) [2d33] +7 行 → 265 行 · revision→525
-- 2026-12-17 16:42:20 (append) [2d33] +6 行 → 258 行 · revision→524
-- 2026-12-17 16:16:57 (append) [2d33] +8 行 → 252 行 · revision→523
-- 2026-12-17 11:02:11 (append) [a3ae] +2 行 → 244 行 · revision→522
-- 2026-12-17 11:00:33 (append) [a3ae] +9 行 → 242 行 · revision→521
-- 2026-12-17 10:58:08 (archive) [a3ae] -26 行 → 251 行 · revision→520
-- 2026-12-17 10:43:05 (append) [a3ae] +7 行 → 277 行 · revision→519
-- 2026-12-17 10:25:56 (append) [b058] +3 行 → 270 行 · revision→518
-- 2026-12-17 10:20:01 (append) [0d6c] +5 行 → 267 行 · revision→517
-- 2026-12-17 10:14:13 (append) [1cf9] +6 行 → 295 行 · revision→516
-- 2026-12-17 09:52:09 (append) [b058] +4 行 → 289 行 · revision→515
-- 2026-12-17 09:46:37 (append) [f8b3] +3 行 → 285 行 · revision→514
+- 2026-12-18 03:37:14 (append) [8a04] +9 行 → 239 行 · revision→547
+- 2026-12-18 03:17:04 (append) [8a04] +2 行 → 230 行 · revision→546
+- 2026-12-18 03:12:30 (append) [8a04] +2 行 → 228 行 · revision→545
+- 2026-12-18 03:11:13 (append) [8a04] +2 行 → 226 行 · revision→544
+- 2026-12-18 03:06:23 (append) [8a04] +2 行 → 224 行 · revision→543
+- 2026-12-18 02:45:55 (append) [8a04] +2 行 → 222 行 · revision→542
+- 2026-12-18 02:35:53 (append) [8a04] +2 行 → 220 行 · revision→541
+- 2026-12-18 02:14:43 (append) [8a04] +13 行 → 218 行 · revision→540
+- 2026-12-18 01:56:53 (append) [8a04] +5 行 → 205 行 · revision→539
+- 2026-12-18 01:55:19 (append) [8a04] +3 行 → 200 行 · revision→538
+- 2026-12-17 23:11:03 (append) [8a04] +3 行 → 197 行 · revision→537
+- 2026-12-17 23:10:32 (append) [8a04] +6 行 → 194 行 · revision→535
