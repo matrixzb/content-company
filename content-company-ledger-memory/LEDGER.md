@@ -238,11 +238,23 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 遗留（非阻塞）：board.js 视图延后；art 专属 CSS token panel.js 或缺→未渲染样式不致崩后续补；files.list 未内收（卡片路径手填）。
 - 未 push、未合 main（须用户拍板）。
 
+## 2026-12-18 03:43 [8a04] P2 章节看板视图 board.js 已派 p2-inventory-client 回收中（Phase 2 收口·前端-only）：范围收紧＝只做 client/novel/board.js＋tests/novel-board.test.js、只消费 chapters.js 已落地 4 动作（list/get/save/summary）、不碰 panel.js/api.js/index.js/注册表、不 git、吃紧即停（防上季成员上下文耗尽复发）；回收后 lead 内联注册＋全测＋提交。L1 已记。
+
+## 2026-12-18 03:54 [8a04] 本轮无实质代码进展：仅 list_agents 核实 board.js 派发已生效（p2-inventory-client running、容量 1/8 健康），等其回收后内联注册＋全测＋提交；无其他改动。上下文经 compress 实检已最小（无可折叠区间）。
+
+## 2026-12-18 03:58 [8a04] P2 章节看板视图 board.js 交付并回收（p2-inventory-client，测试全绿）：client/novel/board.js 309 行 ESM——createBoard(deps{React,h,NS,call,report?})→{id:'board',label,BoardView}，BoardView(props{t,work,toast,refresh}) 与 ArtWorkbenchView 同款；BOARD_LABELS 35 键（全 board* 前缀、{n}/{p}/{title} 插位，待合并 DICT zh/en）。tests/novel-board.test.js 10/10 全绿（list 传输/空态/编辑流 get→脏→save→toast 备份→refresh/覆盖 confirm 闸/返回闸/总结流/筛选 tab/list 抛错 report/兜底/★1 条真后端集成 mock call 直路由 chaptersActions 真落盘＋写前备份断言）；回归 board＋chapters＋portraits＋client-views-inline 四套件 36/36 全绿（panel.js 未碰）。硬约束遵守：只消费 chapter.list/get/save/summary 4 动作、未碰 panel.js/api.js/index.js/注册表、未 git。★lead 收口遗留：①BOARD_LABELS 35 键合并 DICT zh/en②VIEW_COMPONENTS['board'] 注册（照 art.js→ArtWorkbenchView 同款）③专属 CSS token 可选（现复用 ${NS}-cost-table/-pre/-pill/-ok/-warn，零专属）。
+
+## 2026-12-18 05:47 [8a04] 本轮（lead 本会话·单产出物不委派）续 P2 board.js 收口：①BOARD_LABELS 35 键并入 DICT zh/en②VIEW_COMPONENTS['board'] 注册（照 art.js→ArtWorkbenchView 同款，createBoard 工厂闭包）③全测＋提交。前置：board.js 已交付（309 行，tests 10/10＋回归 36/36 全绿，只消费 chapter.list/get/save/summary 4 动作）。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-18 05:49:27 (append) [8a04] +2 行 → 247 行 · revision→551
+- 2026-12-18 03:58:55 (append) [8a04] +2 行 → 245 行 · revision→550
+- 2026-12-18 03:54:42 (append) [8a04] +2 行 → 243 行 · revision→549
+- 2026-12-18 03:44:03 (append) [8a04] +2 行 → 241 行 · revision→548
 - 2026-12-18 03:37:14 (append) [8a04] +9 行 → 239 行 · revision→547
 - 2026-12-18 03:17:04 (append) [8a04] +2 行 → 230 行 · revision→546
 - 2026-12-18 03:12:30 (append) [8a04] +2 行 → 228 行 · revision→545
@@ -251,7 +263,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-18 02:45:55 (append) [8a04] +2 行 → 222 行 · revision→542
 - 2026-12-18 02:35:53 (append) [8a04] +2 行 → 220 行 · revision→541
 - 2026-12-18 02:14:43 (append) [8a04] +13 行 → 218 行 · revision→540
-- 2026-12-18 01:56:53 (append) [8a04] +5 行 → 205 行 · revision→539
-- 2026-12-18 01:55:19 (append) [8a04] +3 行 → 200 行 · revision→538
-- 2026-12-17 23:11:03 (append) [8a04] +3 行 → 197 行 · revision→537
-- 2026-12-17 23:10:32 (append) [8a04] +6 行 → 194 行 · revision→535
