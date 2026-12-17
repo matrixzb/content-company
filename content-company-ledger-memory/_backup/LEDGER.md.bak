@@ -241,11 +241,30 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 教训：①ledger_write target:active 默认 replace，追加必须显式 mode:"append"；②store 桩 loadAll 须返回 {tables:{…}}（rowsOf 只认 state.tables），扁平对象会静默读成空表；③strings 扫 245MB asar 会超时，应解析 asar 头（uint32 pickle＋JSON 目录＋base+file.offset）。
 - 现状：排程 active、今晚 21:00 首跑（session-39e0171f）；stage_log 无 video-segment 行，生成侧用 company_record_video 报段前 gaps 持续报 skipped。
 
+## 2026-12-17 11:02 [a3ae] 回合收尾：无实质更新（增量仅上下文折叠与向用户汇报，项目状态未变，仍以 11:00 条目为准）
+
+## 2026-12-17 [1148] P1.5 漫画线三路并行：①＋B1 lib 侧已落盘提交，②③④ 席位/视图侧进行中
+- main 脏区已落盘提交并 push（6c9f9dc 闸门面板三点改造＋热重载／2c2458f analytics-read.mjs 只读桩／e98388c 台账板照）；随后切出 feat/comic-line。
+- ① 漫画线落盘 9920b06：LINES=['novel','video','comic']；LINE_STAGES.comic 十段（C7 lettering 为三线唯一新段名）；STAGES 三线并集；STAGE_REQUIREMENTS.lettering（无文件前置、非人工闸）；STAGE_INPUT_GLOBS.comic.publish 挂合规审读；docs/stage-map.md 增漫画线对齐条目。全量测试绿。
+- B1 line_stages schema 落盘 1d18882：normalizeSeat 白名单＋fail-closed 校验（keys⊆LINES、values=STAGES 内段名数组）；export seatStagesOf（主阶段∪附加阶段去重）；claimEligibility/declineHandoff/forceAssignOnAllDecline 三处相等比较改 .includes；新增 tests/seat-line-stages.test.js 7 条 → 332/332 绿。
+- 裁决记录：continuity-editor comic 报告路径维持 verify/continuity.md（零 novel 契约改动）；KNOWN_TOOLS 扩 image_cover_plan 等缓行（生成在宿主侧，P2 议）；index.js:166 名册不对称缓行（纯展示层，P2 议）；④ 工作台区①④⑤ 采全局（PLAN §九共用层）。
+- 进行中：② seats-comic-adapt 落 continuity-editor.json（line_stages.comic=['qc']）；③ seats-new-experts 落 letterer.json（panel-artist.json 已落盘未提交）；④ workbench-c-ui 写 client/panel.js ComicWorkbenchView。三路均不做 git，⑤ 集成统一提交。
+- 待办（⑤ 集成）：④ 完成后同步 index.js:55＋tests/client-views-inline.test.js（BUILD_TAG 'cc-workbench-20261217a'、VIEW_IDS += 'comic'）；docs/PLAN-ONE-PLUGIN.md :4/:357 口径随席位落盘更新；WorksView create 表单 line 字段核实。
+
+## 2026-12-17 [2d33] P1.5 进展：②③ 席位侧完结，待 ④ 后集成
+- ② seats-comic-adapt 完成：seats/continuity-editor.json 加 `"line_stages":{"comic":["qc"]}`（其余字段一字未改），seatStagesOf=["verify","qc"] 活性证明通过，全量 333/333 绿。
+- ③ seats-new-experts 完成：seats/letterer.json＋seats/panel-artist.json 落盘、PLAN §10.3 计数 36→38，38 席 errors=[]，333/333 绿。
+- ④ workbench-c-ui（panel.js ComicWorkbenchView）仍在跑。测试计数 332 vs 333 差 1 条：②排查无动态生成测试、无未提交漂移，两跑均绿——⑤ 集成时以本席亲跑全量为准核对，不追了。
+- 待 ⑤ 集成提交的未提交清单：seats/letterer.json、seats/panel-artist.json、seats/continuity-editor.json、docs/PLAN-ONE-PLUGIN.md（:274/:287）＋（④ 完成后）client/panel.js、index.js:55 与 tests/client-views-inline.test.js 同步。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-17 16:42:20 (append) [2d33] +6 行 → 258 行 · revision→524
+- 2026-12-17 16:16:57 (append) [2d33] +8 行 → 252 行 · revision→523
+- 2026-12-17 11:02:11 (append) [a3ae] +2 行 → 244 行 · revision→522
 - 2026-12-17 11:00:33 (append) [a3ae] +9 行 → 242 行 · revision→521
 - 2026-12-17 10:58:08 (archive) [a3ae] -26 行 → 251 行 · revision→520
 - 2026-12-17 10:43:05 (append) [a3ae] +7 行 → 277 行 · revision→519
@@ -255,6 +274,3 @@ content-company：把「网文线 + 视频线」已有插件能力编排成一�
 - 2026-12-17 09:52:09 (append) [b058] +4 行 → 289 行 · revision→515
 - 2026-12-17 09:46:37 (append) [f8b3] +3 行 → 285 行 · revision→514
 - 2026-12-17 09:39:53 (append) [f8b3] +3 行 → 282 行 · revision→513
-- 2026-12-17 09:36:25 (append) [f8b3] +4 行 → 279 行 · revision→512
-- 2026-12-17 09:28:52 (append) [f8b3] +6 行 → 288 行 · revision→511
-- 2026-12-17 09:10:54 (append) [f8b3] +6 行 → 282 行 · revision→509
