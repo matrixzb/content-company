@@ -61,6 +61,8 @@
 > **已定（2026-12-07，落进代码）**：不存在「全公司统一阶段序」——一条线一条序。
 > `lib/tools.js` 里 `LINE_STAGES.video` = 画布十态镜像（`assets` 在 `script` 之前，画布 `delivered` 对应本插件 `publish`）；`LINE_STAGES.novel` 保留 design.md 九段序，插图时机单列在 `ILLUSTRATION = { line:'novel', stage:'assets', afterStage:'qc' }`。`STAGES` 只是两线的并集，仅用于枚举校验；前置判定一律走 `stagesOf(line)` + `checkInputs(…, line)`。作品属于哪条线记在 works 行的 `line` 字段（首次 `company_assign` 带 `line:"novel"|"video"` 落库），未声明的作品按 `novel` 判定并如实返回 `lineKnown:false`，不静默猜。
 
+> **漫画线增补（2026-12-17，落进代码，P1.5-①）**：comic 是第三条线，`LINES = ['novel','video','comic']`；`LINE_STAGES.comic` 十段＝C1 brief / C2 bible / C3 assets / C4 script / C5 storyboard（分格脚本，≠影视分镜）/ C6 generating / C7 lettering（三线唯一新段名）/ C8 qc / C9 post / C10 publish（docs/PLAN-ONE-PLUGIN.md §10.6）。沿用上面 C2 的裁定：一条线一条序，comic 不复用视频线序——用画布十态判漫画会全线误报（comic 序无 `shots_ready`，video 序无 `lettering`）。`STAGES` 改为三线并集，仍仅作枚举校验；`STAGE_REQUIREMENTS.lettering` 已登记（无文件前置、非人工闸）；comic.publish 循例挂合规审读（`STAGE_INPUT_GLOBS.comic.publish`）。越线/越序的报错文案已改为 `Object.keys(LINE_STAGES)` 动态枚举（index.js:445,453），此后加线不再需要手改文案。
+
 **C3 公司 `draft(章)` 与画布 `storyboard/shots_ready` 不是同一层东西。**
 网文 `draft` = 章节正文（beat `writing→segment_committed`，段落级提交，可 revert/fork/stale）；画布 `storyboard` = 分镜表（shots 数组），`shots_ready` = 分镜定稿，`generating` = 视频生成中。段落（prose segment）与分镜（shot）粒度不同、回退语义不同（beat 有 `revert`/`fork`，画布只有节点级 `update_node` 重生成），只能近似对齐，不能等同。
 
