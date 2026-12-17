@@ -65,3 +65,25 @@
 - 2026-12-16 13:14:12 (user:d9de) 进度看板」页签在哪
 - 2026-12-16 13:26:21 (user:d9de) [图片 image.png 667x41 5KB] 看不到这些大项任务下的子项任务节点，我想通过点击看到某个大项下面有哪些子项，子项下又有哪些任务，共显示三级。要看到现在哪些子项完成了，哪些没完成，正在进行的是哪个子项，可以逐级点击下去，看到子项下一级的任务分解和执行状况。
 - 2026-12-16 13:36:57 (user:d9de) [图片 image.png 956x372 23KB] 这看不到已完成的和未完成的子项啊 比如m1-m4 那些子项
+- 2026-12-16 14:42:10 (user:d9de) 继续 P1 未完成的任务
+- 2026-12-16 16:38:16 (user:d9de) A 版 teamflow 卡片补上分派显示
+- 2026-12-16 18:15:33 (user:d9de) P1-share
+- 2026-12-16 19:06:39 (user:d9de) 面板 gates 页在哪
+- 2026-12-16 20:10:29 (user:d9de) 修面板把闸批准页接回来
+- 2026-12-16 20:26:02 (user:d9de) 把面板做出来（正经修）
+- 2026-12-16 21:05:15 (user:d9de) 继续
+- 2026-12-16 22:11:10 (user:d9de) [图片 image.png 780x415 26KB] 这个审批的。 逻辑有问题。 如果能到批准阶段的话说明。 前面的准备工作和前续的工作已经全部完成，而且没有差错。这时候点批准的话应该是不需要理由，批准事项应该写清前置的完成情况。 的这个特定的可选词语。. 不批准的话要给出理由。
+- 2026-12-16 22:40:24 (user:d9de) [图片 image.png 419x58 3KB] [图片 image.png 508x469 38KB] 会话框和署名框都是死的，且没有必要，每一个需批准的闸口应该自动关联会话id 号，不是审批者自己去填
+- 2026-12-16 23:56:10 (user:d9de) 已全部批准
+- 2026-12-17 01:22:50 (user:d9de) 写一段话 贴进新窗口就能继续任务
+- 2026-12-17 01:28:29 (user:f8b3) 【content-company · 续作交接】\n\n任务：用 content-company（内容公司）插件推进网文内容线 probe-sop-20261208（novel 线，当前 stage=brief）。工作目录 /Users/wingzb/deepseek-harness/content-company；作品目录 /Users/wingzb/deepseek-harness/works/probe-sop-20261208。\n\n进度：P1-share 会话化验收的调研部分已完成——四岗（选题调研员/热点哨兵/资料研究员/对标分析师）产出全部核验通过，在 works/probe-sop-20261208/research/，采纳链 metric「采纳热点条目」=2 已写入（seq13）。此前唯一卡点：company_assign 派单被 G0-brief/G1-bible 人工闸拦住、而这两道闸从不在面板显示——已修复并验证（index.js 真 bug：待批队列原按阶段级 humanRequired 把关，G0/G1 是阶段级闸 humanRequired=false 故永不入队；改用 checkInputs 的 chk.missingGates 口径，与 guardDispatch 一致。324/324 测试过，真机 company_status 现列出含 G0/G1 共 7 道闸；插件已 set_bundle off/on 热重载，无需重启 DSH）。\n\n新会话要做：① 先 company_status(probe-sop-20261208) 确认 G0-brief/G1-bible 是否仍在 pendingGateQueue；② 若仍待批，引导用户在面板「人工闸」区批准这两道闸（用户此前说「已全部批准」但当时队列为空未真正落账）；③ 批准后即可 company_assign 派单解锁 brief 阶段，按台账走 brief 流程。\n\n权威上下文：台账 content-company-ledger-memory/LEDGER.md（条目行首 [d9de]，先读最近几条了解全程）；P1-share 验收标准见 OpenViking 记忆 viking://user/wingzb/memories/entities/项目/p1-share.md。
+- 2026-12-17 02:03:33 (user:f8b3) 全部批准
+- 2026-12-17 08:40:28 (user:f8b3) 卡住了？
+- 2026-12-17 09:23:39 (user:f8b3) push 到远端。漫画线两拍板——① T2 数据回流「代码就绪但线被暂停」算满足开工先决，feat/comic-line 从 main 切的方案认，数据线（m00211 暂停）动，editor-in-chief 那两张 open 占位测试单清。先不直接干，先分析以上任务可否并行，可以并行的我都开相应新会话并行干，把能并行的都给我一句描述，我贴进相应新会话就能开始干。
+- 2026-12-17 09:41:22 (user:b058) 在 /Users/wingzb/deepseek-harness/content-company 把 main 已提交的 28 个 commit push 到 origin（github.com/matrixzb/content-company.git）；只 push 已提交内容、不动工作区未提交改动，push 后报远端 ref 与结果。
+- 2026-12-17 09:41:49 (user:1cf9) 清掉 editor-in-chief 名下两张 open 占位测试单：~/.dsh/storages/content_company/handoffs/ 里 probe-sop-20261208-brief-1.json 与 brief-2.json（12/8·12/9，均 open/interrupted），按存储惯例置为已关闭终态、清出 open 计数（保留文件留审计；这两张是测试占位单，若你本意是连文件一起删再告诉我），完成后验 probe-sop-20261208 的 open handoff 计数归零；只动这两张，别碰 bible-35/brief-39/40/41。
+- 2026-12-17 09:44:31 (user:f8b3) 先 commit 进 main 再 push，「清」＝ 留审计
+- 2026-12-17 09:47:31 (user:1cf9) 继续
+- 2026-12-17 09:47:46 (user:b058) 继续
+- 2026-12-17 09:48:22 (user:a3ae) 恢复 m00211 暂停的数据线：先读 docs/P1-ANALYTICS-CADENCE.md 与台账确认「恢复」具体动作（翻状态配置／跑已就绪的三条回流 de1cf34（A20/B15→拆解树）／补代码），查 21:00 夜间排程状态（schedule_list）按「恢复」处理，跑通回流管道一遍并报结果；若需在本 git 目录改代码提交，须与漫画线错峰或各开独立 git worktree，勿同工作区并行。
+- 2026-12-17 11:48:55 (user:2d33) 开工漫画线（已批准：T2 数据回流「代码就绪但线暂停」算满足开工先决、认从 main 切 feat/comic-line）。⚠️先决：当前工作区有一批未提交改动（闸门面板＋台账），先把它们 commit 进 main 或 stash（别丢），确保干净分支点；再 feat/comic-line 从 main 切出，按 docs/PLAN-ONE-PLUGIN.md §10.6 先做①（LINES 加 'comic'＋LINE_STAGES.comic 十态含 lettering＋docs/stage-map.md 对齐，硬前提 :338），①落地后再做②③④（11 席加 comic stage 名 lib/tools.js:42／新设 panel-artist·letterer 专家／工作台 C 复用一页五区骨架）——②③④会话内子代理并行即可、勿拆多会话。
