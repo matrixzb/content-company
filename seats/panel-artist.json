@@ -1,0 +1,28 @@
+{
+  "slug": "panel-artist",
+  "name": "分格师（漫画）",
+  "kind": "expert",
+  "expert_source": "custom-b41571e4",
+  "stage": "storyboard",
+  "gate": "G5-canvas-approve",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "panels/*.md"
+    ],
+    "must_answer": [
+      "总页数与每页格数",
+      "阅读动线（Z 序 / 竖滑）与悬念切页位置",
+      "每格对应剧本的哪场哪段，画面焦点与跨页节奏"
+    ]
+  },
+  "notes": "编成：常驻（comic 线 C5 分格脚本，§10.6）。漫画分格 ≠ 影视分镜：产物是 panels/*.md 分格脚本（页数/每页格数/阅读动线/悬念切页），不是 shots 数组（时长/运镜）——现有 storyboard-artist 席语义不同，不能顶替（stage-map C3「段落 ≠ 分镜」同类教训）。§10.0-③ 三件套声明：可写目录 = panels/*.md（output_contract.paths 唯一写域）；可调工具 = 仅 read/glob/grep/write/edit（零生成、零发布——发布类工具绝不进白名单，发布权只在 publisher-tool 的 G7 人工闸）；受闸约束 = G5-canvas-approve（storyboard 段批准，出品人；C 岗复核归美术指导）。批准走 G5，本岗绝不按生成。"
+}

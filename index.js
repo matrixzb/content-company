@@ -52,7 +52,7 @@ const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
 
 /** 构建特征串（AC-13~20 契约判据：client/contract-check 都 grep 它）。 */
-export const BUILD_TAG = 'cc-workbench-20261216c';
+export const BUILD_TAG = 'cc-workbench-20261217a';
 
 /** 派单/配置里绝不允许出现的闸意图（fail closed，运行期第二道闸）。 */
 const GATED_MARKERS = ['confirmText', 'mode:"publish"', 'mode: "publish"', 'awaiting_author', '批准令牌'];
