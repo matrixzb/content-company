@@ -37,6 +37,8 @@
 
 单条指标要历史就 `POST /api/content-company/analytics/series`，`work`/`unit`/`metric` 三者必填（少一个不猜），返回 `[{day,value,source,ts}]`。
 
+> **代理侧会话的读入口**：上面三个 HTTP 路由挂在宿主 connection 层，要浏览器会话 cookie（`dsh-auth-*`，HMAC 签名）才过鉴权——代理会话拿不到（curl 实测 401，2026-12-17）。代理侧改用 `node scripts/analytics-read.mjs <gaps|digest|series> [--date/--work/--unit/--metric/--days/--drop-threshold/--decline-threshold]`：它只读扫 `~/.dsh/storages/content_company/<table>/*.json`（`{version,record}` 信封）还原 `loadAll()` 快照，与插件 in-process 读的是同一份数据，**绝不写盘**。写路径不变，仍走 `company_record_metric` / `company_record_video` 工具。
+
 ---
 
 ## 3 缺数与异常的处理口径
