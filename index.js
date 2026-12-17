@@ -47,6 +47,11 @@ import { NOVEL_PIPELINE, stageStatusOf, isLocked, productionStagesOf, deriveFocu
 import { findLibraryDir, loadRoster, searchExperts } from './lib/experts.js';
 import { defaultWorkSettings, mergeWorkSettings, normalizeSwitches, fadeEvidence, conductorEvidence } from './lib/workbench.js';
 
+// P2 内收：dsh-novel-workbench 数据底座（lib/novel/**，单端点 /novel/api 按 body.a 分发）。
+// Phase 0 骨架：core 已内联（lib/novel/core/，pipeline.js→novel-stages.js，annotate 除外），
+// works.js 定位层（取代 WB 全局单作品）+ api.js 动作壳 + llm.js 模型通道。
+import { novelApi } from './lib/novel/api.js';
+
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
@@ -1509,6 +1514,9 @@ export function apply(ctx, config = {}) {
     const settings = await writeSettings(store, name, defaultWorkSettings(name));
     return { ok: true, work: row, settings };
   });
+
+  /** P2 内收：novel 工作台单端点（裁定 D8：body.a 分发）。Phase 0 骨架只实现 state。 */
+  route('/api/content-company/novel/api', (body) => novelApi(body || {}, { store, cfg }));
 
   /** M2 总览：五段流水线状态 + 焦点（deriveFocus）。题材未确定 ⇒ 后四段 not_started（锁链）。 */
   route('/api/content-company/pipeline', async (body) => {
