@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const NS = 'content-company';
-    const BUILD_TAG = 'cc-workbench-20261216c';
+    const BUILD_TAG = 'cc-workbench-20261217a';
     const API = new URL('api/content-company', document.baseURI).pathname;
     const STUDIO_API = new URL('novel-studio/api/', document.baseURI).pathname;
     const ROLEFLOW_API = new URL('api/roleflow', document.baseURI).pathname;
@@ -61,7 +61,7 @@ window.__ModuleLoader__.load({
         pZ4: '区4 · 等待与阻塞', pZ5: '区5 · 活动流＋健康度',
         pFocus: '当前焦点', pGoals: '目标树', pRoadmapNote: '路线图骨架静态（计划本体），完成状态注出处；阶段↔需求归属手维护；树默认全展开，点行可折叠',
         pStuck: '席位卡点', pNoHandoff: '无进行中派单',
-        pManga: '漫画线 · 未开工（先决：数据回流拍板悬＋feat/comic-line 分支未建，见等待清单）',
+        pManga: '漫画线 · P1.5 已落盘（分支已建、漫画工作台已上线），待数据回流拍板',
         pTfBoard: 'teamflow 管线（只读——无 HTTP 写口，认领走 agent 工具；徽标附 dev/qa/验收分派 id）',
         pPending: '待拍板决策（批准/打回走 roleflow 身份闸，绝不代批）',
         pMore: '更多操作（再提交/关闭/收件箱）在 M9 拍板台。',
@@ -80,6 +80,13 @@ window.__ModuleLoader__.load({
         gatesNoHistory: '暂无审批记录', gatesStage: '阶段', gatesApprover: '审批人',
         gatesBatch: '可整批', gatesBlocks: '挡住',
         gatesPreconditions: '前置工作对照', gatesPreCurrent: '当前待批', gatesPrePending: '未完成',
+        // M1.5 漫画工作台（C 线）
+        comicTab: '漫画台', comicTitle: '漫画工作台（C 线 · 一页五区 · 数据从落盘读取）',
+        cZ1: '区1 · 今日焦点', cZ2: '区2 · 任务拆解树（漫画十段）', cZ3: '区3 · 岗位席（13 席）',
+        cZ4: '区4 · 拍板台', cZ5: '区5 · 沟通流',
+        cNoComicWork: '没有 line=comic 的登记作品（开书的 line 参数在后端）——先显示静态十段序',
+        cStageOrderNote: '阶段序以 LINE_STAGES.comic 为准（lib/tools.js）',
+        cSeatMissing: '未落盘', cSeatNew: '新席',
         // M1 作品
         worksTitle: '作品列表', noWorks: '尚未登记作品（works 表为空）', newWork: '开新书',
         workName: '作品名', projectDir: '项目目录（缺省 worksRoot/<id>）', create: '创建', selectWork: '选为当前',
@@ -157,7 +164,7 @@ window.__ModuleLoader__.load({
         pZ4: 'Zone 4 · Waiting & blockers', pZ5: 'Zone 5 · Activity & health',
         pFocus: 'Focus', pGoals: 'Goal tree', pRoadmapNote: 'Roadmap skeleton static; phase↔requirement mapping hand-kept; click phases/items to expand',
         pStuck: 'Stuck seats', pNoHandoff: 'No open dispatches',
-        pManga: 'Comic line · not started (prereqs pending — see waiting list)',
+        pManga: 'Comic line · P1.5 landed (branch created, workbench live), awaiting data-backflow decision',
         pTfBoard: 'teamflow pipeline (read-only — no HTTP write API; claiming via agent tools; badges show dev/qa/accept assignee ids)',
         pPending: 'Pending decisions (approve/reject via roleflow identity gate; never proxy-approve)',
         pMore: 'More actions (revise/close/inbox) live in the M9 decision board.',
@@ -176,6 +183,12 @@ window.__ModuleLoader__.load({
         gatesNoHistory: 'No approval records yet', gatesStage: 'Stage', gatesApprover: 'Approver',
         gatesBatch: 'Batchable', gatesBlocks: 'Blocks',
         gatesPreconditions: 'Preconditions', gatesPreCurrent: 'pending now', gatesPrePending: 'not done',
+        comicTab: 'Comic', comicTitle: 'Comic workbench (line C · five zones · all data read from disk)',
+        cZ1: 'Zone 1 · Today', cZ2: 'Zone 2 · Breakdown (comic 10 stages)', cZ3: 'Zone 3 · Seats (13)',
+        cZ4: 'Zone 4 · Decisions', cZ5: 'Zone 5 · Activity',
+        cNoComicWork: 'No work with line=comic registered (the line param lives on the backend) — showing the static stage order',
+        cStageOrderNote: 'Stage order follows LINE_STAGES.comic (lib/tools.js)',
+        cSeatMissing: 'not registered yet', cSeatNew: 'new seat',
         worksTitle: 'Works', noWorks: 'No works registered', newWork: 'New work',
         workName: 'Work name', projectDir: 'Project dir (default worksRoot/<id>)', create: 'Create', selectWork: 'Select',
         pipelineTitle: 'Pipeline (topic → outline → chapters → revision → publish)', focusMissing: 'Missing inputs', pendingCount: 'Pending',
@@ -455,7 +468,7 @@ window.__ModuleLoader__.load({
 
     const NAV = [
       ['M1', 'm1'], ['M2', 'm2'], ['M3', 'm3'], ['M4', 'm4'], ['M5', 'm5'], ['M6', 'm6'],
-      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'],
+      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['comic', 'comicTab'],
     ];
 
     function ShellView() {
@@ -1228,6 +1241,202 @@ window.__ModuleLoader__.load({
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // 漫画工作台（C 线）：一页五区（PLAN §三骨架）。与进度看板（A 版）的差别
+    // 只在两处——区2 阶段序＝漫画十段（LINE_STAGES.comic 为准，快照缺失时走
+    // 兜底常量）；区3＝13 席在岗名册（显式 slug 对照运行态，缺席显「未落盘」）。
+    // 区1/4/5 为共用层（PLAN §九），与 A 版同口径、全局不过滤。零新路由：
+    // 数据全部来自 POST /progress 快照＋roleflow overview（60s 轮询同 A 版）。
+    // ─────────────────────────────────────────────────────────────────────
+
+    // 漫画线 13 席（P1.5-③；panel-artist/letterer 为新席，落盘前显「未落盘」）
+    const COMIC_SEATS = [
+      'bible-keeper', 'illustrator', 'asset-librarian', 'art-director',
+      'screen-writer', 'generation-operator', 'reviewer', 'continuity-editor',
+      'cover-designer', 'post-editor', 'publisher-tool',
+      'panel-artist', 'letterer',
+    ];
+    const COMIC_NEW_SEATS = new Set(['panel-artist', 'letterer']);
+    // 过渡兜底：LINE_STAGES.comic 未随快照下发时用（P1.5-① 已落盘 lib/tools.js，
+    // 正常路径应读到权威序；此处只防旧快照/旧缓存）
+    const COMIC_STAGES_FALLBACK = ['brief', 'bible', 'assets', 'script', 'storyboard', 'generating', 'lettering', 'qc', 'post', 'publish'];
+
+    function ComicWorkbenchView(props) {
+      const { t, work, operator, refresh, toast, active } = props;
+      const [snap, setSnap] = React.useState(null);
+      const [decisions, setDecisions] = React.useState(null);
+      const [err, setErr] = React.useState(null);
+      const [busy, setBusy] = React.useState(false);
+      const [note, setNote] = React.useState(null);
+
+      React.useEffect(() => {
+        let alive = true;
+        call('progress', {}).then((v) => { if (alive) { setSnap(v); setErr(null); } })
+          .catch((e) => { if (alive) { setErr(e.message); report('progress:fail', e.message); } });
+        callRoleflow('overview', {}).then((v) => { if (alive) setDecisions(v); }).catch(() => { /* 决策队列缺失不阻塞 */ });
+        return () => { alive = false; };
+      }, [props.tick]);
+
+      // 轮询 60s（宿主侧也有 60s 缓存），浮层关闭暂停
+      React.useEffect(() => {
+        if (!active) return undefined;
+        const id = setInterval(() => {
+          call('progress', {}).then((v) => setSnap(v)).catch(() => { /* 轮询失败静默 */ });
+        }, 60000);
+        return () => clearInterval(id);
+      }, [active]);
+
+      function actDecision(routeName, body, okMsg) {
+        if (busy) return;
+        setBusy(true);
+        callRoleflow(routeName, { ...webIdentity(), ...body }).then((v) => {
+          setNote(null);
+          if (routeName === 'reject' && v && v.followup && v.followup.ok === false) {
+            setNote(`${t('degraded')}（${v.followup.reason || dash(v.followup.degraded)}）`);
+          }
+          toast(okMsg, 'ok');
+          callRoleflow('overview', {}).then((d) => setDecisions(d)).catch(() => { });
+          refresh();
+        }).catch((e) => {
+          setNote(decisionError(t, e));
+          report(`roleflow:${routeName}:fail`, `${e.rule || ''} ${e.message}`);
+        }).finally(() => setBusy(false));
+      }
+
+      if (err && !snap) return h('div', { className: `${NS}-view` }, h('h3', null, t('comicTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
+      if (!snap) return h('div', { className: `${NS}-view` }, h('h3', null, t('comicTitle')), h('p', null, t('loading')));
+
+      const badge = (text, cls) => h('span', { className: `${NS}-badge${cls ? ` ${cls}` : ''}` }, text);
+      const ledgerEntries = (snap.ledger && snap.ledger.entries) || [];
+      const comicPipes = (snap.pipelines || []).filter((x) => x.line === 'comic');
+      const pending = (decisions && decisions.pending) || [];
+
+      // ── 区1 · 今日焦点（共用层：焦点＋comic 当前段＋待拍板数）
+      const focus = ledgerEntries.length ? ledgerEntries[ledgerEntries.length - 1] : null;
+      const zone1 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('cZ1')),
+        focus ? h('p', { className: `${NS}-muted` }, `${t('pFocus')}（${focus.date}）：${focus.title}`) : null,
+        comicPipes.length
+          ? h('p', null, comicPipes.map((p) => `漫画线 · ${p.id}（当前段：${dash(p.stage)}）`).join('；'))
+          : h('p', { className: `${NS}-muted` }, t('cNoComicWork')),
+        h('p', { className: `${NS}-muted` }, `${t('pendingCount')}: ${pending.length}`));
+
+      // ── 区2 · 任务拆解树（漫画十段；阶段序以 LINE_STAGES.comic 为准）
+      const comicStages = (snap.company && snap.company.LINE_STAGES && snap.company.LINE_STAGES.comic) || COMIC_STAGES_FALLBACK;
+      const comicFunnel = (p) => {
+        const byName = {};
+        for (const s of (p.stages || [])) byName[s.stage] = s;
+        return h('div', { key: p.id, style: { marginBottom: '6px' } },
+          h('div', null, h('b', null, `漫画线 · ${p.id}`), h('span', { className: `${NS}-muted` }, `（当前段：${dash(p.stage)}）`)),
+          h('div', { className: `${NS}-track` }, comicStages.map((name) => {
+            const s = byName[name];
+            return h('span', {
+              key: name,
+              className: `${NS}-stagechip${s && s.state === 'done' ? ' is-done' : ''}${s && s.state === 'current' ? ' is-current' : ''}${s && s.humanRequired ? ' is-gate' : ''}`,
+              title: s ? ((s.inputs || []).filter((i) => !i.ok).map((i) => `${t('focusMissing')}: ${i.pat}`).join('；') || undefined) : undefined,
+            }, `${name}${s && s.humanRequired ? '🔒' : ''}`);
+          })));
+      };
+      const zone2 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('cZ2')),
+        comicPipes.length
+          ? comicPipes.map((p) => comicFunnel(p))
+          : h('div', { className: `${NS}-track` }, comicStages.map((name) => badge(name))),
+        h('p', { className: `${NS}-muted` }, t('cStageOrderNote')));
+
+      // ── 区3 · 岗位席（13 席名册；运行态对照 snap.company.seats，缺席显「未落盘」）
+      const seatBySlug = {};
+      for (const s of ((snap.company && snap.company.seats) || [])) seatBySlug[s.slug] = s;
+      const zone3 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('cZ3')),
+        h('div', { className: `${NS}-card-grid` }, COMIC_SEATS.map((slug) => {
+          const s = seatBySlug[slug];
+          return h('article', { key: slug, className: `${NS}-card` },
+            h('div', { className: `${NS}-card-head` },
+              h('b', null, slug),
+              s ? badge(s.status || 'idle') : badge(t('cSeatMissing')),
+              COMIC_NEW_SEATS.has(slug) ? badge(t('cSeatNew')) : null),
+            s
+              ? h('p', { className: `${NS}-muted` }, `${dash(s.name)} · ${dash(s.stage)}${s.currentWork ? ` · ${s.currentWork}` : ''}${s.stuckAtGate ? ` · 闸${s.stuckAtGate}` : ''}`)
+              : h('p', { className: `${NS}-muted` }, `seats/${slug}.json`));
+        })));
+
+      // ── 区4 · 拍板台（共用层：全局 pending 决策＋闸门对照＋等待清单，身份闸同 A 版）
+      const zone4 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('cZ4')),
+        h('h5', null, t('pPending')),
+        note ? h('p', { className: `${NS}-warn` }, note) : null,
+        decisions === null
+          ? h('p', { className: `${NS}-muted` }, t('loading'))
+          : pending.length === 0
+            ? h('p', { className: `${NS}-empty` }, t('noPending'))
+            : h('div', { className: `${NS}-card-grid` }, pending.map((d) => {
+              const id = d.id || d.decisionId;
+              return h('article', { key: id, className: `${NS}-card` },
+                h('div', { className: `${NS}-card-head` },
+                  h('b', null, id),
+                  h('span', { className: `${NS}-badge` }, `${t('to')}: ${dash(d.to)}`),
+                  h('span', { className: `${NS}-muted` }, `${t('round')}: ${dash(d.round)}`)),
+                d.reason ? h('p', null, dash(d.reason)) : null,
+                h('p', { className: `${NS}-muted` }, `${t('askedBy')}: ${dash(d.askedFill && (d.askedFill.humanId || d.askedFill.id))}`),
+                h('div', { className: `${NS}-actions` },
+                  h('button', { className: `${NS}-primary`, disabled: busy, onClick: () => actDecision('commit', { decisionId: id }, `${t('approve')} · ${id}`) }, t('approve')),
+                  h('button', {
+                    disabled: busy,
+                    onClick: () => {
+                      const feedback = typeof window !== 'undefined' && window.prompt ? window.prompt(t('rejectFeedback'), '') : null;
+                      if (feedback === null) return;
+                      if (!feedback.trim()) { toast(t('rejectFeedback'), 'error'); return; }
+                      actDecision('reject', { decisionId: id, feedback: feedback.trim() }, `${t('reject')} · ${id}`);
+                    },
+                  }, t('reject'))));
+            })),
+        h('p', { className: `${NS}-muted` }, t('pMore')),
+        h('h5', null, t('pGates')),
+        (snap.gateRows || []).length === 0
+          ? h('p', { className: `${NS}-muted` }, t('noGates'))
+          : (snap.gateRows || []).map((g) => h('p', { key: `${g.work}-${g.stage}`, style: { margin: '4px 0' } },
+            h('b', null, g.work), ` · ${g.stage}${g.gate ? ` (${g.gate})` : ''} `,
+            g.missing.length ? h('span', { className: `${NS}-warn` }, `${t('focusMissing')}: ${g.missing.join(', ')}`) : h('span', { className: `${NS}-ok` }, t('pGatesOk')),
+            g.note ? h('span', { className: `${NS}-muted` }, ` — ${g.note}`) : null)),
+        h('h5', null, t('pWaiting')),
+        (snap.waiting || []).length === 0
+          ? h('p', { className: `${NS}-muted` }, t('pNoWaiting'))
+          : (snap.waiting || []).map((it, i) => h('p', { key: i, style: { margin: '4px 0' } }, `⏳ ${it.what} (${it.waiter}${it.since ? ` · ${it.since}` : ''} · ${it.from})`)));
+
+      // ── 区5 · 沟通流（共用层：stageLog 事件＋git/台账健康＋handoffs）
+      const health = snap.health || {};
+      const tests = health.tests || {};
+      const gitInfo = health.git || {};
+      const ledgerInfo = health.ledger || {};
+      const testText = tests.skipped ? '测试未跑'
+        : tests.fail ? `⚠ 测试 ${tests.pass}/${tests.tests} 过`
+        : `✓ 测试 ${tests.pass}/${tests.tests} 全绿`;
+      const gitText = gitInfo.ahead === null ? 'git 不可读'
+        : `${gitInfo.dirty ? `⚠ 工作区脏 (${gitInfo.dirty} 处)` : '✓ 工作区干净'} · ahead ${gitInfo.ahead}${gitInfo.behind ? ` · behind ${gitInfo.behind}` : ''}`;
+      const ledgerText = ledgerInfo.revision === null ? '台账不可读'
+        : `台账 rev${ledgerInfo.revision} · ${ledgerInfo.lineCount} 行${ledgerInfo.lineCount >= 280 ? ' ⚠ 近上限' : ''}`;
+      const events = [];
+      for (const s of ((snap.company && snap.company.stageLog) || []).slice(0, 8)) {
+        events.push(`📌 ${s.work} · ${s.event}${s.seat ? ` · ${s.seat}` : ''}${s.reason ? ` · ${String(s.reason).slice(0, 60)}` : ''}${s.at ? ` (${String(s.at).slice(0, 16).replace('T', ' ')})` : ''}`);
+      }
+      for (const c of (gitInfo.commits || []).slice(0, 6)) events.push(`⚙ ${c.hash} ${c.subject} (${c.date})`);
+      for (const e of ledgerEntries.slice(-4)) events.push(`📒 ${e.date} [${e.tag}] ${e.title}`);
+      const openHandoffs = ((snap.company && snap.company.handoffs) || []).filter((x) => !x.completedAt);
+      const zone5 = h('section', { className: `${NS}-card` },
+        h('h4', null, t('cZ5')),
+        h('div', { className: `${NS}-track` },
+          badge(testText), badge(gitText), badge(ledgerText),
+          badge(`${t('handoffs')}: open ${openHandoffs.length}`),
+          badge(`${t('pWaitingShort')}: ${(snap.waiting || []).length}`)),
+        h('div', { className: `${NS}-list` }, events.map((e, i) => h('span', { key: i }, e))));
+
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, t('comicTitle')),
+        h('p', { className: `${NS}-muted` }, `${t('source')}: POST /progress · POST /api/roleflow/* · ${dash(snap.generatedAt)}`),
+        zone1, zone2, zone3, zone4, zone5);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
     // M7 岗位工作台（seats-detail；seats.js 升级——DESIGN D6 不保留两套）
     // ─────────────────────────────────────────────────────────────────────
 
@@ -1852,6 +2061,7 @@ window.__ModuleLoader__.load({
       M1: WorksView, M2: OverviewView, M3: TopicsView, M4: RecruitView, M5: FlowView,
       M6: BoardView, M7: SeatsWorkbenchView, M8: DiscussView, M9: DecisionView,
       M10: StudioView, M11: SwitchBarView, progress: ProgressView, costs: CostsView, gates: GatesView,
+      comic: ComicWorkbenchView,
     };
 
     const INLINE_VIEWS = { M0: ShellView, ...VIEW_COMPONENTS };

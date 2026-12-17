@@ -1,7 +1,7 @@
 # 文稿中心工作台（功能规划清单 · v1，决议已定）
 
 状态：**草案 v1**。v0 的十个待决问题用户已逐条答复（见 §八 决议记录），本文据此改写。
-★ 阅读顺序：**§八 决议 → §九 三个工作台 → §十 岗位全景地图（36 岗定稿 + 漫画线 2 岗候选）→ §十一 分期 → §十二 人工闸清单（9 道）**。§三/§五/§六/§七 是 v0 原文，已被 v1 改写或取代，只在回溯理由时读。
+★ 阅读顺序：**§八 决议 → §九 三个工作台 → §十 岗位全景地图（38 岗定稿，含漫画线 2 专家岗 panel-artist/letterer，2026-12-17 落盘）→ §十一 分期 → §十二 人工闸清单（9 道）**。§三/§五/§六/§七 是 v0 原文，已被 v1 改写或取代，只在回溯理由时读。
 参照物：已发布的 `dsh-company` v0.7.0（CEO 工作台 · 3D 办公室 + 认单制 + n8n 式工作流）。
 业务底座：本仓库 `content-company`（10 席 / 8 闸 / 两线阶段序）+ 小说工坊 `dsh-novel-workbench` 3.4.2 + 画布/豆包/发布器全家桶。
 
@@ -271,7 +271,7 @@
 
 ### 10.3 名单收敛（给一个可直接落地的版本）
 
-**共 36 岗**（现有 10 席保留，**新增 26 岗**）——2026-12-09 用户追加 3 岗（§八-11/12/13），名单**定稿**。
+**共 38 岗**（现有 10 席保留，**新增 26 岗**，另 2026-12-17 P1.5-③ 漫画线落盘专家席 2 岗：`panel-artist` 分格师、`letterer` 字形对白，§10.6）——2026-12-09 用户追加 3 岗（§八-11/12/13），名单**定稿**。
 > 更正记录：此处原写「共 27 岗（新增 17 岗）」与下面列名不符——按列名实数是 6 常驻 + 6 按需 + 影像 6 + 括号 5 + 追加 3 = **26 新增 / 36 总数**。2026-12-09 依 `seats/` 实际落盘的 36 个 json 改正。12-10 定口径后为 **5 常驻 + 7 按需**（`research-librarian` 移按需），总数仍 26/36。
 
 - **现有 10 席**：`editor-in-chief` `bible-keeper` `lead-writer` `continuity-editor` `reader-sim` `reviewer` `de-flavor` `canvas-tool` `doubao-video-tool` `publisher-tool`
@@ -284,7 +284,7 @@
   - `prompt-curator` **提示词策展**：剧本/分镜/图片/视频四类提示词模板的版本与口径统一（`canvas_skill_pack` 切片、`doubao_style_lock`、`image_compile_prompt` 的 profile），改模板要走变更登记；每次生成结果回灌"哪版提示词有效"。C 岗贯穿 A9/B5/B7/B10。
   - `production-planner` **排产岗**：多项目组合调度——同时几本书/几个号谁先谁后、每档占几个活跃席位、按花费与更新节奏给排产建议（出品人拥有最终决定权，属**人工闸**）。R 环节：A6 立项与预算、A17 排期；跨作品视角，是唯一不挂在单作品阶段序上的岗。
 
-> 收敛判断：**36 岗不是 36 个会话**。常驻岗默认常驻，按需岗命中触发条件才起会话，外聘按单挂——所以同时活跃仍受上限约束（现 6），成本不会失控。
+> 收敛判断：**38 岗不是 38 个会话**。常驻岗默认常驻，按需岗命中触发条件才起会话，外聘按单挂——所以同时活跃仍受上限约束（现 6），成本不会失控。
 
 ### 10.4 缺口清单（已 closures，2026-12-09 用户逐条定）
 
@@ -345,16 +345,16 @@
 | C2 世界观与设定集 | 设定集管理 `bible-keeper` | 资料研究员 | 常驻 | 复用 G1；角色锚点直接喂 `dsh-novel-image` 一致性锚点 |
 | C3 角色/场景卡 | 插画生成 `illustrator` + 素材管理员 `asset-librarian` | 美术指导 `art-director` | 常驻 | 三视图 + 干净参考图；跨集复用走 `doubao_reuse_assets`（漫剧连载第 2 话不重登） |
 | C4 剧本 | 编剧 `screen-writer` | 总编 | 常驻 | 复用 **G-script** 剧本闸（§十二），不另立闸 |
-| C5 **分格脚本** | **分格师 `panel-artist`（新增候选）** | 美术指导 | 常驻 | 漫画的 `storyboard`：页数 / 每页格数 / 阅读动线（Z 或竖滑）/ 悬念切页。**影视分镜 ≠ 漫画分格**，不能拿 `storyboard-artist` 直接顶 |
+| C5 **分格脚本** | **分格师 `panel-artist`（新增，已落盘）** | 美术指导 | 常驻 | 漫画的 `storyboard`：页数 / 每页格数 / 阅读动线（Z 或竖滑）/ 悬念切页。**影视分镜 ≠ 漫画分格**，不能拿 `storyboard-artist` 直接顶 |
 | C6 成稿生成（草稿→描线→上色） | 生成操作员 `generation-operator` | 美术指导 | 常驻 | 图片批量走 `doubao_image_batch` / `image_submit_job`；风格锁复用 `doubao_style_lock`（漫剧 `profile=manju`） |
-| C7 **对白气泡与字效** | **字形对白 `letterer`（新增候选）** | 编剧 | 常驻 | 气泡位置压脸/压关键动作、拟声字效、字体与出血留白；条漫竖滑的分屏断句在这里 |
+| C7 **对白气泡与字效** | **字形对白 `letterer`（新增，已落盘）** | 编剧 | 常驻 | 气泡位置压脸/压关键动作、拟声字效、字体与出血留白；条漫竖滑的分屏断句在这里 |
 | C8 一致性与透视质检 | 审稿 `reviewer` + 连续性审校 `continuity-editor` | 美术指导 | 常驻 | 角色跨话长相漂移、手脚透视、服装锚点回归 |
 | C9 封面与平台版式 | 封面设计 `cover-designer` + 后期 `post-editor` | 出品人（人，**人工闸**） | 常驻 | 复用 `image_cover_plan` 平台预设与标题安全区 |
 | C10 上架与发布 | 发布 `publisher-tool` | 出品人（人，**人工闸**） | 常驻 | 复用 G7；平台侧（快看/抖音/B 站）版式自检 |
 
-**席位复用（不新建工具型席位）**：`bible-keeper`、`illustrator`、`asset-librarian`、`art-director`、`screen-writer`、`generation-operator`、`reviewer`、`continuity-editor`、`cover-designer`、`post-editor`、`publisher-tool` 全部复用现席——只需给它们的 `stages` 数组补 `comic` 线的段名（`stage` 字段必须在 `STAGES` 并集内，`lib/tools.js:42`）。
+**席位复用（不新建工具型席位）**：`bible-keeper`、`illustrator`、`asset-librarian`、`art-director`、`screen-writer`、`generation-operator`、`reviewer`、`continuity-editor`、`cover-designer`、`post-editor`、`publisher-tool` 全部复用现席——2026-12-17 落盘核验：10 席零改动即适配（主阶段已在 comic 十段序内）；唯一例外 continuity-editor 加 `line_stages:{"comic":["qc"]}` 以接 C8（B1 schema，见 `lib/tools.js` `seatStagesOf`），主阶段 verify 与 novel 覆盖不变。
 
-**新增专业专家候选 2 岗**（尚未落盘，§10.3 的「36 岗」口径在落盘前不变）：
+**新增专业专家 2 岗**（2026-12-17 已落盘：`seats/panel-artist.json`、`seats/letterer.json`；§10.3 口径已更新为 38 岗）：
 - `panel-artist` **分格师**：R 环节 C5。这是漫画线唯一不可替代的岗——分格决定阅读节奏，而现有 `storyboard-artist` 的产物是 shots 数组（时长/运镜），语义完全不同（对齐 `docs/stage-map.md` C3 的「段落 ≠ 分镜」同类教训）。
 - `letterer` **字形对白**：R 环节 C7。对白气泡排版/字效/竖滑断句，影像线的 `post-editor` 不管这个。
 - 两岗建前必须按 §10.0-③ 声明三件套；写权建议：`panel-artist` → `panels/*.md`（分格脚本），`letterer` → `lettering/*.md`（气泡文案与位置标注）。**都不给发布权。**
@@ -390,4 +390,3 @@
 | `G-list` | 改岗位名单 / 改流程 / 改提示词模板版本 | 出品人 | 否 |
 
 边界说明：`G-script` 只管"这一稿能不能往下走"，不替代 `G2-draft`/`G3-*`/`G4-*` 的质量复核——过了 `G-script` 仍要过审稿与连续性；它是**方向闸**（剧情走歪在这里拦，比在分镜后回炉便宜一个数量级）。
-

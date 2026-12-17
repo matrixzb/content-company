@@ -15,7 +15,7 @@
   "memoryRoot": "content-company-ledger-memory",
   "createdAt": "2026-12-07 20:07",
   "protocolVersion": 3,
-  "updatedAt": "2026-12-17 11:02",
+  "updatedAt": "2026-12-17 16:58",
   "logDir": "_ledger-log",
-  "revision": 522
+  "revision": 525
 }

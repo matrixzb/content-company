@@ -1,0 +1,28 @@
+{
+  "slug": "letterer",
+  "name": "字形对白（漫画）",
+  "kind": "expert",
+  "expert_source": "custom-043401b3",
+  "stage": "lettering",
+  "gate": "G-script",
+  "human_required": false,
+  "tools_allow": [
+    "read",
+    "glob",
+    "grep",
+    "write",
+    "edit"
+  ],
+  "output_contract": {
+    "kind": "file",
+    "paths": [
+      "lettering/*.md"
+    ],
+    "must_answer": [
+      "气泡文案（台词、说话人、阅读顺序）",
+      "气泡位置标注（不压脸/不压关键动作）",
+      "拟声字效与字体/出血留白；条漫竖滑的分屏断句"
+    ]
+  },
+  "notes": "编成：常驻（comic 线 C7 对白气泡与字效，§10.6）；影像线 post-editor 不管这个。§10.0-③ 三件套声明：可写目录 = lettering/*.md（气泡文案与位置标注，output_contract.paths 唯一写域）；可调工具 = 仅 read/glob/grep/write/edit（零生成、零发布——发布类工具绝不进白名单，发布权只在 publisher-tool 的 G7 人工闸）；受闸约束 = G-script（气泡文案是剧本台词的视觉延伸，剧本未过出品人闸不得进气泡；C 岗复核归编剧）。字形产物不得改动剧本台词，要改词打回 C4 修剧本。"
+}

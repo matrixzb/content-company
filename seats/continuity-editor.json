@@ -4,6 +4,7 @@
   "kind": "expert",
   "expert_source": "custom-1811a104",
   "stage": "verify",
+  "line_stages": {"comic": ["qc"]},
   "gate": "G3-continuity",
   "human_required": false,
   "tools_allow": ["read", "glob", "grep", "write", "edit", "present"],
