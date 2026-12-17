@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const VIEW_IDS = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'progress', 'costs', 'gates', 'comic'];
+const VIEW_IDS = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'progress', 'costs', 'gates', 'comic', 'art'];
 const BUILD_TAG = 'cc-workbench-20261217b';
 const PANEL_PATH = new URL('../client/panel.js', import.meta.url);
 const INDEX_PATH = new URL('../index.js', import.meta.url);
@@ -55,7 +55,7 @@ function loadPanel({ preseed } = {}) {
   return { win, mod, ReactStub, panelSrc };
 }
 
-test('V1 factory 跑完不抛，16 个视图（M0–M11+progress+costs+gates+comic）全部注册进 __DSH_CC_VIEWS__', () => {
+test('V1 factory 跑完不抛，17 个视图（M0–M11+progress+costs+gates+comic+art）全部注册进 __DSH_CC_VIEWS__', () => {
   const { win } = loadPanel();
   const reg = win.__DSH_CC_VIEWS__;
   assert.ok(reg, 'factory 执行后应自注册 __DSH_CC_VIEWS__');

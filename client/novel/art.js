@@ -4,9 +4,11 @@
  * 来源：dsh-novel-workbench lib/client.js 立绘区（:5085-5179 逻辑 / :5806-5914 UI）内收，
  * 服务端动作已由 lib/novel/portraits.js 提供（portraits.list/save/delete）。
  *
- * ⚠️ 约定（lead m00168）：
- *   - 本文件只交付 create(ui)，**不自行注册**视图——注册进 VIEW_COMPONENTS /
- *     __DSH_CC_VIEWS__ 由 lead 收口做。宿主可用 window.__DSH_CC_ART__ 拿到 create。
+ * ⚠️ 状态（12-18 收口）：本视图已内联进 client/panel.js（ArtWorkbenchView，注册进
+ *   VIEW_COMPONENTS['art']＋NAV），运行时以 panel.js 内联版为准，本文件留档参考。
+ *   ★ 内联版传输走 call('novel/api')（CC novel 端点 /api/content-company/novel/api），
+ *     非 studioCall（那是 /novel-studio/api/ 工坊端点）——portraits.* 合进的是 CC novel 端点。
+ *   原约定（lead m00168）：本文件只交付 create(ui)，不自行注册视图。宿主可用 window.__DSH_CC_ART__ 拿到 create。
  *   - ui 契约沿用 client/views/*.js：create(ui) 收 {React, h, NS, t, toast, report}，
  *     返回 {id, label, render}；render(props) 的 props 与 panel.js 内联视图同构
  *     （{work, operator, refresh, toast, tick, active}）。

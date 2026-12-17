@@ -91,6 +91,7 @@ window.__ModuleLoader__.load({
         worksTitle: '作品列表', noWorks: '尚未登记作品（works 表为空）', newWork: '开新书',
         workName: '作品名', projectDir: '项目目录（缺省 worksRoot/<id>）', create: '创建', selectWork: '选为当前',
         lineLabel: '制作线', lineNovel: '网文线', lineVideo: '视频线', lineComic: '漫画线',
+        artTab: '插图链', artTitle: '插图链 · 角色立绘', artCardPath: '角色卡路径（.json，作品目录内）', artCardPathPh: '人物/角色A.json', artLoad: '加载', artUpload: '上传立绘…', artUploadHint: '选图片文件 → 落进卡片「立绘」字段（png/jpg/webp/gif/avif，≤12MB）', artDelete: '删', artDeleteConfirm: '确定删这张？（删除即备份到 备份/立绘/，不是真删）', artEmpty: '还没有立绘：填卡片路径加载，或直接上传。', artNoWork: '先在工作台顶栏选一个作品。', artOthers: '目录里还有 {n} 张图没挂到这张卡。', artBusy: '处理中…', artBackedUp: '已备份到 {p}', artCard: '角色卡',
         // M2 流水线
         pipelineTitle: '流水线总览（题材→大纲→章节→修订→发布）', focusMissing: '缺失前置', pendingCount: '待拍板',
         stageLockedHint: '题材未确定，本段锁定——topics/confirm 是唯一解锁点',
@@ -193,6 +194,7 @@ window.__ModuleLoader__.load({
         worksTitle: 'Works', noWorks: 'No works registered', newWork: 'New work',
         workName: 'Work name', projectDir: 'Project dir (default worksRoot/<id>)', create: 'Create', selectWork: 'Select',
         lineLabel: 'Line', lineNovel: 'Novel', lineVideo: 'Video', lineComic: 'Comic',
+        artTab: 'Art', artTitle: 'Illustration chain · portraits', artCardPath: 'Character card path (.json, in work dir)', artCardPathPh: 'characters/A.json', artLoad: 'Load', artUpload: 'Upload portrait…', artUploadHint: 'Pick an image → lands in the card portrait field (png/jpg/webp/gif/avif, ≤12MB)', artDelete: 'Delete', artDeleteConfirm: 'Delete this? (moves to backup/portraits/, not a true delete)', artEmpty: 'No portraits yet: enter a card path or upload.', artNoWork: 'Select a work in the top bar first.', artOthers: '{n} more image(s) in dir not attached to this card.', artBusy: 'Working…', artBackedUp: 'Backed up to {p}', artCard: 'Card',
         pipelineTitle: 'Pipeline (topic → outline → chapters → revision → publish)', focusMissing: 'Missing inputs', pendingCount: 'Pending',
         stageLockedHint: 'Topic not confirmed — this stage is locked; topics/confirm is the only unlock point',
         statusNotStarted: 'not started', statusActive: 'active', statusWaiting: 'waiting decision', statusFinalized: 'finalized',
@@ -470,7 +472,7 @@ window.__ModuleLoader__.load({
 
     const NAV = [
       ['M1', 'm1'], ['M2', 'm2'], ['M3', 'm3'], ['M4', 'm4'], ['M5', 'm5'], ['M6', 'm6'],
-      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['comic', 'comicTab'],
+      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['comic', 'comicTab'], ['art', 'artTab'],
     ];
 
     function ShellView() {
@@ -2065,11 +2067,119 @@ window.__ModuleLoader__.load({
     // 注册表（契约测试锚点：window.__DSH_CC_VIEWS__ 含 M0–M11；宿主注入版优先）
     // ─────────────────────────────────────────────────────────────────────
 
+    // ── P2 · 插图链视图（内联自 client/novel/art.js；portraits.* 经 call('novel/api') 走 CC novel 端点，非 studioCall）
+    const ART_EXTS = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif'];
+    const ART_MAX_BYTES = 12 * 1024 * 1024;
+
+    function ArtWorkbenchView(props) {
+      const { t, work, toast, refresh } = props;
+      const [cardPath, setCardPath] = React.useState('');
+      const [data, setData] = React.useState(null);
+      const [err, setErr] = React.useState('');
+      const [busy, setBusy] = React.useState(false);
+      const fileRef = React.useRef(null);
+
+      const tr = (key, vars) => {
+        let s = t(key) || key;
+        if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace('{' + k + '}', String(v));
+        return s;
+      };
+      const novelCall = (action, body) => call('novel/api', { a: action, ...(body || {}) });
+
+      const load = React.useCallback(async (path) => {
+        if (!work) return;
+        const p = String(path || '').trim();
+        if (!p) { setErr(''); setData(null); return; }
+        setBusy(true); setErr('');
+        try {
+          setData(await novelCall('portraits.list', { work, path: p }));
+        } catch (e) {
+          setData(null); setErr(e.message);
+          report('art:list:fail', e.message);
+        } finally { setBusy(false); }
+      }, [work]);
+
+      React.useEffect(() => {
+        const timer = setTimeout(() => { load(cardPath); }, 300);
+        return () => clearTimeout(timer);
+      }, [cardPath, load, props.tick]);
+
+      const doUpload = (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file || !work) return;
+        const low = file.name.toLowerCase();
+        if (!ART_EXTS.some((x) => low.endsWith(x)) || file.size > ART_MAX_BYTES) { toast(tr('artUploadHint'), 'error'); return; }
+        const reader = new FileReader();
+        reader.onload = async () => {
+          setBusy(true); setErr('');
+          try {
+            const res = await novelCall('portraits.save', { work, path: cardPath, name: file.name, data: String(reader.result) });
+            toast(`${tr('artCard')}: ${res.file}`, 'ok');
+            await load(cardPath);
+            if (typeof refresh === 'function') refresh();
+          } catch (e) {
+            setErr(e.message); toast(`portraits.save · ${e.message}`, 'error');
+            report('art:save:fail', e.message);
+          } finally { setBusy(false); }
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const doDelete = async (file) => {
+        if (!work) return;
+        if (typeof window !== 'undefined' && window.confirm && !window.confirm(tr('artDeleteConfirm'))) return;
+        setBusy(true); setErr('');
+        try {
+          const res = await novelCall('portraits.delete', { work, path: cardPath, file });
+          toast(tr('artBackedUp', { p: res.backup }), 'ok');
+          await load(cardPath);
+          if (typeof refresh === 'function') refresh();
+        } catch (e) {
+          setErr(e.message); toast(`portraits.delete · ${e.message}`, 'error');
+          report('art:delete:fail', e.message);
+        } finally { setBusy(false); }
+      };
+
+      if (!work) return h('div', { className: `${NS}-view` }, h('h3', null, tr('artTitle')), h('p', { className: `${NS}-empty` }, tr('artNoWork')));
+
+      const items = (data && data.items) || [];
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, tr('artTitle')),
+        h('div', { className: `${NS}-form` },
+          h('input', {
+            className: `${NS}-input`, type: 'text', value: cardPath,
+            placeholder: tr('artCardPathPh'), 'aria-label': tr('artCardPath'),
+            onChange: (e) => setCardPath(e.target.value),
+          }),
+          h('button', { className: `${NS}-primary`, disabled: busy || !cardPath.trim(), onClick: () => load(cardPath) }, tr('artLoad')),
+          h('button', { className: `${NS}-primary`, disabled: busy || !cardPath.trim(), onClick: () => fileRef.current && fileRef.current.click() }, tr('artUpload')),
+          h('input', { ref: fileRef, type: 'file', accept: ART_EXTS.join(','), hidden: true, onChange: doUpload })),
+        h('p', { className: `${NS}-muted` }, tr('artUploadHint')),
+        err ? h('p', { className: `${NS}-error` }, `${tr('artTitle')}: ${err}`) : null,
+        busy ? h('p', { className: `${NS}-muted` }, tr('artBusy')) : null,
+        data && items.length
+          ? h('div', { className: `${NS}-card-grid` }, items.map((it) => h('div', { key: it.file, className: `${NS}-card` },
+            h('img', { src: it.dataUrl, alt: it.file, width: 160, loading: 'lazy' }),
+            h('div', { className: `${NS}-card-head` },
+              h('b', null, it.file),
+              h('span', { className: `${NS}-badge` }, `${Math.max(1, Math.round(it.bytes / 1024))} KB`)),
+            h('div', { className: `${NS}-actions` },
+              h('button', { className: `${NS}-link`, disabled: busy, onClick: () => doDelete(it.file) }, tr('artDelete'))))))
+          : h('p', { className: `${NS}-empty` }, tr('artEmpty')),
+        data && data.othersCount
+          ? h('p', { className: `${NS}-muted` }, tr('artOthers', { n: data.othersCount }))
+          : null,
+        data ? h('p', { className: `${NS}-foot` },
+          `${tr('artCard')}: ${data.rel || cardPath} · ${tr('artCard')}: ${data.field || '—'}`) : null);
+    }
+
     const VIEW_COMPONENTS = {
       M1: WorksView, M2: OverviewView, M3: TopicsView, M4: RecruitView, M5: FlowView,
       M6: BoardView, M7: SeatsWorkbenchView, M8: DiscussView, M9: DecisionView,
       M10: StudioView, M11: SwitchBarView, progress: ProgressView, costs: CostsView, gates: GatesView,
       comic: ComicWorkbenchView,
+      art: ArtWorkbenchView,
     };
 
     const INLINE_VIEWS = { M0: ShellView, ...VIEW_COMPONENTS };
