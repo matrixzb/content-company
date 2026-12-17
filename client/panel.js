@@ -115,6 +115,46 @@ window.__ModuleLoader__.load({
         boardTitle: '任务看板（tasks 表；台账统一走 stage_log）',
         colTodo: '待认', colClaimed: '在办', colDone: '已完工',
         claim: '认领', assign: '指派', done: '完工', seatPh: '席位', noTasks: '没有任务卡', unit: '单元',
+        // P2 章节看板（board.js 内联，zh 与 BOARD_LABELS 同值）
+        chapterBoardTitle: '章节看板',
+        boardNoWork: '先在工作台顶栏选一个作品。',
+        boardBusy: '处理中…',
+        boardChipTotal: '{n} 章',
+        boardChipWritten: '已写 {n}',
+        boardChipChars: '{n} 字',
+        boardChipSumMissing: '缺总结 {n}',
+        boardFilterAll: '全部',
+        boardFilterMissingText: '缺正文',
+        boardFilterMissingSum: '缺总结',
+        boardColChapter: '章',
+        boardColTitle: '标题',
+        boardColChars: '字数',
+        boardColStatus: '状态',
+        boardColOps: '操作',
+        boardHasText: '有正文',
+        boardNoText: '缺正文',
+        boardHasSum: '有总结',
+        boardNoSum: '缺总结',
+        boardEdit: '编辑',
+        boardShowSum: '看总结',
+        boardHideSum: '收起总结',
+        boardEmpty: '还没有章节。',
+        boardEditTitle: '第{n}章 · {title}',
+        boardSegs: '{n} 段',
+        boardDirty: '● 未保存',
+        boardClean: '已保存',
+        boardBack: '返回',
+        boardSave: '保存',
+        boardSaved: '已保存',
+        boardBackedUp: '已备份到 {p}',
+        boardDirtyConfirm: '有未保存的改动，确定不保存就离开？',
+        boardOverwriteConfirm: '将覆盖已有正文（服务端会先备份原稿），确定继续？',
+        boardSumTitle: '第{n}章 剧情总结',
+        boardSumMissing: '这章还没有总结。',
+        boardSumSave: '存总结',
+        boardSumClose: '收起',
+        boardSumOverwriteConfirm: '将覆盖已有总结（旧稿会先备份），确定继续？',
+        boardSumSaved: '总结已存',
         // M7 岗位
         seatsTitle: '岗位工作台', noSeats: '没有席位', problems: '校验问题', queue: '队列',
         handoffs: '派工', writeAuthority: '写权', onDemand: '按需岗',
@@ -213,6 +253,46 @@ window.__ModuleLoader__.load({
         boardTitle: 'Task board (tasks table; ledger all goes to stage_log)',
         colTodo: 'To claim', colClaimed: 'Claimed', colDone: 'Done',
         claim: 'Claim', assign: 'Assign', done: 'Done', seatPh: 'Seat', noTasks: 'No task cards', unit: 'unit',
+        // P2 chapter board (inlined from board.js)
+        chapterBoardTitle: 'Chapter board',
+        boardNoWork: 'Pick a work in the top bar first.',
+        boardBusy: 'Working…',
+        boardChipTotal: '{n} chapters',
+        boardChipWritten: '{n} written',
+        boardChipChars: '{n} chars',
+        boardChipSumMissing: '{n} missing summaries',
+        boardFilterAll: 'All',
+        boardFilterMissingText: 'Missing text',
+        boardFilterMissingSum: 'Missing summary',
+        boardColChapter: 'Ch',
+        boardColTitle: 'Title',
+        boardColChars: 'Chars',
+        boardColStatus: 'Status',
+        boardColOps: 'Actions',
+        boardHasText: 'Has text',
+        boardNoText: 'No text',
+        boardHasSum: 'Has summary',
+        boardNoSum: 'No summary',
+        boardEdit: 'Edit',
+        boardShowSum: 'View summary',
+        boardHideSum: 'Hide summary',
+        boardEmpty: 'No chapters yet.',
+        boardEditTitle: 'Ch.{n} · {title}',
+        boardSegs: '{n} paragraphs',
+        boardDirty: '● Unsaved',
+        boardClean: 'Saved',
+        boardBack: 'Back',
+        boardSave: 'Save',
+        boardSaved: 'Saved',
+        boardBackedUp: 'Backed up to {p}',
+        boardDirtyConfirm: 'You have unsaved changes. Leave without saving?',
+        boardOverwriteConfirm: 'This will overwrite the existing text (the server backs up the original first). Continue?',
+        boardSumTitle: 'Ch.{n} plot summary',
+        boardSumMissing: 'No summary for this chapter yet.',
+        boardSumSave: 'Save summary',
+        boardSumClose: 'Close',
+        boardSumOverwriteConfirm: 'This will overwrite the existing summary (the old one is backed up first). Continue?',
+        boardSumSaved: 'Summary saved',
         seatsTitle: 'Seat workbench', noSeats: 'No seats', problems: 'Problems', queue: 'Queue',
         handoffs: 'Dispatches', writeAuthority: 'Write scope', onDemand: 'On-demand',
         discussTitle: 'Internal discussions', newDiscussion: 'New discussion', discTopic: 'Topic',
@@ -472,7 +552,7 @@ window.__ModuleLoader__.load({
 
     const NAV = [
       ['M1', 'm1'], ['M2', 'm2'], ['M3', 'm3'], ['M4', 'm4'], ['M5', 'm5'], ['M6', 'm6'],
-      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['comic', 'comicTab'], ['art', 'artTab'],
+      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['comic', 'comicTab'], ['art', 'artTab'], ['board', 'tabBoard'],
     ];
 
     function ShellView() {
@@ -2174,12 +2254,266 @@ window.__ModuleLoader__.load({
           `${tr('artCard')}: ${data.rel || cardPath} · ${tr('artCard')}: ${data.field || '—'}`) : null);
     }
 
+    // ── P2 章节看板（内联自 client/novel/board.js，lead 收口进工厂闭包） ──────────────
+    // 兜底文案：DICT 为准，这里只是 t() 缺键/返空时的回落；标题键用 chapterBoardTitle 避开 M6 boardTitle。
+    const BOARD_LABELS = {
+      chapterBoardTitle: '章节看板',
+      boardNoWork: '先在工作台顶栏选一个作品。',
+      boardBusy: '处理中…',
+      boardChipTotal: '{n} 章',
+      boardChipWritten: '已写 {n}',
+      boardChipChars: '{n} 字',
+      boardChipSumMissing: '缺总结 {n}',
+      boardFilterAll: '全部',
+      boardFilterMissingText: '缺正文',
+      boardFilterMissingSum: '缺总结',
+      boardColChapter: '章',
+      boardColTitle: '标题',
+      boardColChars: '字数',
+      boardColStatus: '状态',
+      boardColOps: '操作',
+      boardHasText: '有正文',
+      boardNoText: '缺正文',
+      boardHasSum: '有总结',
+      boardNoSum: '缺总结',
+      boardEdit: '编辑',
+      boardShowSum: '看总结',
+      boardHideSum: '收起总结',
+      boardEmpty: '还没有章节。',
+      boardEditTitle: '第{n}章 · {title}',
+      boardSegs: '{n} 段',
+      boardDirty: '● 未保存',
+      boardClean: '已保存',
+      boardBack: '返回',
+      boardSave: '保存',
+      boardSaved: '已保存',
+      boardBackedUp: '已备份到 {p}',
+      boardDirtyConfirm: '有未保存的改动，确定不保存就离开？',
+      boardOverwriteConfirm: '将覆盖已有正文（服务端会先备份原稿），确定继续？',
+      boardSumTitle: '第{n}章 剧情总结',
+      boardSumMissing: '这章还没有总结。',
+      boardSumSave: '存总结',
+      boardSumClose: '收起',
+      boardSumOverwriteConfirm: '将覆盖已有总结（旧稿会先备份），确定继续？',
+      boardSumSaved: '总结已存',
+    };
+
+    function ChapterBoardView(props) {
+      const { t, work, toast, refresh } = props;
+      const rep = (key, message) => report(key, message);
+      const [list, setList] = React.useState(null);
+      const [filter, setFilter] = React.useState('all');
+      const [detail, setDetail] = React.useState(null);
+      const [editText, setEditText] = React.useState('');
+      const [savedText, setSavedText] = React.useState('');
+      const [sum, setSum] = React.useState(null);
+      const [sumText, setSumText] = React.useState('');
+      const [busy, setBusy] = React.useState(false);
+      const [err, setErr] = React.useState('');
+
+      const tr = (key, vars) => {
+        let s = typeof t === 'function' ? t(key) : null;
+        if (typeof s !== 'string' || s === '') s = BOARD_LABELS[key] || key;
+        if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace('{' + k + '}', String(v));
+        return s;
+      };
+      const novelCall = (action, body) => call('novel/api', { a: action, ...(body || {}) });
+      const say = (msg, kind) => {
+        if (typeof toast === 'function') toast(msg, kind);
+      };
+      const confirmDanger = (msg) =>
+        typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm(msg) : true;
+      const isDirty = () => detail !== null && editText !== savedText;
+
+      const loadList = React.useCallback(async () => {
+        if (!work) return;
+        setBusy(true); setErr('');
+        try {
+          setList(await novelCall('chapter.list', { work }));
+        } catch (e) {
+          setList(null); setErr(e.message); rep('board:list:fail', e.message);
+        } finally { setBusy(false); }
+      }, [work]);
+
+      React.useEffect(() => {
+        setDetail(null); setEditText(''); setSavedText(''); setSum(null); setSumText('');
+      }, [work]);
+      React.useEffect(() => { loadList(); }, [loadList, props.tick]);
+
+      const openChapter = async (row) => {
+        if (!work || busy) return;
+        setBusy(true); setErr('');
+        try {
+          const d = await novelCall('chapter.get', { work, chapter: row.chapter });
+          setDetail(d); setEditText(d.text); setSavedText(d.text);
+        } catch (e) {
+          setErr(e.message); rep('board:get:fail', e.message);
+        } finally { setBusy(false); }
+      };
+
+      const backToList = () => {
+        if (isDirty() && !confirmDanger(tr('boardDirtyConfirm'))) return;
+        setDetail(null); setEditText(''); setSavedText('');
+      };
+
+      const saveChapter = async () => {
+        if (!work || !detail || busy || !isDirty()) return;
+        if (savedText.trim() !== '' && !confirmDanger(tr('boardOverwriteConfirm'))) return;
+        setBusy(true); setErr('');
+        try {
+          const res = await novelCall('chapter.save', { work, chapter: detail.chapter, text: editText });
+          setSavedText(editText);
+          say(`${tr('boardSaved')} · ${res.chars} ${tr('boardColChars')} · ${tr('boardBackedUp', { p: res.backup })}`, 'ok');
+          await loadList();
+          if (typeof refresh === 'function') refresh();
+        } catch (e) {
+          setErr(e.message); say(`chapter.save · ${e.message}`, 'error'); rep('board:save:fail', e.message);
+        } finally { setBusy(false); }
+      };
+
+      const openSummary = async (row) => {
+        if (!work || busy) return;
+        if (sum && sum.chapter === row.chapter) { setSum(null); setSumText(''); return; }
+        setBusy(true); setErr('');
+        try {
+          const s = await novelCall('chapter.summary', { work, chapter: row.chapter });
+          setSum(s); setSumText(s.exists ? s.text : '');
+        } catch (e) {
+          setSum(null); setErr(e.message); rep('board:summary:fail', e.message);
+        } finally { setBusy(false); }
+      };
+
+      const saveSummary = async () => {
+        if (!work || !sum || busy) return;
+        if (sum.exists && sumText !== sum.text && !confirmDanger(tr('boardSumOverwriteConfirm'))) return;
+        setBusy(true); setErr('');
+        try {
+          const res = await novelCall('chapter.summary', { work, chapter: sum.chapter, text: sumText });
+          say(`${tr('boardSumSaved')}${res.backup ? ' · ' + tr('boardBackedUp', { p: res.backup }) : ''}`, 'ok');
+          setSum(await novelCall('chapter.summary', { work, chapter: sum.chapter }));
+          await loadList();
+          if (typeof refresh === 'function') refresh();
+        } catch (e) {
+          setErr(e.message); say(`chapter.summary · ${e.message}`, 'error'); rep('board:summary:fail', e.message);
+        } finally { setBusy(false); }
+      };
+
+      if (!work) {
+        return h('div', { className: `${NS}-view` },
+          h('h3', null, tr('chapterBoardTitle')),
+          h('p', { className: `${NS}-empty` }, tr('boardNoWork')));
+      }
+
+      const rowsAll = (list && list.chapters) || [];
+      const totals = (list && list.totals) || null;
+      const sumMissing = rowsAll.filter((r) => !(r.summary && r.summary.exists)).length;
+      const rows = rowsAll.filter((r) => {
+        if (filter === 'missingText') return !(r.chars > 0);
+        if (filter === 'missingSum') return !(r.summary && r.summary.exists);
+        return true;
+      });
+
+      function r_hasText(r) { return r.chars > 0; }
+      function r_hasSum(r) { return Boolean(r.summary && r.summary.exists); }
+
+      const sumPanel = sum
+        ? h('div', { className: `${NS}-card` },
+          h('div', { className: `${NS}-card-head` },
+            h('b', null, tr('boardSumTitle', { n: sum.chapter })),
+            h('span', { className: `${NS}-muted` }, sum.path || ''),
+            h('button', { className: `${NS}-link`, onClick: () => { setSum(null); setSumText(''); } }, tr('boardSumClose'))),
+          h('div', null,
+            sum.exists ? null : h('p', { className: `${NS}-empty` }, tr('boardSumMissing')),
+            h('textarea', {
+              className: `${NS}-pre`, rows: 6, value: sumText,
+              'aria-label': tr('boardSumTitle', { n: sum.chapter }),
+              onChange: (e) => setSumText(e.target.value),
+            }),
+            h('div', { className: `${NS}-actions` },
+              h('button', {
+                className: `${NS}-primary`,
+                disabled: busy || (sum.exists && sumText === sum.text) || sumText.trim() === '',
+                onClick: saveSummary,
+              }, tr('boardSumSave')))))
+        : null;
+
+      if (detail) {
+        return h('div', null,
+          h('div', { className: `${NS}-view` },
+            h('h3', null, tr('boardEditTitle', { n: detail.chapter, title: detail.title || '' })),
+            h('div', { className: `${NS}-card-head` },
+              isDirty()
+                ? h('span', { className: `${NS}-pill ${NS}-warn` }, tr('boardDirty'))
+                : h('span', { className: `${NS}-pill ${NS}-ok` }, tr('boardClean')),
+              h('span', { className: `${NS}-muted` }, `${detail.chars} ${tr('boardColChars')} · ${tr('boardSegs', { n: detail.segments })}`),
+              h('button', { className: `${NS}-link`, disabled: busy, onClick: backToList }, tr('boardBack')),
+              h('button', { className: `${NS}-primary`, disabled: busy || !isDirty(), onClick: saveChapter }, tr('boardSave'))),
+            h('textarea', {
+              className: `${NS}-pre`, rows: 18, value: editText,
+              'aria-label': tr('boardEditTitle', { n: detail.chapter, title: detail.title || '' }),
+              onChange: (e) => setEditText(e.target.value),
+            })),
+          sumPanel);
+      }
+
+      return h('div', null,
+        h('div', { className: `${NS}-view` },
+          h('h3', null, tr('chapterBoardTitle')),
+          totals
+            ? h('div', { className: `${NS}-track` },
+              h('span', { className: `${NS}-badge` }, tr('boardChipTotal', { n: totals.chapters })),
+              h('span', { className: `${NS}-badge` }, tr('boardChipWritten', { n: totals.written })),
+              h('span', { className: `${NS}-badge` }, tr('boardChipChars', { n: totals.chars })),
+              h('span', { className: `${NS}-badge` }, tr('boardChipSumMissing', { n: sumMissing })))
+            : null,
+          h('div', { className: `${NS}-tabs` },
+            ['all', 'missingText', 'missingSum'].map((f) => h('button', {
+              key: f,
+              className: `${NS}-tab${filter === f ? ' is-now' : ''}`,
+              onClick: () => setFilter(f),
+            }, f === 'all' ? tr('boardFilterAll') : f === 'missingText' ? tr('boardFilterMissingText') : tr('boardFilterMissingSum')))),
+          err ? h('p', { className: `${NS}-error` }, `${tr('chapterBoardTitle')}: ${err}`) : null,
+          busy ? h('p', { className: `${NS}-muted` }, tr('boardBusy')) : null,
+          rows.length
+            ? h('table', { className: `${NS}-cost-table` },
+              h('thead', null, h('tr', null,
+                h('th', null, tr('boardColChapter')),
+                h('th', null, tr('boardColTitle')),
+                h('th', null, tr('boardColChars')),
+                h('th', null, tr('boardColStatus')),
+                h('th', null, tr('boardColOps')))),
+              h('tbody', null, rows.map(renderRow)))
+            : h('p', { className: `${NS}-empty` }, list ? tr('boardEmpty') : tr('boardBusy'))),
+        sumPanel);
+
+      function renderRow(r) {
+        return h('tr', { key: r.chapter },
+          h('td', null, String(r.chapter)),
+          h('td', null, r.title || r.file || '—'),
+          h('td', null, String(r.chars || 0)),
+          h('td', null, statusChipsFor(r)),
+          h('td', null, h('div', { className: `${NS}-actions` },
+            h('button', { className: `${NS}-link`, disabled: busy, onClick: () => openChapter(r) }, tr('boardEdit')),
+            h('button', { className: `${NS}-link`, disabled: busy, onClick: () => openSummary(r) },
+              sum && sum.chapter === r.chapter ? tr('boardHideSum') : tr('boardShowSum')))));
+      }
+
+      function statusChipsFor(r) {
+        return h('div', { className: `${NS}-track` },
+          r_hasText(r) ? h('span', { className: `${NS}-pill ${NS}-ok` }, tr('boardHasText'))
+                       : h('span', { className: `${NS}-pill ${NS}-warn` }, tr('boardNoText')),
+          r_hasSum(r) ? h('span', { className: `${NS}-pill ${NS}-ok` }, tr('boardHasSum'))
+                      : h('span', { className: `${NS}-pill ${NS}-warn` }, tr('boardNoSum')));
+      }
+    }
+
     const VIEW_COMPONENTS = {
       M1: WorksView, M2: OverviewView, M3: TopicsView, M4: RecruitView, M5: FlowView,
       M6: BoardView, M7: SeatsWorkbenchView, M8: DiscussView, M9: DecisionView,
       M10: StudioView, M11: SwitchBarView, progress: ProgressView, costs: CostsView, gates: GatesView,
       comic: ComicWorkbenchView,
       art: ArtWorkbenchView,
+      board: ChapterBoardView,
     };
 
     const INLINE_VIEWS = { M0: ShellView, ...VIEW_COMPONENTS };
