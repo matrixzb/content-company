@@ -229,6 +229,16 @@ window.__ModuleLoader__.load({
         libBindTo: '归到', libBind: '归类', libBound: '已归类',
         libMoveTo: '移到', libMove: '移动', libMoved: '已移动',
         libReload: '重读',
+        draftTitle: '抽卡合稿', draftNoWork: '先在工作台顶栏选一个作品。', draftBusy: '处理中…',
+        draftEmpty: '还没有候选稿。候选稿由章节写作产生——先去写一章，或检查作品目录。',
+        draftChapter: '第{n}章', draftCharsUnit: '字', draftPicked: '勾 {n} 段',
+        draftPickCandidate: '点左边的候选稿，读取段落。',
+        draftPickAll: '全勾', draftPickNone: '全不勾', draftMerge: '合稿到正文',
+        draftMergeConfirm: '把本章勾选的段合并写入正文（已有正文会先备份），确定？',
+        draftMerged: '已合稿到正文：{path}（{picked} 段 / {chars} 字）',
+        draftMergedNew: '（新建章）', draftBackup: '，旧稿已备份 {backup}',
+        draftDeleteSel: '删勾选的候选稿', draftDeleteConfirm: '把勾选的候选稿移入回收站？（可找回）',
+        draftDeleted: '已删 {moved} 篇（失败 {failed}）',
       },
       en: {
         title: 'Novel Workbench', entryLabel: 'Novel Workbench',
@@ -400,6 +410,16 @@ window.__ModuleLoader__.load({
         libBindTo: 'Bind to', libBind: 'Bind', libBound: 'Bound',
         libMoveTo: 'Move to', libMove: 'Move', libMoved: 'Moved',
         libReload: 'Reload',
+        draftTitle: 'Draft cards', draftNoWork: 'Pick a work in the top bar first.', draftBusy: 'Working…',
+        draftEmpty: 'No candidate drafts yet. Drafts come from chapter writing — write a chapter first, or check the work dir.',
+        draftChapter: 'Chapter {n}', draftCharsUnit: ' chars', draftPicked: '{n} picked',
+        draftPickCandidate: 'Pick a candidate draft on the left to read its segments.',
+        draftPickAll: 'Pick all', draftPickNone: 'Clear picks', draftMerge: 'Merge to text',
+        draftMergeConfirm: "Merge this chapter's picked segments into the text (existing text is backed up first). Continue?",
+        draftMerged: 'Merged to text: {path} ({picked} segments / {chars} chars)',
+        draftMergedNew: ' (new chapter)', draftBackup: ', old copy backed up {backup}',
+        draftDeleteSel: 'Delete selected drafts', draftDeleteConfirm: 'Move selected drafts to trash? (recoverable)',
+        draftDeleted: 'Deleted {moved} (failed {failed})',
       },
     };
 
@@ -630,6 +650,7 @@ window.__ModuleLoader__.load({
     const NAV = [
       ['M1', 'm1'], ['M2', 'm2'], ['M3', 'm3'], ['M4', 'm4'], ['M5', 'm5'], ['M6', 'm6'],
       ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['comic', 'comicTab'], ['art', 'artTab'], ['board', 'tabBoard'],
+      ['draft', 'tabDraft'],
       ['library', 'tabLibrary'],
     ];
 
@@ -2585,6 +2606,194 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // ── P2 · 抽卡合稿视图（契约源自 lib/novel/drafts.js；drafts.*/draft.* 经 call('novel/api') 走 CC novel 端点，非 studioCall）
+    // 三态语义：mark＝👍👎 单段评级（只喂偏好档案）；pick＝进合稿勾选（合稿材料唯一来源）；merge＝确定性拼接勾选段。
+    // 兜底文案：DICT 为准，这里只是 t() 缺键/返空时的回落。
+    const DRAFT_LABELS = {
+      draftTitle: '抽卡合稿', draftNoWork: '先在工作台顶栏选一个作品。', draftBusy: '处理中…',
+      draftEmpty: '还没有候选稿。', draftChapter: '第{n}章', draftCharsUnit: '字', draftPicked: '勾 {n} 段',
+      draftPickCandidate: '点左边的候选稿，读取段落。',
+      draftPickAll: '全勾', draftPickNone: '全不勾', draftMerge: '合稿到正文',
+      draftMergeConfirm: '把本章勾选的段合并写入正文（已有正文会先备份），确定？',
+      draftMerged: '已合稿到正文：{path}（{picked} 段 / {chars} 字）',
+      draftMergedNew: '（新建章）', draftBackup: '，旧稿已备份 {backup}',
+      draftDeleteSel: '删勾选的候选稿', draftDeleteConfirm: '把勾选的候选稿移入回收站？',
+      draftDeleted: '已删 {moved} 篇（失败 {failed}）',
+    };
+
+    function DraftView(props) {
+      const { t, work, toast, refresh } = props;
+      const tr = (key, vars) => {
+        let s = typeof t === 'function' ? t(key) : null;
+        if (typeof s !== 'string' || s === '') s = DRAFT_LABELS[key] || key;
+        if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace('{' + k + '}', String(v));
+        return s;
+      };
+      const novelCall = (action, body) => call('novel/api', { a: action, ...(body || {}) });
+      const rep = (key, message) => report(key, message);
+      const say = (msg, kind) => { if (typeof toast === 'function') toast(msg, kind); };
+      const confirmDanger = (msg) =>
+        typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm(msg) : true;
+
+      const [list, setList] = React.useState(null);
+      const [chapter, setChapter] = React.useState(0);
+      const [name, setName] = React.useState('');
+      const [draft, setDraft] = React.useState(null);
+      const [busy, setBusy] = React.useState(false);
+      const [err, setErr] = React.useState('');
+      const [sel, setSel] = React.useState({});
+
+      const loadList = React.useCallback(async () => {
+        if (!work) return;
+        setBusy(true); setErr('');
+        try { setList(await novelCall('drafts.list', { work })); }
+        catch (e) { setList(null); setErr(e.message); rep('draft:list:fail', e.message); }
+        finally { setBusy(false); }
+      }, [work]);
+
+      const loadDraft = React.useCallback(async (ch, nm) => {
+        if (!work || !ch || !nm) { setDraft(null); return; }
+        setBusy(true); setErr('');
+        try { setDraft(await novelCall('draft.read', { work, chapter: ch, name: nm })); }
+        catch (e) { setDraft(null); setErr(e.message); rep('draft:read:fail', e.message); }
+        finally { setBusy(false); }
+      }, [work]);
+
+      React.useEffect(() => { setChapter(0); setName(''); setDraft(null); setSel({}); }, [work]);
+      React.useEffect(() => { loadList(); }, [loadList, props.tick]);
+      React.useEffect(() => {
+        if (chapter) return;
+        const groups = (list && list.groups) || [];
+        for (const g of groups) {
+          const first = g && g.items && g.items[0];
+          if (g && first) { setChapter(g.chapter); setName(first.name); return; }
+        }
+      }, [list, chapter]);
+      React.useEffect(() => { if (chapter && name) loadDraft(chapter, name); else setDraft(null); }, [chapter, name, loadDraft]);
+
+      const toggleMark = async (index, mark) => {
+        if (!work || busy || !draft) return;
+        const next = draft.segMarks[index] === mark ? undefined : mark;
+        const body = { work, chapter, name, index };
+        if (next) body.mark = next;
+        setBusy(true); setErr('');
+        try {
+          const r = await novelCall('draft.mark', body);
+          setDraft((d) => d && { ...d, segMarks: r.segMarks, goodCount: r.goodCount, badCount: r.badCount });
+        } catch (e) { setErr(e.message); say(`draft.mark · ${e.message}`, 'error'); rep('draft:mark:fail', e.message); }
+        finally { setBusy(false); }
+      };
+
+      const togglePick = async (index) => {
+        if (!work || busy || !draft) return;
+        const picked = !draft.segPicks[index];
+        setBusy(true); setErr('');
+        try {
+          const r = await novelCall('draft.pick', { work, chapter, name, index, picked });
+          setDraft((d) => d && { ...d, segPicks: r.segPicks, pickCount: r.count });
+        } catch (e) { setErr(e.message); say(`draft.pick · ${e.message}`, 'error'); rep('draft:pick:fail', e.message); }
+        finally { setBusy(false); }
+      };
+
+      const pickAll = async (picked) => {
+        if (!work || busy || !draft) return;
+        setBusy(true); setErr('');
+        try {
+          const r = await novelCall('draft.pickAll', { work, chapter, name, picked });
+          setDraft((d) => d && { ...d, segPicks: r.segPicks, pickCount: r.count });
+        } catch (e) { setErr(e.message); say(`draft.pickAll · ${e.message}`, 'error'); rep('draft:pickall:fail', e.message); }
+        finally { setBusy(false); }
+      };
+
+      const doMerge = async () => {
+        if (!work || busy || !chapter) return;
+        if (!confirmDanger(tr('draftMergeConfirm'))) return;
+        setBusy(true); setErr('');
+        try {
+          const r = await novelCall('draft.merge', { work, chapter });
+          const tail = r.created ? tr('draftMergedNew') : tr('draftBackup', { backup: r.backup || '—' });
+          say(tr('draftMerged', { path: r.path, picked: r.picked, chars: r.chars }) + tail, 'ok');
+          await loadList();
+          if (typeof refresh === 'function') refresh();
+        } catch (e) { setErr(e.message); say(`draft.merge · ${e.message}`, 'error'); rep('draft:merge:fail', e.message); }
+        finally { setBusy(false); }
+      };
+
+      const doDelete = async () => {
+        const items = Object.keys(sel).filter((k) => sel[k]).map((nm) => ({ chapter, name: nm }));
+        if (!work || busy || !items.length) return;
+        if (!confirmDanger(tr('draftDeleteConfirm'))) return;
+        setBusy(true); setErr('');
+        try {
+          const r = await novelCall('drafts.delete', { work, items });
+          say(tr('draftDeleted', { moved: r.movedCount, failed: (r.failed || []).length }), 'ok');
+          setSel({}); setName(''); setDraft(null);
+          await loadList();
+          if (typeof refresh === 'function') refresh();
+        } catch (e) { setErr(e.message); say(`drafts.delete · ${e.message}`, 'error'); rep('draft:delete:fail', e.message); }
+        finally { setBusy(false); }
+      };
+
+      if (!work) return h('div', { className: `${NS}-view` }, h('h3', null, tr('draftTitle')), h('p', { className: `${NS}-empty` }, tr('draftNoWork')));
+
+      const groups = (list && list.groups) || [];
+
+      const itemRow = (it) => h('div', { key: it.name, className: `${NS}-draft-item` },
+        h('input', { type: 'checkbox', checked: !!sel[it.name], 'aria-label': it.name, onChange: (e) => setSel((s) => ({ ...s, [it.name]: e.target.checked })) }),
+        h('button', { className: `${NS}-link${it.name === name ? ' is-now' : ''}`, onClick: () => setName(it.name) }, it.name),
+        h('span', { className: `${NS}-badge` }, `${it.chars}${tr('draftCharsUnit')}`));
+
+      const segCard = (seg, i) => h('div', { key: i, className: `${NS}-seg${draft.segMarks[i] === 'good' ? ' is-good' : draft.segMarks[i] === 'bad' ? ' is-bad' : ''}` },
+        h('input', { type: 'checkbox', className: `${NS}-seg-pick`, checked: !!draft.segPicks[i], disabled: busy, 'aria-label': `seg${i}`, onChange: () => togglePick(i) }),
+        h('div', { className: `${NS}-seg-text` }, seg),
+        h('div', { className: `${NS}-seg-ops` },
+          h('button', { className: `${NS}-link`, disabled: busy, title: 'good', onClick: () => toggleMark(i, 'good') }, '👍'),
+          h('button', { className: `${NS}-link`, disabled: busy, title: 'bad', onClick: () => toggleMark(i, 'bad') }, '👎')));
+
+      const chapterRow = (g) => {
+        const itemsNode = (g.chapter === chapter && g.items && g.items.length)
+          ? h('div', { className: `${NS}-draft-items` }, g.items.map(itemRow))
+          : null;
+        return h('div', { key: g.chapter, className: `${NS}-draft-chapter${g.chapter === chapter ? ' is-now' : ''}` },
+          h('button', { className: `${NS}-link`, onClick: () => { setChapter(g.chapter); setName(''); setDraft(null); setSel({}); } },
+            tr('draftChapter', { n: g.chapter })),
+          itemsNode);
+      };
+
+      const sideNode = h('div', { className: `${NS}-draft-side` }, groups.map(chapterRow));
+
+      let mainNode;
+      if (draft && draft.name === name) {
+        mainNode = h('div', null,
+          h('div', { className: `${NS}-card-head` },
+            h('b', null, `${tr('draftChapter', { n: chapter })} · ${name}`),
+            h('span', { className: `${NS}-badge` }, tr('draftPicked', { n: draft.pickCount })),
+            h('span', { className: `${NS}-badge` }, `👍 ${draft.goodCount} · 👎 ${draft.badCount}`)),
+          h('div', { className: `${NS}-actions` },
+            h('button', { className: `${NS}-link`, disabled: busy, onClick: () => pickAll(true) }, tr('draftPickAll')),
+            h('button', { className: `${NS}-link`, disabled: busy, onClick: () => pickAll(false) }, tr('draftPickNone')),
+            h('button', { className: `${NS}-primary`, disabled: busy, onClick: doMerge }, tr('draftMerge'))),
+          h('div', { className: `${NS}-draft-segs` }, (draft.segments || []).map(segCard)));
+      } else {
+        mainNode = h('p', { className: `${NS}-empty` }, tr('draftPickCandidate'));
+      }
+
+      const bodyNode = groups.length
+        ? h('div', { className: `${NS}-draft-cols` }, sideNode, mainNode)
+        : h('p', { className: `${NS}-empty` }, tr('draftEmpty'));
+
+      const selNode = Object.keys(sel).some((k) => sel[k])
+        ? h('div', { className: `${NS}-actions` }, h('button', { className: `${NS}-primary`, disabled: busy, onClick: doDelete }, tr('draftDeleteSel')))
+        : null;
+
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, tr('draftTitle')),
+        err ? h('p', { className: `${NS}-error` }, err) : null,
+        busy ? h('p', { className: `${NS}-muted` }, tr('draftBusy')) : null,
+        bodyNode,
+        selNode);
+    }
+
     // ─────────────────────────────────────────────────────────────────────
     // P2 · 成品书库（LibraryView 内联：LearnLibrary + RulesPage + FilesPage）
     // 覆盖 24/28 动作：learn 全 8 ＋ rules 全 7 ＋ file 全 5 ＋ files 4（checklist/dirs/bind/move）。
@@ -3171,6 +3380,7 @@ window.__ModuleLoader__.load({
       comic: ComicWorkbenchView,
       art: ArtWorkbenchView,
       board: ChapterBoardView,
+      draft: DraftView,
       library: LibraryView,
     };
 
@@ -3212,6 +3422,22 @@ window.__ModuleLoader__.load({
 .${NS}-ok{color:#2e7d4f}
 .${NS}-warn{color:#a6611a}
 .${NS}-error{color:#b03a2e}
+.${NS}-draft-cols{display:flex;gap:14px;align-items:flex-start;margin-top:8px}
+.${NS}-draft-side{flex:0 0 230px;max-height:68vh;overflow-y:auto;border-right:1px solid #d8cfbf;padding-right:10px}
+.${NS}-draft-chapter{margin-bottom:4px}
+.${NS}-draft-chapter.is-now>.${NS}-link{font-weight:700;color:#0a6cc2}
+.${NS}-draft-items{margin:2px 0 6px 12px;display:flex;flex-direction:column;gap:3px}
+.${NS}-draft-item{display:flex;align-items:center;gap:6px;font-size:13px}
+.${NS}-draft-item>.${NS}-link{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.${NS}-draft-item>.${NS}-link.is-now{font-weight:700;color:#0a6cc2}
+.${NS}-draft-main{flex:1;min-width:0}
+.${NS}-draft-segs{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.${NS}-seg{display:flex;gap:8px;align-items:flex-start;background:#fffdf8;border:1px solid #d8cfbf;border-left:3px solid #d8cfbf;border-radius:6px;padding:8px 10px}
+.${NS}-seg.is-good{border-left-color:#2e7d4f}
+.${NS}-seg.is-bad{border-left-color:#b03a2e}
+.${NS}-seg-pick{flex:0 0 auto;margin-top:3px}
+.${NS}-seg-text{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+.${NS}-seg-ops{flex:0 0 auto;display:flex;gap:2px}
 .${NS}-seal{border:2px solid #b03a2e;border-radius:6px;color:#b03a2e;font-weight:700;padding:0 6px;transform:rotate(-4deg)}
 .${NS}-focusbar{display:flex;gap:16px;background:#fffdf8;border:1px solid #d8cfbf;border-radius:8px;margin-bottom:10px;padding:8px 12px}
 .${NS}-track{display:flex;gap:8px;flex-wrap:wrap}
