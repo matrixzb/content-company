@@ -230,6 +230,12 @@ test('file.save：新建落盘；覆盖旧件先备份（备份不覆盖）；�
   assert.equal(fs.readFileSync(path.join(bookDir, '新章.md'), 'utf8'), '新内容');
   assert.equal(fs.existsSync(path.join(stateDirOf(bookDir), '备份')), false); // 新建无备份
 
+  // ★ 确定性修 flaky：stampNow（library.js:82）是秒级时间戳，备份名＝「扁平路径＋时间戳」；
+  //   两次覆盖只有落在同一秒才撞名、触发 -2（backupTo，library.js:147）。原测试跨秒边界必红。
+  //   冻结 Date.toISOString 钉死同一秒，确定性走进 -2 分支。
+  const origToISO = Date.prototype.toISOString;
+  Date.prototype.toISOString = () => '2026-01-01T00:00:00.000Z';
+  try {
   // 覆盖 → 备份原稿
   const over = await call('file.save', { work: 'sv', path: '大纲.md', text: '新大纲' }, deps);
   assert.equal(over.saved, true);
@@ -243,6 +249,10 @@ test('file.save：新建落盘；覆盖旧件先备份（备份不覆盖）；�
   const baks2 = fs.readdirSync(bakDir).filter((f) => /大纲\.md/.test(f)).sort();
   assert.ok(baks2.some((f) => /-2\.md$/u.test(f)), `expect -2 backup, got ${baks2}`);
   assert.equal(fs.readFileSync(path.join(bakDir, baks[0]), 'utf8'), '# 大纲\n全书章节骨架。');
+
+  } finally {
+    Date.prototype.toISOString = origToISO;
+  }
 
   await assert.rejects(() => call('file.save', { work: 'sv', path: 'x.md', text: 42 }, deps), /内容必须是字符串/u);
   await assert.rejects(() => call('file.save', { work: 'sv', path: '../x.md', text: 'x' }, deps), /只能读写作品目录里的文件/u);

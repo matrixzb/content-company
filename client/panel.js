@@ -191,6 +191,44 @@ window.__ModuleLoader__.load({
         costsUnavailableNote: '说明', noCosts: '暂无流水',
         pendingRoute: '路由未上线', missingRouteLabel: '缺失路由', viewUnavailable: '该视图不可用',
         gateRefused: '闸未过，操作被拒',
+        // P2 成品书库（LibraryView 内联：入库 + 写作指令 + 设定文件）
+        libTitle: '成品书库', libNoWork: '先在工作台顶栏选一个作品。',
+        libTabLearn: '书库入库', libTabRules: '写作指令', libTabFiles: '设定文件',
+        libConfirmOk: '确定', libConfirmCancel: '取消', libBusy: '处理中…',
+        libUpload: '上传入库…',
+        libUploadHint: '选 .txt 成品小说（≤40MB）：≤2MB 直接入库，更大自动分片上传。',
+        libTxtOnly: '暂只支持 .txt（docx/epub 解析未内收）。',
+        libUploading: '上传 {i}/{n} 片…',
+        libImported: '已入库：{name}（{n} 块）',
+        libTasksEmpty: '书库还是空的：上传一部 .txt 试试。',
+        libColName: '书名', libColAuthor: '作者', libColType: '类型', libColChunks: '块', libColChars: '字数', libColAt: '入库时间', libColOps: '操作',
+        libDetail: '详情', libDetailClose: '收起详情',
+        libChunksTitle: '块清单（{n}）',
+        libChunkItem: '块{i} · {title}（{chars} 字）',
+        libMetaTitle: '元信息', libMetaType: '类型', libMetaAuthor: '作者', libMetaTags: '标签（逗号分隔）',
+        libMetaSave: '存元信息', libMetaSaved: '元信息已存',
+        libDelete: '删', libDeleteConfirm: '确定删掉《{name}》？任务目录真删，不可恢复。', libDeleted: '已删：{name}',
+        libHasScan: '有扫描', libNoScan: '未扫描', libHasDigest: '有精读', libNoDigest: '未精读', libHasReport: '有汇总', libNoReport: '未汇总',
+        libPipelineNote: '粗扫/精读/汇总（scan/digest/summarize）与跨书分析未内收——本期只收存储层。',
+        libRulesActive: '{n} 条生效', libRulesFromDefaults: '缺省模板', libRulesCustom: '已自定义',
+        libRuleDo: '必须', libRuleDont: '禁止', libRuleOn: '启用',
+        libRuleTextPh: '规则内容…', libRuleAdd: '加一条',
+        libRulesSave: '保存指令', libRulesSaved: '指令已保存',
+        libRulesReset: '恢复缺省', libRulesResetConfirm: '确定丢弃当前指令、恢复缺省模板？',
+        libRulesBlock: '注入的指令块', libRulesBlockHide: '收起指令块',
+        libRulesTrash: '回收站', libRulesTrashEmpty: '回收站为空',
+        libRuleRestore: '还原', libRuleDeleteConfirm: '确定移除这条指令？（进回收站，可还原）', libRulePurge: '彻底删', libRulePurgeConfirm: '确定彻底删除这条？不可恢复。',
+        libRulesPurgeAll: '清空回收站', libRulesPurgeAllConfirm: '确定清空回收站？不可恢复。',
+        libCheckTitle: '开工前清单',
+        libCheckExists: '已定稿', libCheckMissing: '缺', libCheckCount: '{n} 份',
+        libCreateHint: '按建议位置新建',
+        libFileOpen: '读/改', libFileDelete: '删', libFileDeleteConfirm: '确定把 {p} 移入回收站？（回收站/设定文件/，可找回）', libFileDeleted: '已移入回收站：{p}',
+        libEditorSave: '保存', libEditorSaved: '已存（旧稿先备份）', libEditorAppendPh: '要追加的内容…', libEditorAppend: '追加', libEditorAppended: '已追加（旧稿先备份）', libEditorClose: '关闭', libEditorDirty: '● 未保存', libEditorClean: '已保存',
+        libCreateTitle: '新建文件', libCreatePathPh: '路径（如 设定/世界观.md）', libCreateContentPh: '内容（可空）', libCreate: '新建', libCreated: '已新建：{p}',
+        libOthers: '未归类文件', libOthersEmpty: '没有未归类文件',
+        libBindTo: '归到', libBind: '归类', libBound: '已归类',
+        libMoveTo: '移到', libMove: '移动', libMoved: '已移动',
+        libReload: '重读',
       },
       en: {
         title: 'Novel Workbench', entryLabel: 'Novel Workbench',
@@ -323,6 +361,45 @@ window.__ModuleLoader__.load({
         costsUnavailableNote: 'Note', noCosts: 'No ledger yet',
         pendingRoute: 'Route not live', missingRouteLabel: 'Missing route', viewUnavailable: 'This view is unavailable',
         gateRefused: 'Gate not passed — action refused',
+        // P2 library (LibraryView inlined: intake + writing rules + setting files)
+        libTitle: 'Finished library', libNoWork: 'Pick a work in the top bar first.',
+        libTabLearn: 'Intake', libTabRules: 'Writing rules', libTabFiles: 'Setting files',
+        libConfirmOk: 'Confirm', libConfirmCancel: 'Cancel', libBusy: 'Working…',
+        libUpload: 'Upload…',
+        libUploadHint: 'Pick a .txt novel (≤40MB): ≤2MB imports directly, larger uploads in parts.',
+        libTxtOnly: '.txt only for now (docx/epub parsers not inlined).',
+        libUploading: 'Uploading {i}/{n}…',
+        libImported: 'Imported: {name} ({n} chunks)',
+        libTasksEmpty: 'Library is empty: upload a .txt to try it.',
+        libColName: 'Title', libColAuthor: 'Author', libColType: 'Type', libColChunks: 'Chunks', libColChars: 'Chars', libColAt: 'Imported', libColOps: 'Ops',
+        libDetail: 'Details', libDetailClose: 'Close details',
+        libChunksTitle: 'Chunks ({n})',
+        libChunkItem: 'Chunk {i} · {title} ({chars} chars)',
+        libMetaTitle: 'Meta', libMetaType: 'Type', libMetaAuthor: 'Author', libMetaTags: 'Tags (comma separated)',
+        libMetaSave: 'Save meta', libMetaSaved: 'Meta saved',
+        libDelete: 'Delete', libDeleteConfirm: 'Delete "{name}"? The task dir is really removed, not recoverable.',
+        libDeleted: 'Deleted: {name}',
+        libHasScan: 'scanned', libNoScan: 'not scanned', libHasDigest: 'digested', libNoDigest: 'not digested', libHasReport: 'summarized', libNoReport: 'not summarized',
+        libPipelineNote: 'Scan/digest/summarize and cross-book analysis are not inlined — this pass covers the storage layer only.',
+        libRulesActive: '{n} active', libRulesFromDefaults: 'defaults', libRulesCustom: 'customized',
+        libRuleDo: 'Must', libRuleDont: 'Never', libRuleOn: 'on',
+        libRuleTextPh: 'Rule text…', libRuleAdd: 'Add one',
+        libRulesSave: 'Save rules', libRulesSaved: 'Rules saved',
+        libRulesReset: 'Reset to defaults', libRulesResetConfirm: 'Discard current rules and restore defaults?',
+        libRulesBlock: 'Injected rules block', libRulesBlockHide: 'Hide rules block',
+        libRulesTrash: 'Trash', libRulesTrashEmpty: 'Trash is empty',
+        libRuleRestore: 'Restore', libRuleDeleteConfirm: 'Remove this rule? (goes to trash, recoverable)', libRulePurge: 'Delete forever', libRulePurgeConfirm: 'Delete this forever? Not recoverable.',
+        libRulesPurgeAll: 'Empty trash', libRulesPurgeAllConfirm: 'Empty the trash? Not recoverable.',
+        libCheckTitle: 'Pre-writing checklist',
+        libCheckExists: 'finalized', libCheckMissing: 'missing', libCheckCount: '{n} files',
+        libCreateHint: 'Create at suggested location',
+        libFileOpen: 'Read/edit', libFileDelete: 'Delete', libFileDeleteConfirm: 'Move {p} to trash? (回收站/设定文件/, recoverable)', libFileDeleted: 'Moved to trash: {p}',
+        libEditorSave: 'Save', libEditorSaved: 'Saved (old copy backed up)', libEditorAppendPh: 'Text to append…', libEditorAppend: 'Append', libEditorAppended: 'Appended (old copy backed up)', libEditorClose: 'Close', libEditorDirty: '● unsaved', libEditorClean: 'saved',
+        libCreateTitle: 'New file', libCreatePathPh: 'Path (e.g. 设定/世界观.md)', libCreateContentPh: 'Content (optional)', libCreate: 'Create', libCreated: 'Created: {p}',
+        libOthers: 'Uncategorized files', libOthersEmpty: 'No uncategorized files',
+        libBindTo: 'Bind to', libBind: 'Bind', libBound: 'Bound',
+        libMoveTo: 'Move to', libMove: 'Move', libMoved: 'Moved',
+        libReload: 'Reload',
       },
     };
 
@@ -553,6 +630,7 @@ window.__ModuleLoader__.load({
     const NAV = [
       ['M1', 'm1'], ['M2', 'm2'], ['M3', 'm3'], ['M4', 'm4'], ['M5', 'm5'], ['M6', 'm6'],
       ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['comic', 'comicTab'], ['art', 'artTab'], ['board', 'tabBoard'],
+      ['library', 'tabLibrary'],
     ];
 
     function ShellView() {
@@ -2507,6 +2585,585 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // ─────────────────────────────────────────────────────────────────────
+    // P2 · 成品书库（LibraryView 内联：LearnLibrary + RulesPage + FilesPage）
+    // 覆盖 24/28 动作：learn 全 8 ＋ rules 全 7 ＋ file 全 5 ＋ files 4（checklist/dirs/bind/move）。
+    // 延后 4：files.list（checklist 覆盖同域）、dir.list/dir.discover/dir.candidateOf（选书目录归 M1）。
+    // LLM 流水线 scan/digest/summarize/runAll 与跨书分析后端未内收——视图里给诚实提示行。
+    // 纪律：全部文案走 DICT+t()；危险操作走就地确认层 libConfirmBar，绝不用 window.confirm；
+    //       零内联 style（token CSS 类）；file.delete 后端拒路径分隔符——只有根层文件给删按钮。
+    // ─────────────────────────────────────────────────────────────────────
+
+    const LIB_TABS = [['learn', 'libTabLearn'], ['rules', 'libTabRules'], ['files', 'libTabFiles']];
+    const LIB_SINGLE_MAX = 2 * 1024 * 1024; // ≤2MB 单发 import；更大走分片上传（服务端 partSize 同值）
+
+    function libTr(t) {
+      return (key, vars) => {
+        let s = (typeof t === 'function' && t(key)) || key;
+        if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace('{' + k + '}', String(v));
+        return s;
+      };
+    }
+
+    /** 就地确认层：危险操作（删/清空/覆盖/恢复缺省）先出这条，点「确定」才执行。 */
+    function libConfirmBar(tr, ask, setAsk) {
+      if (!ask) return null;
+      return h('div', { className: `${NS}-card ${NS}-card-head` },
+        h('div', null, ask.message),
+        h('div', { className: `${NS}-actions` },
+          h('button', { className: `${NS}-primary`, onClick: () => { const run = ask.run; setAsk(null); run(); } }, tr('libConfirmOk')),
+          h('button', { className: `${NS}-link`, onClick: () => setAsk(null) }, tr('libConfirmCancel'))));
+    }
+
+    /** Blob/File → base64（去 data: 前缀）。浏览器 FileReader；node 测试注桩。 */
+    function libReadAsB64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const s = String(reader.result);
+          resolve(s.slice(s.indexOf(',') + 1));
+        };
+        reader.onerror = () => reject(new Error('read fail'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function LearnTab(props) {
+      const { t, work, toast } = props;
+      const tr = libTr(t);
+      const [tasks, setTasks] = React.useState(null);
+      const [detail, setDetail] = React.useState(null);
+      const [meta, setMeta] = React.useState({ type: '', author: '', tags: '' });
+      const [busy, setBusy] = React.useState(false);
+      const [err, setErr] = React.useState('');
+      const [progress, setProgress] = React.useState('');
+      const [ask, setAsk] = React.useState(null);
+      const fileRef = React.useRef(null);
+
+      const novelCall = (action, body) => call('novel/api', { a: action, ...(body || {}) });
+      const fail = (e, where) => { setErr(e.message); toast(`${where} · ${e.message}`, 'error'); report(`library:${where}:fail`, e.message); };
+
+      const load = React.useCallback(async () => {
+        setBusy(true); setErr('');
+        try { setTasks((await novelCall('learn.list', {})).tasks || []); }
+        catch (e) { setTasks(null); fail(e, 'learn.list'); }
+        finally { setBusy(false); }
+      }, [work]);
+
+      React.useEffect(() => { load(); }, [load, props.tick]);
+
+      const openDetail = async (taskId) => {
+        setErr('');
+        try {
+          const d = await novelCall('learn.get', { taskId });
+          setDetail(d);
+          setMeta({ type: d.meta.type || '', author: d.meta.author || '', tags: (d.meta.tags || []).join(',') });
+        } catch (e) { setDetail(null); fail(e, 'learn.get'); }
+      };
+
+      const doUpload = async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file || busy) return;
+        if (!file.name.toLowerCase().endsWith('.txt')) { toast(tr('libTxtOnly'), 'error'); return; }
+        setBusy(true); setErr(''); setProgress('');
+        try {
+          if (file.size <= LIB_SINGLE_MAX) {
+            const res = await novelCall('learn.import', { name: file.name, data: await libReadAsB64(file) });
+            toast(tr('libImported', { name: res.name, n: res.chunkCount }), 'ok');
+          } else {
+            const begin = await novelCall('learn.uploadBegin', { name: file.name });
+            const total = Math.max(1, Math.ceil(file.size / begin.partSize));
+            for (let i = 0; i < total; i += 1) {
+              const b64 = await libReadAsB64(file.slice(i * begin.partSize, (i + 1) * begin.partSize));
+              await novelCall('learn.uploadChunk', { uploadId: begin.uploadId, index: i, data: b64 });
+              setProgress(tr('libUploading', { i: i + 1, n: total }));
+            }
+            const res = await novelCall('learn.uploadFinish', { uploadId: begin.uploadId });
+            toast(tr('libImported', { name: res.name, n: res.chunkCount }), 'ok');
+          }
+          setProgress('');
+          await load();
+        } catch (e) { setProgress(''); fail(e, 'learn.import'); }
+        finally { setBusy(false); }
+      };
+
+      const saveMeta = async () => {
+        if (!detail || busy) return;
+        setBusy(true); setErr('');
+        try {
+          await novelCall('learn.setMeta', {
+            taskId: detail.taskId, type: meta.type, author: meta.author,
+            tags: meta.tags.split(',').map((s) => s.trim()).filter(Boolean),
+          });
+          toast(tr('libMetaSaved'), 'ok');
+          await openDetail(detail.taskId);
+          await load();
+        } catch (e) { fail(e, 'learn.setMeta'); }
+        finally { setBusy(false); }
+      };
+
+      const doDelete = (task) => setAsk({
+        message: tr('libDeleteConfirm', { name: task.name }),
+        run: async () => {
+          setBusy(true); setErr('');
+          try {
+            await novelCall('learn.delete', { taskId: task.taskId });
+            toast(tr('libDeleted', { name: task.name }), 'ok');
+            setDetail(null);
+            await load();
+          } catch (e) { fail(e, 'learn.delete'); }
+          finally { setBusy(false); }
+        },
+      });
+
+      const list = tasks || [];
+      return h('div', null,
+        libConfirmBar(tr, ask, setAsk),
+        h('p', { className: `${NS}-muted` }, tr('libUploadHint')),
+        h('div', { className: `${NS}-actions` },
+          h('button', { className: `${NS}-primary`, disabled: busy, onClick: () => fileRef.current && fileRef.current.click() },
+            busy && progress ? progress : tr('libUpload')),
+          h('input', { ref: fileRef, type: 'file', accept: '.txt', hidden: true, onChange: doUpload })),
+        err ? h('p', { className: `${NS}-error` }, `${tr('libTitle')}: ${err}`) : null,
+        busy ? h('p', { className: `${NS}-muted` }, tr('libBusy')) : null,
+        tasks === null ? null : list.length
+          ? h('table', { className: `${NS}-cost-table` },
+            h('thead', null, h('tr', null,
+              h('th', null, tr('libColName')), h('th', null, tr('libColAuthor')), h('th', null, tr('libColType')),
+              h('th', null, tr('libColChunks')), h('th', null, tr('libColChars')), h('th', null, tr('libColAt')), h('th', null, tr('libColOps')))),
+            h('tbody', null, list.map((task) => h('tr', { key: task.taskId },
+              h('td', null, task.name),
+              h('td', null, task.author || '—'),
+              h('td', null, task.type || '—'),
+              h('td', null, String(task.chunkCount || 0)),
+              h('td', null, String(task.totalChars || 0)),
+              h('td', null, task.importedAt || '—'),
+              h('td', null, h('div', { className: `${NS}-actions` },
+                h('button', { className: `${NS}-link`, disabled: busy, onClick: () => openDetail(task.taskId) },
+                  detail && detail.taskId === task.taskId ? tr('libDetailClose') : tr('libDetail')),
+                h('button', { className: `${NS}-link`, disabled: busy, onClick: () => doDelete(task) }, tr('libDelete'))))))))
+          : h('p', { className: `${NS}-empty` }, tr('libTasksEmpty')),
+        detail ? h('div', { className: `${NS}-card` },
+          h('div', { className: `${NS}-card-head` },
+            h('b', null, detail.meta.name || detail.taskId),
+            h('span', { className: `${NS}-badge` }, detail.meta.type || '—')),
+          h('div', { className: `${NS}-track` },
+            h('span', { className: `${NS}-pill ${detail.hasScan ? `${NS}-ok` : `${NS}-warn`}` },
+              tr(detail.hasScan ? 'libHasScan' : 'libNoScan')),
+            h('span', { className: `${NS}-pill ${detail.hasDigest ? `${NS}-ok` : `${NS}-warn`}` },
+              tr(detail.hasDigest ? 'libHasDigest' : 'libNoDigest')),
+            h('span', { className: `${NS}-pill ${detail.hasReport ? `${NS}-ok` : `${NS}-warn`}` },
+              tr(detail.hasReport ? 'libHasReport' : 'libNoReport'))),
+          h('p', { className: `${NS}-muted` }, tr('libPipelineNote')),
+          h('div', { className: `${NS}-form` },
+            h('label', null, tr('libMetaType'), ' ',
+              h('input', { className: `${NS}-input`, type: 'text', value: meta.type, onChange: (e) => setMeta({ ...meta, type: e.target.value }) })),
+            h('label', null, tr('libMetaAuthor'), ' ',
+              h('input', { className: `${NS}-input`, type: 'text', value: meta.author, onChange: (e) => setMeta({ ...meta, author: e.target.value }) })),
+            h('label', null, tr('libMetaTags'), ' ',
+              h('input', { className: `${NS}-input`, type: 'text', value: meta.tags, onChange: (e) => setMeta({ ...meta, tags: e.target.value }) })),
+            h('button', { className: `${NS}-primary`, disabled: busy, onClick: saveMeta }, tr('libMetaSave'))),
+          h('p', { className: `${NS}-muted` }, tr('libChunksTitle', { n: (detail.chunks || []).length })),
+          h('div', { className: `${NS}-pre` }, (detail.chunks || []).map((c) => h('div', { key: c.index }, tr('libChunkItem', { i: c.index, title: c.title, chars: c.chars }))))
+        ) : null);
+    }
+
+    function RulesTab(props) {
+      const { t, work, toast } = props;
+      const tr = libTr(t);
+      const [state, setState] = React.useState(null);
+      const [draft, setDraft] = React.useState([]);
+      const [dirty, setDirty] = React.useState(false);
+      const [newText, setNewText] = React.useState('');
+      const [newSide, setNewSide] = React.useState('do');
+      const [showBlock, setShowBlock] = React.useState(false);
+      const [busy, setBusy] = React.useState(false);
+      const [err, setErr] = React.useState('');
+      const [ask, setAsk] = React.useState(null);
+
+      const novelCall = (action, body) => call('novel/api', { a: action, work, ...(body || {}) });
+      const fail = (e, where) => { setErr(e.message); toast(`${where} · ${e.message}`, 'error'); report(`library:${where}:fail`, e.message); };
+
+      const load = React.useCallback(async () => {
+        setBusy(true); setErr('');
+        try {
+          const s = await novelCall('rules.get', {});
+          setState(s);
+          setDraft((s.items || []).map((it) => ({ ...it })));
+          setDirty(false);
+        } catch (e) { setState(null); fail(e, 'rules.get'); }
+        finally { setBusy(false); }
+      }, [work]);
+
+      React.useEffect(() => { load(); }, [load, props.tick]);
+
+      const applyState = (res) => {
+        // save/reset 只回 {items[,fromDefaults]}——trash 缺省时保留现值，别把回收站洗空；
+        // fromDefaults 缺省按 false（改过就是自定义），reset 回 true 让徽章切回「缺省模板」。
+        setState((s) => ({
+          ...s,
+          items: res.items,
+          trash: res.trash !== undefined ? res.trash : ((s && s.trash) || []),
+          fromDefaults: res.fromDefaults !== undefined ? res.fromDefaults : false,
+          active: res.active !== undefined ? res.active : (res.items || []).filter((it) => it.on !== false).length,
+        }));
+        setDraft((res.items || []).map((it) => ({ ...it })));
+        setDirty(false);
+      };
+
+      const save = async () => {
+        if (busy || !dirty) return;
+        setBusy(true); setErr('');
+        try {
+          const res = await novelCall('rules.save', { items: draft });
+          applyState(res);
+          toast(tr('libRulesSaved'), 'ok');
+        } catch (e) { fail(e, 'rules.save'); }
+        finally { setBusy(false); }
+      };
+
+      const addRule = () => {
+        const text = newText.trim();
+        if (!text) return;
+        setDraft((d) => [...d, { id: '', side: newSide, text, on: true }]);
+        setNewText('');
+        setDirty(true);
+      };
+
+      const patchItem = (i, patch) => {
+        setDraft((d) => d.map((it, j) => (j === i ? { ...it, ...patch } : it)));
+        setDirty(true);
+      };
+
+      /** 危险操作统一走就地确认层；res 带 trash 字段的（delete/restore/purge/purgeAll）直接回灌状态。 */
+      const askRun = (message, action, body, where, okKey) => setAsk({
+        message,
+        run: async () => {
+          setBusy(true); setErr('');
+          try {
+            const res = await novelCall(action, body);
+            if (res && res.trash !== undefined) applyState(res);
+            else if (res && res.items) applyState(res);
+            toast(tr(okKey || 'libRulesSaved'), 'ok');
+          } catch (e) { fail(e, where); }
+          finally { setBusy(false); }
+        },
+      });
+
+      if (!state) {
+        return h('div', null,
+          err ? h('p', { className: `${NS}-error` }, `${tr('libRulesSave')}: ${err}`) : null,
+          busy ? h('p', { className: `${NS}-muted` }, tr('libBusy')) : null);
+      }
+
+      const trash = state.trash || [];
+      return h('div', null,
+        libConfirmBar(tr, ask, setAsk),
+        h('div', { className: `${NS}-track` },
+          h('span', { className: `${NS}-pill ${NS}-ok` }, tr('libRulesActive', { n: state.active || 0 })),
+          h('span', { className: `${NS}-badge` }, tr(state.fromDefaults ? 'libRulesFromDefaults' : 'libRulesCustom')),
+          h('button', { className: `${NS}-link`, disabled: busy, onClick: () => setShowBlock(!showBlock) },
+            tr(showBlock ? 'libRulesBlockHide' : 'libRulesBlock'))),
+        err ? h('p', { className: `${NS}-error` }, `${tr('libRulesSave')}: ${err}`) : null,
+        busy ? h('p', { className: `${NS}-muted` }, tr('libBusy')) : null,
+        showBlock ? h('div', { className: `${NS}-pre` }, state.block || '') : null,
+        h('div', { className: `${NS}-form` },
+          draft.map((it, i) => h('div', { key: `${it.id || 'new'}-${i}`, className: `${NS}-actions` },
+            h('select', {
+              className: `${NS}-input`, value: it.side === 'dont' ? 'dont' : 'do',
+              disabled: busy,
+              onChange: (e) => patchItem(i, { side: e.target.value }),
+            },
+              h('option', { value: 'do' }, tr('libRuleDo')),
+              h('option', { value: 'dont' }, tr('libRuleDont'))),
+            h('input', {
+              className: `${NS}-input`, type: 'text', value: it.text || '',
+              disabled: busy,
+              onChange: (e) => patchItem(i, { text: e.target.value }),
+            }),
+            h('label', null,
+              h('input', {
+                type: 'checkbox', checked: it.on !== false, disabled: busy,
+                onChange: (e) => patchItem(i, { on: e.target.checked }),
+              }),
+              ' ', tr('libRuleOn')),
+            h('button', {
+              className: `${NS}-link`, disabled: busy,
+              onClick: () => askRun(tr('libRuleDeleteConfirm'), 'rules.delete', { id: it.id }, 'rules.delete', 'libRulesSaved'),
+            }, tr('libFileDelete'))))),
+        h('div', { className: `${NS}-form` },
+          h('select', { className: `${NS}-input`, value: newSide, onChange: (e) => setNewSide(e.target.value) },
+            h('option', { value: 'do' }, tr('libRuleDo')),
+            h('option', { value: 'dont' }, tr('libRuleDont'))),
+          h('input', { className: `${NS}-input`, type: 'text', value: newText, placeholder: tr('libRuleTextPh'), onChange: (e) => setNewText(e.target.value) }),
+          h('button', { className: `${NS}-primary`, disabled: busy || !newText.trim(), onClick: addRule }, tr('libRuleAdd'))),
+        h('div', { className: `${NS}-actions` },
+          h('button', { className: `${NS}-primary`, disabled: busy || !dirty, onClick: save }, tr('libRulesSave')),
+          h('button', { className: `${NS}-link`, disabled: busy, onClick: () => askRun(tr('libRulesResetConfirm'), 'rules.reset', {}, 'rules.reset', 'libRulesSaved') }, tr('libRulesReset')),
+          dirty ? h('span', { className: `${NS}-warn` }, tr('libEditorDirty')) : null),
+        h('h4', null, tr('libRulesTrash')),
+        trash.length
+          ? h('div', null, trash.map((it) => h('div', { key: it.id, className: `${NS}-actions` },
+            h('span', null, it.text || it.id),
+            h('button', {
+              className: `${NS}-link`, disabled: busy, onClick: async () => {
+                setBusy(true); setErr('');
+                try { applyState(await novelCall('rules.restore', { id: it.id })); }
+                catch (e) { fail(e, 'rules.restore'); }
+                finally { setBusy(false); }
+              },
+            }, tr('libRuleRestore')),
+            h('button', { className: `${NS}-link`, disabled: busy, onClick: () => askRun(tr('libRulePurgeConfirm'), 'rules.purge', { id: it.id }, 'rules.purge', 'libRulesSaved') }, tr('libRulePurge')))))
+          : h('p', { className: `${NS}-empty` }, tr('libRulesTrashEmpty')),
+        trash.length
+          ? h('div', { className: `${NS}-actions` },
+            h('button', { className: `${NS}-link`, disabled: busy, onClick: () => askRun(tr('libRulesPurgeAllConfirm'), 'rules.purgeAll', {}, 'rules.purgeAll', 'libRulesSaved') }, tr('libRulesPurgeAll')))
+          : null);
+    }
+
+    function FilesTab(props) {
+      const { t, work, toast } = props;
+      const tr = libTr(t);
+      const [check, setCheck] = React.useState(null);
+      const [dirs, setDirs] = React.useState([]);
+      const [editor, setEditor] = React.useState(null);
+      const [appendText, setAppendText] = React.useState('');
+      const [newPath, setNewPath] = React.useState('');
+      const [newText, setNewText] = React.useState('');
+      const [bindSel, setBindSel] = React.useState({});
+      const [moveSel, setMoveSel] = React.useState({});
+      const [busy, setBusy] = React.useState(false);
+      const [err, setErr] = React.useState('');
+      const [ask, setAsk] = React.useState(null);
+
+      const novelCall = (action, body) => call('novel/api', { a: action, work, ...(body || {}) });
+      const fail = (e, where) => { setErr(e.message); toast(`${where} · ${e.message}`, 'error'); report(`library:${where}:fail`, e.message); };
+
+      const load = React.useCallback(async () => {
+        setBusy(true); setErr('');
+        try {
+          const [c, d] = await Promise.all([novelCall('files.checklist', {}), novelCall('files.dirs', {})]);
+          setCheck(c); setDirs((d && d.dirs) || []);
+        } catch (e) { setCheck(null); fail(e, 'files.checklist'); }
+        finally { setBusy(false); }
+      }, [work]);
+
+      React.useEffect(() => { load(); }, [load, props.tick]);
+
+      const openFile = async (rel) => {
+        setErr('');
+        try {
+          const d = await novelCall('file.read', { path: rel });
+          setEditor({ path: rel, text: d.text, saved: d.text });
+          setAppendText('');
+        } catch (e) { fail(e, 'file.read'); }
+      };
+
+      const saveEditor = async () => {
+        if (!editor || busy) return;
+        setBusy(true); setErr('');
+        try {
+          await novelCall('file.save', { path: editor.path, text: editor.text });
+          setEditor({ path: editor.path, text: editor.text, saved: editor.text });
+          toast(tr('libEditorSaved'), 'ok');
+        } catch (e) { fail(e, 'file.save'); }
+        finally { setBusy(false); }
+      };
+
+      const appendEditor = async () => {
+        if (!editor || busy || appendText === '') return;
+        setBusy(true); setErr('');
+        try {
+          await novelCall('file.append', { path: editor.path, text: appendText });
+          const d = await novelCall('file.read', { path: editor.path });
+          setEditor({ path: editor.path, text: d.text, saved: d.text });
+          setAppendText('');
+          toast(tr('libEditorAppended'), 'ok');
+        } catch (e) { fail(e, 'file.append'); }
+        finally { setBusy(false); }
+      };
+
+      const doDelete = (rel) => setAsk({
+        message: tr('libFileDeleteConfirm', { p: rel }),
+        run: async () => {
+          setBusy(true); setErr('');
+          try {
+            await novelCall('file.delete', { path: rel });
+            toast(tr('libFileDeleted', { p: rel }), 'ok');
+            if (editor && editor.path === rel) setEditor(null);
+            await load();
+          } catch (e) { fail(e, 'file.delete'); }
+          finally { setBusy(false); }
+        },
+      });
+
+      const doCreate = async () => {
+        const p = newPath.trim();
+        if (!p || busy) return;
+        setBusy(true); setErr('');
+        try {
+          await novelCall('file.create', { path: p, text: newText });
+          toast(tr('libCreated', { p }), 'ok');
+          setNewPath(''); setNewText('');
+          await load();
+        } catch (e) { fail(e, 'file.create'); }
+        finally { setBusy(false); }
+      };
+
+      const doBind = async (rel) => {
+        const key = bindSel[rel];
+        if (!key || busy) return;
+        setBusy(true); setErr('');
+        try {
+          await novelCall('files.bind', { assignments: { [key]: [rel] } });
+          toast(tr('libBound'), 'ok');
+          await load();
+        } catch (e) { fail(e, 'files.bind'); }
+        finally { setBusy(false); }
+      };
+
+      const doMove = async (key, rel) => {
+        const to = moveSel[key];
+        if (!to || to === key || !rel || busy) return;
+        setBusy(true); setErr('');
+        try {
+          await novelCall('files.move', { key, rel, to });
+          toast(tr('libMoved'), 'ok');
+          await load();
+        } catch (e) { fail(e, 'files.move'); }
+        finally { setBusy(false); }
+      };
+
+      const fillCreateHint = (hint) => {
+        const dir = hint && typeof hint.dir === 'string' ? hint.dir : '';
+        const name = (hint && hint.name) || '';
+        setNewPath(dir ? `${dir}/${name}` : name);
+      };
+
+      const fileRow = (f, deletable) => h('div', { key: f.rel, className: `${NS}-actions` },
+        h('span', null, f.rel),
+        h('button', { className: `${NS}-link`, disabled: busy, onClick: () => openFile(f.rel) }, tr('libFileOpen')),
+        deletable ? h('button', { className: `${NS}-link`, disabled: busy, onClick: () => doDelete(f.rel) }, tr('libFileDelete')) : null);
+
+      if (!check) {
+        return h('div', null,
+          err ? h('p', { className: `${NS}-error` }, `${tr('libCheckTitle')}: ${err}`) : null,
+          busy ? h('p', { className: `${NS}-muted` }, tr('libBusy')) : null);
+      }
+
+      const items = check.items || [];
+      const others = check.others || [];
+      const checkKeys = items.map((it) => it.key);
+
+      return h('div', null,
+        libConfirmBar(tr, ask, setAsk),
+        h('div', { className: `${NS}-actions` },
+          h('button', { className: `${NS}-primary`, disabled: busy, onClick: load }, tr('libReload'))),
+        err ? h('p', { className: `${NS}-error` }, `${tr('libCheckTitle')}: ${err}`) : null,
+        busy ? h('p', { className: `${NS}-muted` }, tr('libBusy')) : null,
+        items.map((it) => it.multi
+          ? h('div', { key: it.key, className: `${NS}-card` },
+            h('div', { className: `${NS}-card-head` },
+              h('b', null, it.key),
+              h('span', { className: `${NS}-badge` }, tr('libCheckCount', { n: it.count || 0 })),
+              h('span', { className: `${NS}-muted` }, it.note || '')),
+            (it.files || []).length
+              ? h('div', null, it.files.map((f) => fileRow(f, !f.rel.includes('/'))))
+              : h('p', { className: `${NS}-muted` }, tr('libCheckMissing')))
+          : h('div', { key: it.key, className: `${NS}-card` },
+            h('div', { className: `${NS}-card-head` },
+              h('b', null, it.key),
+              h('span', { className: `${NS}-badge ${it.exists ? `${NS}-seal` : `${NS}-warn`}` },
+                tr(it.exists ? 'libCheckExists' : 'libCheckMissing')),
+              h('span', { className: `${NS}-muted` }, it.note || '')),
+            it.exists && it.rel
+              ? h('div', null,
+                fileRow({ rel: it.rel, name: it.rel }, !it.rel.includes('/')),
+                h('div', { className: `${NS}-actions` },
+                  h('span', { className: `${NS}-muted` }, tr('libMoveTo')),
+                  h('select', {
+                    className: `${NS}-input`, value: moveSel[it.key] || '', disabled: busy,
+                    onChange: (e) => setMoveSel({ ...moveSel, [it.key]: e.target.value }),
+                  },
+                    h('option', { value: '' }, '—'),
+                    checkKeys.filter((k) => k !== it.key).map((k) => h('option', { key: k, value: k }, k))),
+                  h('button', {
+                    className: `${NS}-link`, disabled: busy || !moveSel[it.key] || moveSel[it.key] === it.key,
+                    onClick: () => doMove(it.key, it.rel),
+                  }, tr('libMove'))))
+              : h('div', { className: `${NS}-actions` },
+                h('button', {
+                  className: `${NS}-link`, disabled: busy,
+                  onClick: () => fillCreateHint(it.createHint),
+                }, tr('libCreateHint')),
+                it.createHint && it.createHint.name
+                  ? h('span', { className: `${NS}-muted` },
+                    `${(it.createHint.dir ? `${it.createHint.dir}/` : '') + it.createHint.name}`)
+                  : null))),
+        h('h4', null, tr('libOthers')),
+        others.length
+          ? h('div', null, others.map((f) => h('div', { key: f.rel, className: `${NS}-actions` },
+            h('span', null, f.rel),
+            h('select', {
+              className: `${NS}-input`, value: bindSel[f.rel] || '', disabled: busy,
+              onChange: (e) => setBindSel({ ...bindSel, [f.rel]: e.target.value }),
+            },
+              h('option', { value: '' }, '—'),
+              checkKeys.map((k) => h('option', { key: k, value: k }, k))),
+            h('button', { className: `${NS}-link`, disabled: busy || !bindSel[f.rel], onClick: () => doBind(f.rel) }, tr('libBind')),
+            h('button', { className: `${NS}-link`, disabled: busy, onClick: () => openFile(f.rel) }, tr('libFileOpen')),
+            !f.rel.includes('/') ? h('button', { className: `${NS}-link`, disabled: busy, onClick: () => doDelete(f.rel) }, tr('libFileDelete')) : null)))
+          : h('p', { className: `${NS}-muted` }, tr('libOthersEmpty')),
+        h('h4', null, tr('libCreateTitle')),
+        h('div', { className: `${NS}-form` },
+          h('input', {
+            className: `${NS}-input`, type: 'text', value: newPath, list: `${NS}-lib-dirs`,
+            placeholder: tr('libCreatePathPh'), onChange: (e) => setNewPath(e.target.value),
+          }),
+          h('datalist', { id: `${NS}-lib-dirs` }, dirs.map((d) => h('option', { key: d, value: d }))),
+          h('textarea', { className: `${NS}-input`, rows: 4, value: newText, placeholder: tr('libCreateContentPh'), onChange: (e) => setNewText(e.target.value) }),
+          h('button', { className: `${NS}-primary`, disabled: busy || !newPath.trim(), onClick: doCreate }, tr('libCreate'))),
+        editor ? h('div', { className: `${NS}-card` },
+          h('div', { className: `${NS}-card-head` },
+            h('b', null, editor.path),
+            h('span', { className: editor.text === editor.saved ? `${NS}-muted` : `${NS}-warn` },
+              tr(editor.text === editor.saved ? 'libEditorClean' : 'libEditorDirty')),
+            h('button', { className: `${NS}-link`, disabled: busy, onClick: () => setEditor(null) }, tr('libEditorClose'))),
+          h('textarea', {
+            className: `${NS}-input`, rows: 12, value: editor.text,
+            onChange: (e) => setEditor({ ...editor, text: e.target.value }),
+          }),
+          h('div', { className: `${NS}-actions` },
+            h('button', { className: `${NS}-primary`, disabled: busy || editor.text === editor.saved, onClick: saveEditor }, tr('libEditorSave')),
+            h('input', {
+              className: `${NS}-input`, type: 'text', value: appendText,
+              placeholder: tr('libEditorAppendPh'), onChange: (e) => setAppendText(e.target.value),
+            }),
+            h('button', { className: `${NS}-link`, disabled: busy || appendText === '', onClick: appendEditor }, tr('libEditorAppend'))))
+          : null);
+    }
+
+    function LibraryView(props) {
+      const { t, work } = props;
+      const tr = libTr(t);
+      const [tab, setTab] = React.useState('learn');
+      if (!work) {
+        return h('div', { className: `${NS}-view` },
+          h('h3', null, tr('libTitle')),
+          h('p', { className: `${NS}-empty` }, tr('libNoWork')));
+      }
+      const Comp = tab === 'rules' ? RulesTab : tab === 'files' ? FilesTab : LearnTab;
+      return h('div', { className: `${NS}-view` },
+        h('h3', null, tr('libTitle')),
+        h('div', { className: `${NS}-tabs` }, LIB_TABS.map(([id, key]) =>
+          h('button', {
+            key: id, className: `${NS}-tab${tab === id ? ' is-now' : ''}`,
+            onClick: () => setTab(id),
+          }, tr(key)))),
+        h(Comp, props));
+    }
+
     const VIEW_COMPONENTS = {
       M1: WorksView, M2: OverviewView, M3: TopicsView, M4: RecruitView, M5: FlowView,
       M6: BoardView, M7: SeatsWorkbenchView, M8: DiscussView, M9: DecisionView,
@@ -2514,6 +3171,7 @@ window.__ModuleLoader__.load({
       comic: ComicWorkbenchView,
       art: ArtWorkbenchView,
       board: ChapterBoardView,
+      library: LibraryView,
     };
 
     const INLINE_VIEWS = { M0: ShellView, ...VIEW_COMPONENTS };
