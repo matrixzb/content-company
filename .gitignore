@@ -52,3 +52,4 @@ logs/teamflow/
 
 # 由 dsh-ledger-memory 追加（覆盖上面的 ! 反选行）
 /content-company-ledger-memory/
+_demo-works/
