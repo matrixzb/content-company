@@ -24,7 +24,9 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const NS = 'content-company';
-    const BUILD_TAG = 'cc-workbench-20261217b';
+    const BUILD_TAG = 'cc-workbench-20261220a-chat';
+    // ctx.sessions（cordis 服务）在 apply 时捕获；null = 服务不可用，ChatView 降级。
+    let SESSIONS = null;
     const API = new URL('api/content-company', document.baseURI).pathname;
     const STUDIO_API = new URL('novel-studio/api/', document.baseURI).pathname;
     const ROLEFLOW_API = new URL('api/roleflow', document.baseURI).pathname;
@@ -54,7 +56,7 @@ window.__ModuleLoader__.load({
         needOperator: '请先在顶栏填写署名（台账双键硬门：谁委托 + 哪个会话）',
         operator: '署名', operatorPh: '谁委托的（人名）',
         m1: '作品', m2: '流水线', m3: '题材', m4: '招募', m5: '流程', m6: '看板',
-        m7: '岗位', m8: '讨论', m9: '拍板台', m10: '写作环', m11: '开关', costsTab: '花费',
+        m7: '岗位', m8: '创作讨论', m9: '拍板台', m10: '写作环', m11: '开关', costsTab: '花费',
         // 进度看板（A 版）
         progressTab: '进度', progressTitle: '进度看板（五区聚合 · 数据全部从落盘读取）',
         pZ1: '区1 · 总体进度', pZ2: '区2 · 三线流水线', pZ3: '区3 · 任务看板',
@@ -163,6 +165,7 @@ window.__ModuleLoader__.load({
         discSeats: '席位（逗号分隔）', createDisc: '创建', reply: '续聊', replyPh: '发言内容',
         conclude: '结论', concludeTo: '结论去向', toDecision: '转决策（落 stage_log 台账）', toTask: '转任务',
         msgCount: '发言', noDiscussions: '还没有讨论', concluded: '已结论', conclusionPh: '结论内容',
+        timelineTitle: '创作时间线（决策 · 派单 · 闸口，stage_log 台账）', noTimeline: '暂无台账记录',
         // M9 拍板台
         decisionTitle: '拍板台（roleflow 决策队列；M4 身份闸绝不代批）', pendingQueue: '待拍板',
         noPending: '没有待拍板决策', approve: '批准', reject: '打回', rejectFeedback: '打回理由（必填）',
@@ -175,7 +178,7 @@ window.__ModuleLoader__.load({
         // M10 写作环
         studioTitle: '章节写作环（直连 novel-workbench bridge RPC）',
         studioDisabled: '工坊停用（503）', studioUnavailable: '工坊不可用（未安装或不可达）',
-        tabPack: '写作包', tabBoard: '章节看板', tabDraft: '抽卡合稿', tabLibrary: '成品书库', tabHealth: '情节体检',
+        tabPack: '写作包', tabBoard: '章节看板', tabDraft: '抽卡合稿', tabLibrary: '成品书库', tabHealth: '情节体检', tabChat: '聊天', chatNew: '新建会话', chatSend: '发送', chatPh: '输入消息，回车发送（Shift+回车换行）', chatConnecting: '连接中…', chatEmpty: '暂无会话', chatEmptyConv: '会话还没有消息', chatNoSvc: '会话服务不可用（sessions 未注入）', chatLoadOlder: '加载更早',
         runAction: '执行', paramsPh: 'JSON 参数（可 {}）', writeForceHint: '写操作后自动带 force:true 重读 state（破 30s 缓存）',
         probe: '探测工坊', bookSwitchWarn: 'book.switch 返回的 projectDir 不是项目目录（缺 正文/ 或 剧情/ 或 大纲.md）——请改用 work.init',
         // M11 开关
@@ -247,7 +250,7 @@ window.__ModuleLoader__.load({
         needOperator: 'Fill in the operator name in the top bar first (attribution double-key gate)',
         operator: 'Operator', operatorPh: 'who commissioned (a person name)',
         m1: 'Works', m2: 'Pipeline', m3: 'Topics', m4: 'Recruit', m5: 'Flow', m6: 'Board',
-        m7: 'Seats', m8: 'Discuss', m9: 'Decisions', m10: 'Studio', m11: 'Switches', costsTab: 'Costs',
+        m7: 'Seats', m8: 'Discussions', m9: 'Decisions', m10: 'Studio', m11: 'Switches', costsTab: 'Costs',
         // Progress board (A)
         progressTab: 'Progress', progressTitle: 'Progress board (five zones; all data read from disk)',
         pZ1: 'Zone 1 · Overall', pZ2: 'Zone 2 · Pipelines', pZ3: 'Zone 3 · Task board',
@@ -347,6 +350,7 @@ window.__ModuleLoader__.load({
         discSeats: 'Seats (comma separated)', createDisc: 'Create', reply: 'Reply', replyPh: 'Message',
         conclude: 'Conclusion', concludeTo: 'Conclusion goes to', toDecision: 'To decision (stage_log ledger)', toTask: 'To task',
         msgCount: 'messages', noDiscussions: 'No discussions yet', concluded: 'Concluded', conclusionPh: 'Conclusion text',
+        timelineTitle: 'Creative timeline (decisions · dispatches · gates, from stage_log)', noTimeline: 'No ledger records yet',
         decisionTitle: 'Decision board (roleflow queue; M4 identity gate, never proxy-approve)', pendingQueue: 'Pending',
         noPending: 'No pending decisions', approve: 'Approve', reject: 'Reject', rejectFeedback: 'Reject feedback (required)',
         revise: 'Revise', reviseTo: 'Target state (optional)', reviseReason: 'Revise reason (optional)',
@@ -357,7 +361,7 @@ window.__ModuleLoader__.load({
         askedBy: 'Asked', status: 'Status', round: 'Round', to: 'To',
         studioTitle: 'Chapter studio (direct novel-workbench bridge RPC)',
         studioDisabled: 'Studio disabled (503)', studioUnavailable: 'Studio unavailable (not installed / unreachable)',
-        tabPack: 'Writing pack', tabBoard: 'Chapter board', tabDraft: 'Draft cards', tabLibrary: 'Library', tabHealth: 'Health check',
+        tabPack: 'Writing pack', tabBoard: 'Chapter board', tabDraft: 'Draft cards', tabLibrary: 'Library', tabHealth: 'Health check', tabChat: 'Chat', chatNew: 'New session', chatSend: 'Send', chatPh: 'Type a message, Enter to send (Shift+Enter for a newline)', chatConnecting: 'Connecting…', chatEmpty: 'No sessions', chatEmptyConv: 'No messages yet', chatNoSvc: 'Sessions service unavailable (sessions not injected)', chatLoadOlder: 'Load earlier',
         runAction: 'Run', paramsPh: 'JSON params ({} ok)', writeForceHint: 'After a write action, state is re-read with force:true (30s cache broken)',
         probe: 'Probe studio', bookSwitchWarn: 'book.switch projectDir is not a project dir (missing 正文/ or 剧情/ or 大纲.md) — use work.init instead',
         switchTitle: 'Global switches (intent declaration + on-disk evidence)',
@@ -652,6 +656,7 @@ window.__ModuleLoader__.load({
       ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['comic', 'comicTab'], ['art', 'artTab'], ['board', 'tabBoard'],
       ['draft', 'tabDraft'],
       ['library', 'tabLibrary'],
+      ['chat', 'tabChat'],
     ];
 
     function ShellView() {
@@ -721,7 +726,7 @@ window.__ModuleLoader__.load({
             notes.length
               ? h('ul', { className: `${NS}-notes` }, notes.map((n) => h('li', { key: n.key, className: `${NS}-note is-${n.kind}` }, n.message)))
               : null,
-            !work && view !== 'M1'
+            !work && view !== 'M1' && view !== 'chat'
               ? h('p', { className: `${NS}-empty` }, t('needWork'))
               : Comp
                 ? h(Comp, { key: `${view}-${work}`, t, work, operator, refresh, tick, active: open, toast })
@@ -1680,11 +1685,15 @@ window.__ModuleLoader__.load({
       const [reply, setReply] = React.useState({ seat: '', text: '' });
       const [conclusion, setConclusion] = React.useState({ text: '', to: 'decision' });
       const [busy, setBusy] = React.useState(false);
+      const [timeline, setTimeline] = React.useState(null);
 
       React.useEffect(() => {
         let alive = true;
         call('discussions', { work }).then((v) => { if (alive) { setData(v); setErr(null); } })
           .catch((e) => { if (alive) { setErr(e.message); report('discussions:fail', e.message); } });
+        // 创作时间线：stage_log 台账（决策/派单/闸口）——次要数据，取数失败不阻塞讨论区
+        call('log', { work }).then((v) => { if (alive) setTimeline((v && v.rows) || []); })
+          .catch(() => { if (alive) setTimeline([]); });
         return () => { alive = false; };
       }, [work, props.tick]);
 
@@ -1701,6 +1710,13 @@ window.__ModuleLoader__.load({
 
       const discussions = data.discussions || [];
       const open = discussions.find((d) => d.id === openId) || null;
+      const tlRows = (timeline || []).slice(-30).reverse();
+      const tlText = (r) => '📌 ' + (r.event || '?') + (r.seat ? ' · ' + r.seat : '') + (r.unit ? ' · ' + r.unit : '') + (r.reason ? ' · ' + String(r.reason).slice(0, 60) : '') + (r.at ? ' (' + String(r.at).slice(0, 16).replace('T', ' ') + ')' : '');
+      const timelineBody = timeline === null
+        ? h('p', { className: `${NS}-muted` }, t('loading'))
+        : tlRows.length === 0
+          ? h('p', { className: `${NS}-empty` }, t('noTimeline'))
+          : h('div', { className: `${NS}-list` }, tlRows.map((r, i) => h('span', { key: r.id || i }, tlText(r))));
       return h('div', { className: `${NS}-view` },
         h('h3', null, t('discussTitle')),
         discussions.length === 0
@@ -1750,7 +1766,10 @@ window.__ModuleLoader__.load({
               work, topic: form.topic,
               seats: form.seats.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
             }, t('createDisc')),
-          }, t('newDiscussion'))));
+          }, t('newDiscussion'))),
+        h('section', { className: `${NS}-card`, style: { marginTop: '14px' } },
+          h('h4', null, t('timelineTitle')),
+          timelineBody));
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -3373,6 +3392,246 @@ window.__ModuleLoader__.load({
         h(Comp, props));
     }
 
+    // ─────────────────────────────────────────────────────────────────────
+    // 聊天壳（ChatView + 渲染 helpers）——经 ctx.sessions 浏览/续聊 DSH 会话。
+    // 事件形状经 dsh-session SessionEventMap + session-controller contract 实证：
+    //   user/message.data = UserMessage 本体 {content:ContentBlock[]}（无 .message 嵌套）；
+    //   assistant/message.data.message.content 同构；tool/call.data={callId,name,arguments(JSON串)}；
+    //   tool/result.data={message:ToolResultMessage,error?}；transient={type:'transient',event:{data:{attemptId,turn,step,chunk}}}。
+    // settle 由 eventSource 内部完成（按 attemptId 滤 transient + 按 seq 插持久 entry）；
+    // 这里每次 subscribe 通知全量重读 getSnapshot().entries，React 直接 re-render。
+    // ─────────────────────────────────────────────────────────────────────
+
+    function chatIsInjection(text) {
+      // 稳定白名单口径：以 < 或 [ 开头＝系统/注入包装（openviking、system-reminder、
+      // memsearch、插件注入…等一切 XML/方括号包装），一律隐藏；另加 ledger 纯文本标记兜底。
+      const t = String(text || '').replace(/^\s+/, '');
+      if (/^[<[]/.test(t)) return true;
+      return /^(The following project-ledger facts|## 项目台账：这是一个未纳入台账)/.test(t);
+    }
+
+    function chatBlocksToText(content) {
+      if (!Array.isArray(content)) return '';
+      return content
+        .filter((b) => b && typeof b.text === 'string' && b.type === 'text')
+        .map((b) => b.text)
+        .join('\n\n');
+    }
+
+    function chatRenderEvent(ev, key) {
+      const d = (ev && ev.data) || {};
+      switch (ev && ev.type) {
+        case 'user/message': {
+          const text = chatBlocksToText(d.content);
+          if (!text || chatIsInjection(text)) return null;
+          return h('div', { key, className: `${NS}-chat-msg is-user` }, text);
+        }
+        case 'assistant/message': {
+          const text = chatBlocksToText(d.message && d.message.content);
+          if (!text && d.interrupted !== true) return null;
+          if (text && chatIsInjection(text)) return null;
+          return h('div', { key, className: `${NS}-chat-msg is-assistant` },
+            text, d.interrupted ? h('em', null, '（已中断）') : null);
+        }
+        case 'tool/call': {
+          let args = '';
+          try {
+            const p = JSON.parse(d.arguments || '{}');
+            args = Object.keys(p).slice(0, 3).map((k) => `${k}=${JSON.stringify(p[k]).slice(0, 40)}`).join(' ');
+          } catch (e) { args = String(d.arguments || '').slice(0, 60); }
+          return h('div', { key, className: `${NS}-chat-tool` }, `🔧 ${d.name || '?'}${args ? ' ' + args : ''}`);
+        }
+        case 'tool/result': {
+          const m = d.message || {};
+          const text = chatBlocksToText(m.content);
+          const bad = m.isError === true || d.error;
+          return h('div', { key, className: `${NS}-chat-tool${bad ? ' is-err' : ''}` },
+            `↩ ${m.toolCallId || (m.source && m.source.callId) || ''}`,
+            d.error ? h('span', null, ` ❌ ${d.error.name || ''} ${d.error.reason || ''}`) : null,
+            text ? h('span', null, ` ${text.slice(0, 200)}`) : null);
+        }
+        default: return null;
+      }
+    }
+
+    function chatBuildRows(entries) {
+      const rows = [];
+      let stream = null;
+      const flush = () => { if (stream) { rows.push(stream); stream = null; } };
+      (entries || []).forEach((entry, i) => {
+        if (entry && entry.type === 'transient' && entry.event) {
+          const d = entry.event.data || {};
+          const chunk = d.chunk || {};
+          if (!stream || stream.attemptId !== d.attemptId) {
+            flush();
+            stream = { kind: 'stream', attemptId: d.attemptId, key: `st-${i}`, blocks: [] };
+          }
+          const idx = chunk.index || 0;
+          const prev = stream.blocks[idx] || { kind: 'text', text: '' };
+          if (chunk.type === 'block-start') stream.blocks[idx] = { kind: chunk.blockType === 'reasoning' ? 'reasoning' : 'text', text: '' };
+          else if (chunk.type === 'text-delta') stream.blocks[idx] = { kind: 'text', text: (prev.kind === 'text' ? prev.text : '') + (chunk.text || '') };
+          else if (chunk.type === 'reasoning-delta') stream.blocks[idx] = { kind: 'reasoning', text: (prev.kind === 'reasoning' ? prev.text : '') + (chunk.text || '') };
+          else if (chunk.type === 'block-end' && chunk.block) stream.blocks[idx] = { kind: chunk.block.type === 'reasoning' ? 'reasoning' : 'text', text: chatBlocksToText([chunk.block]) };
+        } else if (entry && entry.type === 'event' && entry.event) {
+          // 持久化 assistant/message 到达即取代同文流式气泡（去重）；其他事件先 flush 流式。
+          if (entry.event.type === 'assistant/message') stream = null; else flush();
+          const node = chatRenderEvent(entry.event, `e-${i}-${entry.event.seq}`);
+          if (node) rows.push({ kind: 'event', key: `e-${i}`, node });
+        }
+      });
+      flush();
+      return rows;
+    }
+
+    function ChatMessageList(props) {
+      const binding = props.binding;
+      const t = props.t;
+      const [win, setWin] = React.useState(null);
+      const eventSource = binding && binding.eventSource;
+      React.useEffect(() => {
+        if (!eventSource || typeof eventSource.subscribe !== 'function') return undefined;
+        const update = () => { try { setWin(Object.assign({}, eventSource.getSnapshot())); } catch (e) { /* ignore */ } };
+        update();
+        let unsub;
+        try { unsub = eventSource.subscribe(update); } catch (e) { return undefined; }
+        return () => { if (typeof unsub === 'function') { try { unsub(); } catch (e) { /* ignore */ } } };
+      }, [eventSource]);
+      if (!win) return h('div', { className: `${NS}-chat-empty` }, t('chatConnecting'));
+      const loadOlder = () => { try { if (binding && binding.session && binding.session.loadOlder) binding.session.loadOlder(); } catch (e) { /* ignore */ } };
+      const rows = chatBuildRows(win.entries);
+      return h('div', { className: `${NS}-chat-logwrap` },
+        win.hasMore
+          ? h('div', { className: `${NS}-chat-more` }, h('button', { className: `${NS}-chat-morebtn`, onClick: loadOlder }, t('chatLoadOlder')))
+          : null,
+        rows.length
+          ? h('div', { className: `${NS}-chat-log` }, rows.map((r) => {
+              if (r.kind === 'stream') {
+                const txt = (r.blocks || []).filter((b) => b && b.kind === 'text').map((b) => b.text).join('\n\n');
+                return txt ? h('div', { key: r.key, className: `${NS}-chat-msg is-assistant is-streaming` }, txt, ' ▍') : null;
+              }
+              return r.node;
+            }))
+          : h('div', { className: `${NS}-chat-empty` }, t('chatEmptyConv')));
+    }
+
+    // 内容公司项目根（治本：聊天会话 cwd 作用域，避免绑到 desktop 宿主会话）。
+    // 优先从会话列表发现真实 cwd，兜底本机路径。
+    const CC_CWD_FALLBACK = '/Users/wingzb/deepseek-harness/content-company';
+
+    function ChatView(props) {
+      const t = props.t;
+      const [sessions, setSessions] = React.useState([]);
+      const [sessionId, setSessionId] = React.useState('');
+      const [binding, setBinding] = React.useState(null);
+      const [draft, setDraft] = React.useState('');
+      const [busy, setBusy] = React.useState(false);
+      const [err, setErr] = React.useState('');
+      const refRef = React.useRef(null);
+      const ccCwdRef = React.useRef('');
+
+      // 会话列表：title 是客户端富化字段，必须经 ctx.sessions.list（非原始 remote）
+      React.useEffect(() => {
+        if (!SESSIONS || !SESSIONS.list) return undefined;
+        let alive = true;
+        const update = () => {
+          if (!alive) return;
+          try {
+            const snap = SESSIONS.list.getSnapshot();
+            const byId = snap.byId || {};
+            const list = (snap.ids || []).map((id) => {
+              const s = byId[id] || {};
+              const title = s.title || (s.cwd ? String(s.cwd).split('/').filter(Boolean).pop() : '') || id;
+              return { id, title, running: !!s.running, cwd: s.cwd || '', blank: !!s.blank };
+            });
+            const cc = list.filter((s) => /(^|\/)content-company$/.test(s.cwd));
+            ccCwdRef.current = (cc[0] && cc[0].cwd) || CC_CWD_FALLBACK;
+            setSessions(list);
+            setSessionId((cur) => {
+              if (cur) return cur;
+              const prefer = cc.find((s) => s.blank) || cc[0];
+              return (prefer && prefer.id) || (list[0] && list[0].id) || '';
+            });
+          } catch (e) { report('chat:list', e.message); }
+        };
+        update();
+        let unsub;
+        try { unsub = SESSIONS.list.subscribe(update); } catch (e) { /* ignore */ }
+        return () => { alive = false; if (typeof unsub === 'function') { try { unsub(); } catch (e) { /* ignore */ } } };
+      }, []);
+
+      // 选中会话 → retain → binding（retain 自动开流；切换/卸载 release）
+      React.useEffect(() => {
+        if (!SESSIONS || !sessionId) { setBinding(null); return undefined; }
+        let alive = true;
+        if (refRef.current) { try { refRef.current.release(); } catch (e) { /* ignore */ } refRef.current = null; }
+        let ref = null;
+        try { ref = SESSIONS.retain(sessionId, { source: 'content-company' }); }
+        catch (e) { setErr(String((e && e.message) || e)); return undefined; }
+        refRef.current = ref;
+        setBinding(null);
+        Promise.resolve(ref.ready)
+          .then((b) => { if (alive) { setBinding(b); setErr(''); } })
+          .catch((e) => { if (alive) setErr(String((e && e.message) || e)); });
+        return () => { alive = false; };
+      }, [sessionId]);
+
+      // 卸载释放 retain
+      React.useEffect(() => () => {
+        if (refRef.current) { try { refRef.current.release(); } catch (e) { /* ignore */ } refRef.current = null; }
+      }, []);
+
+      const current = sessions.find((s) => s.id === sessionId);
+      const running = !!(current && current.running);
+
+      const send = () => {
+        const text = draft.trim();
+        if (!text || !binding || busy) return;
+        setBusy(true); setErr('');
+        Promise.resolve()
+          .then(() => binding.session.prompt([{ type: 'text', text }], running ? 'steer' : 'queue'))
+          .then((res) => {
+            if (res && res.ok === false) {
+              const e = res.error || {};
+              setErr(String(e.message || e.reason || e.name || 'prompt rejected'));
+            } else { setDraft(''); }
+          })
+          .catch((e) => setErr(String((e && e.message) || e)))
+          .then(() => setBusy(false));
+      };
+
+      const newSession = () => {
+        if (!SESSIONS || busy) return;
+        setBusy(true); setErr('');
+        Promise.resolve()
+          .then(() => SESSIONS.create({ cwd: ccCwdRef.current || CC_CWD_FALLBACK }))
+          .then((id) => { if (id) { setSessionId(id); setDraft(''); } })
+          .catch((e) => setErr(String((e && e.message) || e)))
+          .then(() => setBusy(false));
+      };
+
+      if (!SESSIONS) return h('div', { className: `${NS}-chat-empty` }, t('chatNoSvc'));
+
+      return h('div', { className: `${NS}-chat` },
+        h('div', { className: `${NS}-chat-bar` },
+          h('select', { className: `${NS}-chat-select`, value: sessionId, onChange: (e) => setSessionId(e.target.value) },
+            sessions.length
+              ? sessions.map((s) => h('option', { key: s.id, value: s.id }, s.title + (s.running ? ' ●' : '')))
+              : h('option', { value: '' }, t('chatEmpty'))),
+          h('button', { className: `${NS}-chat-new`, onClick: newSession, disabled: busy }, t('chatNew'))),
+        err ? h('div', { className: `${NS}-chat-err` }, err) : null,
+        h('div', { className: `${NS}-chat-main` },
+          binding
+            ? h(ChatMessageList, { binding, t })
+            : h('div', { className: `${NS}-chat-empty` }, sessionId ? t('chatConnecting') : t('chatEmpty'))),
+        h('div', { className: `${NS}-chat-input` },
+          h('textarea', {
+            className: `${NS}-chat-textarea`, value: draft, placeholder: t('chatPh'), rows: 2,
+            onChange: (e) => setDraft(e.target.value),
+            onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } },
+          }),
+          h('button', { className: `${NS}-chat-send`, onClick: send, disabled: busy || !binding || !draft.trim() }, busy ? '…' : t('chatSend'))));
+    }
+
     const VIEW_COMPONENTS = {
       M1: WorksView, M2: OverviewView, M3: TopicsView, M4: RecruitView, M5: FlowView,
       M6: BoardView, M7: SeatsWorkbenchView, M8: DiscussView, M9: DecisionView,
@@ -3382,6 +3641,7 @@ window.__ModuleLoader__.load({
       board: ChapterBoardView,
       draft: DraftView,
       library: LibraryView,
+      chat: ChatView,
     };
 
     const INLINE_VIEWS = { M0: ShellView, ...VIEW_COMPONENTS };
@@ -3513,6 +3773,28 @@ window.__ModuleLoader__.load({
 .${NS}-gate-def-table{border-collapse:collapse;width:100%}
 .${NS}-gate-def-table td,.${NS}-gate-def-table th{border-bottom:1px solid #d8cfbf;padding:4px 8px;text-align:left}
 .${NS}-gate-history{display:flex;flex-direction:column;gap:4px;list-style:none;margin:0;padding:0}
+.${NS}-chat{display:flex;flex-direction:column;gap:8px;height:100%}
+.${NS}-chat-bar{display:flex;gap:8px;align-items:center}
+.${NS}-chat-select{flex:1;background:#fffdf8;border:1px solid #d8cfbf;border-radius:6px;color:#2a2620;font:inherit;padding:5px 8px}
+.${NS}-chat-new{background:#efe6d5;border:1px solid #d8cfbf;border-radius:6px;color:#2a2620;cursor:pointer;font:inherit;padding:5px 12px}
+.${NS}-chat-new:hover{border-color:#0a6cc2;color:#0a6cc2}
+.${NS}-chat-err{color:#b03a2e;font-size:12px}
+.${NS}-chat-main{flex:1;min-height:0;overflow-y:auto;border:1px solid #d8cfbf;border-radius:8px;background:#fffdf8;padding:10px}
+.${NS}-chat-logwrap{display:flex;flex-direction:column;gap:8px;min-height:100%}
+.${NS}-chat-more{text-align:center}
+.${NS}-chat-morebtn{background:#efe6d5;border:1px solid #d8cfbf;border-radius:999px;color:#2a2620;cursor:pointer;font:inherit;font-size:12px;padding:2px 12px}
+.${NS}-chat-log{display:flex;flex-direction:column;gap:8px}
+.${NS}-chat-msg{border-radius:8px;padding:8px 10px;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.5;max-width:88%}
+.${NS}-chat-msg.is-user{background:#e7f0fa;align-self:flex-end}
+.${NS}-chat-msg.is-assistant{background:#f1e9db;align-self:flex-start}
+.${NS}-chat-msg.is-streaming{border:1px dashed #0a6cc2}
+.${NS}-chat-tool{color:#8a8177;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+.${NS}-chat-tool.is-err{color:#b03a2e}
+.${NS}-chat-empty{color:#8a8177;padding:20px;text-align:center}
+.${NS}-chat-input{display:flex;gap:8px;align-items:flex-end}
+.${NS}-chat-textarea{flex:1;background:#fffdf8;border:1px solid #d8cfbf;border-radius:6px;color:#2a2620;font:inherit;padding:6px 8px;resize:vertical}
+.${NS}-chat-send{background:#0a6cc2;border:none;border-radius:6px;color:#fff;cursor:pointer;font:inherit;padding:6px 16px}
+.${NS}-chat-send:disabled{opacity:.5;cursor:default}
 `;
 
     function injectCss() {
@@ -3531,6 +3813,10 @@ window.__ModuleLoader__.load({
       report('apply', `enter; slotNames=${JSON.stringify(Object.keys((ctx && ctx.slots) || {}))}`);
       ctx.effect(() => ctx.locale.register(NS, { zh: DICT.zh, en: DICT.en }), `${NS}: dictionaries`);
       lang.t = ctx.locale.bind(NS);
+      // 聊天壳（ChatView）经 ctx.sessions 浏览/续聊 DSH 会话。sessions 是 cordis 服务
+      // （dsh-api-session-controller 提供，ui-chat 同款注入）；缺失时置 null，ChatView 诚实降级。
+      SESSIONS = (ctx && ctx.sessions) || null;
+      report('apply', `sessions=${SESSIONS ? 'injected' : 'absent'}`);
       // 两段式 slot（AC-15 硬判据：inject 参数与 register.name 逐字同名）
       ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
         name: 'sidebar.footer.action', id: 'content-company', order: 10, label: () => '小说工作台', locale: NS,
@@ -3541,7 +3827,7 @@ window.__ModuleLoader__.load({
       report('apply', 'both injections registered');
     }
 
-    return { name: 'content-company', inject: ['slots', 'locale'], apply, BUILD_TAG };
+    return { name: 'content-company', inject: ['slots', 'locale', 'sessions'], apply, BUILD_TAG };
   },
 });
 }
