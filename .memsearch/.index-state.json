@@ -1,10 +1,10 @@
 {
   "collection": "ms_content_company_a516ab58",
   "failed_files": [],
-  "last_completed_at": "2026-12-20T11:13:01.141926Z",
+  "last_completed_at": "2026-12-20T11:29:02.172122Z",
   "last_error": "AttributeError: 'tokenizers.Tokenizer' object has no attribute 'enable_padding'",
-  "last_failed_at": "2026-12-20T11:13:01.141926Z",
-  "last_started_at": "2026-12-20T11:13:00.940695Z",
+  "last_failed_at": "2026-12-20T11:29:02.172122Z",
+  "last_started_at": "2026-12-20T11:29:01.977206Z",
   "milvus_uri": "~/.memsearch/milvus.db",
   "operation": "index",
   "paths": [
@@ -12,5 +12,5 @@
   ],
   "schema_version": 1,
   "status": "error",
-  "updated_at": "2026-12-20T11:13:01.141926Z"
+  "updated_at": "2026-12-20T11:29:02.172122Z"
 }

@@ -39,11 +39,20 @@ rev688–695 均为「无实质更新」记号（已逐字并入本轮归档）�
 
 ## 2026-12-20 19:21 用户问换另一台电脑如何续工（m03313）：已写交接单《换机器续工交接》；前提＝把未提交改动 commit＋push（待拍板）；新机器需 clone 仓库＋拷 library-data（仓库外 default-workspace/library-data）＋DSH 新会话先读交接单＋台账；OpenViking 会话记录跟账号（dsh-session-c144e8d4-b897-4e01-8fa6-3fbf22433ce8）。
 
+## 2026-12-20 19:22 收尾闸履行：交接单《换机器续工交接》落盘 _handoff/＋rev702；远端＝github.com/matrixzb/content-company.git（origin/main=0b62e42），未提交 24 文件；已就 commit＋push 拍板征询用户（换机器续工前提）。
+
+## 2026-12-20 19:24 用户拍板 commit＋push：a216da1 已上 origin/main（24 files，2487+/597-），工作树干净——换机器续工前提闭合。新机器清单：①git clone github.com/matrixzb/content-company.git ~/deepseek-harness/content-company；②拷 /Users/wingzb/deepseek-harness/default-workspace/library-data 到新机同路径（仓库外，否则 M4 空态）；③DSH 同账号登录→开项目→新会话（插件自动注台账＋提示读交接单）；④node --test tests/ 核 423/423；⑤浏览器验收三 bug（双语卡/分类计数/介绍/去向）。
+
+## 2026-12-20 19:29 答用户「必须用 DSH 吗」：不必须。续工分两层——代码＋台账＋交接单＝git 里的普通文件（clone 后任意 agent/编辑器可读 LEDGER.md＋_handoff 接手，node --test 不需 DSH）；绑 DSH 的只有三样：①工作台 UI（panel.js 是 DSH client 插件，验收界面必须 DSH）②台账插件的自动记忆机制（注入/分流/压缩/交接单提示——没有它记忆维护靠手动）③OpenViking 会话记忆＋company_* 工具族。结论：纯续码不需 DSH；要保记忆机制＋看 UI 才需装。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-20 19:28:51 (append) [c144] +2 行 → 46 行 · revision→705
+- 2026-12-20 19:24:34 (append) [c144] +2 行 → 44 行 · revision→704
+- 2026-12-20 19:23:45 (append) [c144] +2 行 → 42 行 · revision→703
 - 2026-12-20 19:22:16 (append) [c144] +2 行 → 40 行 · revision→702
 - 2026-12-20 18:17:52 (append) [c144] +2 行 → 38 行 · revision→701
 - 2026-12-20 18:17:41 (append) [c144] +2 行 → 36 行 · revision→700
@@ -53,6 +62,3 @@ rev688–695 均为「无实质更新」记号（已逐字并入本轮归档）�
 - 2026-12-20 15:48:06 (archive) [c144] -12 行 → 28 行 · revision→696
 - 2026-12-20 15:47:30 (append) [c144] +2 行 → 40 行 · revision→695
 - 2026-12-20 15:47:08 (append) [c144] +2 行 → 38 行 · revision→694
-- 2026-12-20 15:46:53 (append) [c144] +2 行 → 36 行 · revision→693
-- 2026-12-20 15:46:35 (append) [c144] +2 行 → 34 行 · revision→692
-- 2026-12-20 15:46:09 (append) [c144] +2 行 → 32 行 · revision→691
