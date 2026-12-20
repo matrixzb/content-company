@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小说工作台 · IA 原型</title>
+<style>
+  :root{
+    --bg:#17181c; --panel:#1d1f24; --panel2:#22242b; --line:#2e3138;
+    --txt:#e6e8ee; --dim:#9aa0ab; --accent:#8b7cf6; --accent-soft:#8b7cf622;
+    --hover:#262932;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .app{display:flex;flex-direction:column;height:100vh}
+  /* 顶栏 */
+  .topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .topbar .title{font-weight:600}
+  .topbar select,.topbar .chip{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px}
+  .topbar .spacer{flex:1}
+  .topbar .search{background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:13px;cursor:pointer}
+  .topbar .search kbd{background:var(--line);border-radius:4px;padding:0 5px;font-size:11px;color:var(--txt)}
+  .topbar .icon{background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer}
+  /* 专家点选条（红线位置：顶栏正下方、全宽） */
+  .strip{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .strip .lbl{color:var(--dim);font-size:12px;flex-shrink:0}
+  .strip .xp{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--txt)}
+  .strip .xp .d{color:var(--dim);font-size:11px}
+  .strip .xp.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .strip .xp.on .d{color:var(--accent)}
+  /* 主体 */
+  .body{display:flex;flex:1;min-height:0}
+  /* 左导航 */
+  .nav{width:200px;background:var(--panel);border-right:1px solid var(--line);padding:8px 6px;overflow-y:auto;flex-shrink:0}
+  .group{margin-bottom:4px}
+  .group-head{display:flex;align-items:center;gap:6px;width:100%;background:none;border:none;color:var(--dim);font-size:12px;font-weight:600;letter-spacing:.05em;padding:6px 8px;cursor:pointer;text-transform:uppercase}
+  .group-head:hover{color:var(--txt)}
+  .group-head .caret{transition:transform .15s;font-size:10px}
+  .group.open .group-head .caret{transform:rotate(90deg)}
+  .group-items{display:none;flex-direction:column;gap:2px}
+  .group.open .group-items{display:flex}
+  .nav-item{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;color:var(--txt);text-align:left;padding:7px 10px;border-radius:6px;font-size:13px;cursor:pointer}
+  .nav-item:hover{background:var(--hover)}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .nav-item .dot{width:6px;height:6px;border-radius:50%;background:var(--line)}
+  .nav-item.active .dot{background:var(--accent)}
+  /* 主区 */
+  .main{flex:1;padding:28px;overflow-y:auto}
+  .main h1{margin:0 0 6px;font-size:22px}
+  .main .sub{color:var(--dim);margin-bottom:18px}
+  .card{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:22px;color:var(--dim)}
+  /* 设置下拉 */
+  .dd{position:relative}
+  .dd-menu{position:absolute;right:0;top:110%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;min-width:140px;display:none;z-index:50;box-shadow:0 8px 24px #0008}
+  .dd.open .dd-menu{display:block}
+  .dd-menu button{display:block;width:100%;background:none;border:none;color:var(--txt);text-align:left;padding:7px 10px;border-radius:6px;font-size:13px;cursor:pointer}
+  .dd-menu button:hover{background:var(--hover)}
+  /* 命令面板 */
+  .pal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:100}
+  .pal.open{display:flex}
+  .pal-box{width:min(560px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 20px 60px #000c}
+  .pal-box input{width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--txt);padding:14px 16px;font-size:15px;outline:none}
+  .pal-list{max-height:320px;overflow-y:auto;padding:6px}
+  .pal-list button{display:flex;justify-content:space-between;width:100%;background:none;border:none;color:var(--txt);text-align:left;padding:9px 12px;border-radius:8px;font-size:14px;cursor:pointer}
+  .pal-list button:hover{background:var(--hover)}
+  .pal-list .tag{color:var(--dim);font-size:12px}
+  .hint{position:fixed;left:14px;bottom:12px;color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <span class="title">小说工作台</span>
+    <select id="workSel"><option>她的四季</option><option>gui-novel-demo</option></select>
+    <span class="chip">署名：捕风</span>
+    <span class="spacer"></span>
+    <span class="chip">长篇记忆 关</span>
+    <span class="chip">故事总控 关</span>
+    <button class="search" id="palBtn">搜索… <kbd>⌘K</kbd></button>
+    <div class="dd" id="sysDD">
+      <button class="chip" id="sysBtn">设置 ▾</button>
+      <div class="dd-menu" id="sysMenu"></div>
+    </div>
+    <button class="icon" title="关闭">✕</button>
+  </div>
+
+  <div class="strip" id="expertStrip"></div>
+
+  <div class="body">
+    <nav class="nav" id="nav"></nav>
+    <main class="main">
+      <h1 id="viewTitle">聊天</h1>
+      <div class="sub" id="viewSub">原型占位：此处为真实视图内容</div>
+      <div class="card" id="viewCard">（原型不实现真实视图，仅演示导航结构与分组层级。）</div>
+    </main>
+  </div>
+</div>
+
+<div class="pal" id="pal">
+  <div class="pal-box">
+    <input id="palInput" placeholder="跳转到任意视图…（Enter 选择，Esc 关闭）">
+    <div class="pal-list" id="palList"></div>
+  </div>
+</div>
+
+<div class="hint">原型：分组折叠 / 默认展开「创作」/ ⌘K 命令面板 / 设置收顶栏</div>
+
+<script>
+const GROUPS=[
+ {id:'create',label:'创作',open:true,items:[['chat','聊天'],['m9','拍板台'],['m10','写作环'],['board','章节看板'],['draft','抽卡合稿']]},
+ {id:'assets',label:'作品与资产',open:false,items:[['M1','作品'],['library','成品书库'],['art','插图链'],['comic','漫画台']]},
+ {id:'gov',label:'流水线与治理',open:false,items:[['M2','流水线'],['M5','流程'],['progress','进度'],['costs','花费'],['gates','闸门'],['M6','看板']]},
+];
+const SYS=[['M4','招募'],['M7','岗位'],['M3','题材'],['M11','开关']];
+const ALL=[...GROUPS.flatMap(g=>g.items.map(i=>[i[0],i[1],g.label])),...SYS.map(i=>[i[0],i[1],'系统'])];
+// 群聊可点选专家（默认勾选前三个＝核心会诊组）
+const EXPERTS=[
+ ['bianju','编剧','剧情结构 / 台词',true],
+ ['daoyan','导演','镜头 / 节奏 / 运镜',true],
+ ['jianzhi','监制','统筹 / 拍板 / 质量闸',true],
+ ['redian','热点哨兵','选题 / trending',false],
+ ['diaoyan','市场调研员','受众 / 竞品',false],
+ ['ziliao','资料研究员','考据 / 素材核实',false],
+ ['duibiao','对标分析师','对标拆解',false],
+ ['meishu','美术指导','立绘 / 视觉一致性',false],
+];
+let active='chat';
+
+function renderNav(){
+  const nav=document.getElementById('nav');nav.innerHTML='';
+  for(const g of GROUPS){
+    const wrap=document.createElement('div');wrap.className='group'+(g.open?' open':'');
+    const head=document.createElement('button');head.className='group-head';
+    head.innerHTML='<span class="caret">▶</span>'+g.label;
+    head.onclick=()=>{g.open=!g.open;renderNav();};
+    wrap.appendChild(head);
+    const items=document.createElement('div');items.className='group-items';
+    for(const [id,label] of g.items){
+      const b=document.createElement('button');b.className='nav-item'+(active===id?' active':'');
+      b.innerHTML='<span class="dot"></span>'+label;
+      b.onclick=()=>{active=id;renderNav();setView(id,label);};
+      items.appendChild(b);
+    }
+    wrap.appendChild(items);nav.appendChild(wrap);
+  }
+}
+const selected=new Set(EXPERTS.filter(e=>e[3]).map(e=>e[0]));
+function renderStrip(){
+  const s=document.getElementById('expertStrip');
+  s.innerHTML='<span class="lbl">群聊成员（点选进入，多选＝群聊）：</span>';
+  for(const [eid,label,desc] of EXPERTS){
+    const on=selected.has(eid);
+    const b=document.createElement('button');b.className='xp'+(on?' on':'');
+    b.innerHTML=label+' <span class="d">'+desc+'</span>';
+    b.onclick=()=>{if(selected.has(eid))selected.delete(eid);else selected.add(eid);renderStrip();if(active==='chat')setView('chat','聊天');};
+    s.appendChild(b);
+  }
+}
+function renderChatView(card){
+  const sel=EXPERTS.filter(e=>selected.has(e[0]));
+  const names=sel.map(e=>e[1]);
+  card.style.borderStyle='solid';card.style.color='var(--txt)';
+  let html='<div style="margin-bottom:12px;color:var(--accent);font-size:13px">'+(names.length===1?'正在与 '+names[0]+' 单独对话':names.length>1?'群聊（'+names.length+' 人）：'+names.join('、'):'请在顶栏点选专家后开始对话')+'</div>';
+  html+='<div style="display:flex;flex-direction:column;gap:10px">';
+  html+='<div style="align-self:flex-end;background:var(--accent-soft);border-radius:10px 10px 2px 10px;padding:8px 12px;max-width:70%">你好！👋</div>';
+  for(const [eid,label] of sel){
+    html+='<div style="align-self:flex-start;background:var(--panel2);border-radius:10px 10px 10px 2px;padding:8px 12px;max-width:70%"><div style="color:var(--accent);font-size:12px;margin-bottom:4px">'+label+'</div>收到，我先从我的专业角度说说看法。</div>';
+  }
+  html+='</div>';
+  if(names.length>=2) html+='<button id="startDisc" style="margin-top:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px;cursor:pointer">▶ 发起专家讨论（互相对话）</button>';
+  card.innerHTML=html;
+  const b=document.getElementById('startDisc'); if(b) b.onclick=()=>renderDiscussion(card);
+}
+const DISC={编剧:['这个钩子够不够，我先表个态。','编剧同意导演，但节奏要再压一点。'],导演:['镜头和节奏我来定调。','导演的转场同意编剧，但要顺。'],监制:['成本和可行性我把关。',''],热点哨兵:['这题材现在热度如何？','',''],市场调研员:['数据上看受众是谁？','',''],资料研究员:['有无可引用素材？','',''],对标分析师:['对标作品怎么做的？','',''],美术指导:['视觉风格怎么定？','','']};
+function renderDiscussion(card){
+  const ids=[...selected];
+  const lab=id=>{const e=EXPERTS.find(x=>x[0]===id);return e?e[1]:id;};
+  const bub=(n,t)=>'<div style="align-self:flex-start;background:var(--panel2);border-radius:10px 10px 10px 2px;padding:8px 12px;max-width:70%"><div style="color:var(--accent);font-size:12px;margin-bottom:4px">'+n+'</div>'+t+'</div>';
+  let html='<div style="margin-bottom:12px;color:var(--accent);font-size:13px">专家讨论（'+ids.length+' 人互相对话）</div><div style="display:flex;flex-direction:column;gap:10px">';
+  for(const id of ids){ html+=bub(lab(id),(DISC[id]&&DISC[id][0])||'我先说一点。'); }
+  for(let i=1;i<ids.length;i++){ const r=(DISC[ids[i]]&&DISC[ids[i]][1]); if(r) html+=bub(lab(ids[i]),r); }
+  if(ids.includes('监制')) html+=bub('监制','收敛：先锁预算与排期，其余按以上意见执行。');
+  html+='</div><button id="backChat" style="margin-top:12px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer">← 返回对话</button>';
+  card.innerHTML=html;
+  document.getElementById('backChat').onclick=()=>setView('chat','聊天');
+}
+function setView(id,label){
+  document.getElementById('viewTitle').textContent=label;
+  document.getElementById('viewSub').textContent='原型占位 · view id = '+id;
+  const card=document.getElementById('viewCard');
+  if(id==='chat'){renderChatView(card);}
+  else{card.style.borderStyle='dashed';card.style.color='var(--dim)';card.textContent='（原型不实现真实视图，仅演示导航结构与分组层级。）';}
+}
+// 设置下拉（系统设置收顶栏）
+const sysMenu=document.getElementById('sysMenu');
+for(const [id,label] of SYS){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{active=id;setView(id,label);sysDD.classList.remove('open');};sysMenu.appendChild(b);}
+const sysDD=document.getElementById('sysDD');
+document.getElementById('sysBtn').onclick=e=>{e.stopPropagation();sysDD.classList.toggle('open');};
+document.addEventListener('click',()=>sysDD.classList.remove('open'));
+
+// 命令面板
+const pal=document.getElementById('pal'),palInput=document.getElementById('palInput'),palList=document.getElementById('palList');
+function openPal(){pal.classList.add('open');palInput.value='';renderPal('');palInput.focus();}
+function closePal(){pal.classList.remove('open');}
+function renderPal(q){
+  palList.innerHTML='';
+  const hit=ALL.filter(i=>i[1].toLowerCase().includes(q.toLowerCase())||i[0].toLowerCase().includes(q.toLowerCase()));
+  for(const [id,label,tag] of hit){
+    const b=document.createElement('button');b.innerHTML='<span>'+label+'</span><span class="tag">'+tag+'</span>';
+    b.onclick=()=>{active=id;setView(id,label);closePal();renderNav();};
+    palList.appendChild(b);
+  }
+  if(!hit.length)palList.innerHTML='<div style="padding:12px;color:var(--dim)">无匹配</div>';
+}
+palInput.oninput=()=>renderPal(palInput.value);
+palInput.onkeydown=e=>{if(e.key==='Escape')closePal();};
+document.getElementById('palBtn').onclick=openPal;
+pal.onclick=e=>{if(e.target===pal)closePal();};
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPal();}if(e.key==='Escape')closePal();});
+
+renderNav();renderStrip();setView(active,'聊天');
+</script>
+</body>
+</html>

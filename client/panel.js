@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const NS = 'content-company';
-    const BUILD_TAG = 'cc-workbench-20261220a-chat';
+    const BUILD_TAG = 'cc-workbench-20261220c-recruit-fix';
     // ctx.sessions（cordis 服务）在 apply 时捕获；null = 服务不可用，ChatView 降级。
     let SESSIONS = null;
     const API = new URL('api/content-company', document.baseURI).pathname;
@@ -109,6 +109,8 @@ window.__ModuleLoader__.load({
         recruitTitle: '专家招募', libUnavailable: '专家库不可用', libMissingHint: '未找到专家库（roster.json）——库缺失是预期降级，不抛错',
         searchPh: '搜索姓名/头衔/岗位', occupation: '岗位', allOccupations: '全部岗位', recruit: '招募',
         seatIdPh: '绑定席位 slug（可选）', fillIdPh: '绑定 fill id（可选）', team: '团队名单',
+        libTotal: '库内专家', libShown: '当前显示', libHintOcc: '选岗位或搜索看全量（一次最多列 200）',
+        placementsTitle: '专家去向（跨项目）', noPlacements: '还没有招募记录',
         // M5 流程
         flowTitle: '流程设定（闸可配置，真实驱动派工）',
         flowHint: '取消勾选＝该阶段派工不再要求这道闸（覆盖表进 company_next/company_assign/guardDispatch）；缺省＝r1 默认闸表。',
@@ -179,6 +181,17 @@ window.__ModuleLoader__.load({
         studioTitle: '章节写作环（直连 novel-workbench bridge RPC）',
         studioDisabled: '工坊停用（503）', studioUnavailable: '工坊不可用（未安装或不可达）',
         tabPack: '写作包', tabBoard: '章节看板', tabDraft: '抽卡合稿', tabLibrary: '成品书库', tabHealth: '情节体检', tabChat: '聊天', chatNew: '新建会话', chatSend: '发送', chatPh: '输入消息，回车发送（Shift+回车换行）', chatConnecting: '连接中…', chatEmpty: '暂无会话', chatEmptyConv: '会话还没有消息', chatNoSvc: '会话服务不可用（sessions 未注入）', chatLoadOlder: '加载更早',
+        // 群聊＋专家讨论（工作台 IA）
+        grpCreate: '创作', grpAssets: '作品与资产', grpGov: '流水线与治理', settingsBtn: '设置',
+        expertStripLabel: '群聊成员（点选进入，多选＝群聊）：',
+        chatSolo: '正在与{name}单独对话', chatGroupTpl: '群聊（{n}人）：{names}', chatPickExpert: '请在顶栏点选专家后开始对话',
+        startDiscussion: '▶ 发起专家讨论（互相对话）', discussionTitle: '专家讨论', thinking: '思考中…',
+        discRoundTimeout: '本轮等待超时（120 秒）', discNoWork: '未选择作品，讨论不落库', discPrompt: '输入议题并发送（或点上方按钮），所选专家将互相对话。',
+        expGrpNovel: '小说专家', expGrpComic: '漫画专家', expGrpVideo: '动漫、视频专家', expGrpShared: '共用专家',
+        allLines: '全部分类', lineNovel: '小说类', lineFilm: '影视类', lineComic: '漫画类', lineShared: '共用类',
+        introBtn: '介绍', introHide: '收起', introLoading: '读取中…',
+        expWriter: '编剧', expDirector: '导演', expProducer: '监制', expSentinel: '热点哨兵', expMarket: '市场调研员', expLibrarian: '资料研究员', expAnalyst: '对标分析师', expArtist: '美术指导',
+        expPanelArtist: '漫画主笔', expIllustrator: '插画师', expLetterer: '字体师', expCoverDesigner: '封面设计师', expStoryboard: '分镜师', expPostEditor: '剪辑', expSoundDesigner: '音效师', expGenOp: '生成操作员',
         runAction: '执行', paramsPh: 'JSON 参数（可 {}）', writeForceHint: '写操作后自动带 force:true 重读 state（破 30s 缓存）',
         probe: '探测工坊', bookSwitchWarn: 'book.switch 返回的 projectDir 不是项目目录（缺 正文/ 或 剧情/ 或 大纲.md）——请改用 work.init',
         // M11 开关
@@ -298,6 +311,8 @@ window.__ModuleLoader__.load({
         recruitTitle: 'Expert recruiting', libUnavailable: 'Expert library unavailable', libMissingHint: 'No roster.json found — graceful degradation, no throw',
         searchPh: 'Search name/title/occupation', occupation: 'Occupation', allOccupations: 'All occupations', recruit: 'Recruit',
         seatIdPh: 'Seat slug (optional)', fillIdPh: 'Fill id (optional)', team: 'Team',
+        libTotal: 'experts in library', libShown: 'showing', libHintOcc: 'pick an occupation or search for the full list (max 200 shown)',
+        placementsTitle: 'Expert placements (cross-project)', noPlacements: 'No recruitments yet',
         flowTitle: 'Flow settings (configurable gates actually drive dispatch)',
         flowHint: 'Unchecking = dispatch of this stage no longer requires that gate (overrides feed company_next/company_assign/guardDispatch); absent = r1 default gates.',
         noGates: 'No gates for this stage', saveFlow: 'Save gate overrides',
@@ -362,6 +377,17 @@ window.__ModuleLoader__.load({
         studioTitle: 'Chapter studio (direct novel-workbench bridge RPC)',
         studioDisabled: 'Studio disabled (503)', studioUnavailable: 'Studio unavailable (not installed / unreachable)',
         tabPack: 'Writing pack', tabBoard: 'Chapter board', tabDraft: 'Draft cards', tabLibrary: 'Library', tabHealth: 'Health check', tabChat: 'Chat', chatNew: 'New session', chatSend: 'Send', chatPh: 'Type a message, Enter to send (Shift+Enter for a newline)', chatConnecting: 'Connecting…', chatEmpty: 'No sessions', chatEmptyConv: 'No messages yet', chatNoSvc: 'Sessions service unavailable (sessions not injected)', chatLoadOlder: 'Load earlier',
+        // Group chat + expert discussion (workbench IA)
+        grpCreate: 'Create', grpAssets: 'Works & assets', grpGov: 'Pipeline & governance', settingsBtn: 'Settings',
+        expertStripLabel: 'Group members (click to join · multi-select = group chat):',
+        chatSolo: 'Now chatting with {name} alone', chatGroupTpl: 'Group chat ({n} people): {names}', chatPickExpert: 'Pick experts in the top strip to start',
+        startDiscussion: '▶ Start expert discussion (they talk to each other)', discussionTitle: 'Expert discussion', thinking: 'Thinking…',
+        discRoundTimeout: 'This round timed out (120s)', discNoWork: 'No work selected — discussion not persisted', discPrompt: 'Type a topic and send (or click the button above); the selected experts will discuss with each other.',
+        expGrpNovel: 'Novel', expGrpComic: 'Comic', expGrpVideo: 'Anime & Video', expGrpShared: 'Shared',
+        allLines: 'All lines', lineNovel: 'Novel', lineFilm: 'Film & TV', lineComic: 'Comic', lineShared: 'Shared',
+        introBtn: 'Intro', introHide: 'Hide', introLoading: 'Reading…',
+        expWriter: 'Screenwriter', expDirector: 'Director', expProducer: 'Producer', expSentinel: 'Trend scout', expMarket: 'Market researcher', expLibrarian: 'Research librarian', expAnalyst: 'Benchmark analyst', expArtist: 'Art director',
+        expPanelArtist: 'Panel artist', expIllustrator: 'Illustrator', expLetterer: 'Letterer', expCoverDesigner: 'Cover designer', expStoryboard: 'Storyboard artist', expPostEditor: 'Editor', expSoundDesigner: 'Sound designer', expGenOp: 'Generation operator',
         runAction: 'Run', paramsPh: 'JSON params ({} ok)', writeForceHint: 'After a write action, state is re-read with force:true (30s cache broken)',
         probe: 'Probe studio', bookSwitchWarn: 'book.switch projectDir is not a project dir (missing 正文/ or 剧情/ or 大纲.md) — use work.init instead',
         switchTitle: 'Global switches (intent declaration + on-disk evidence)',
@@ -651,13 +677,57 @@ window.__ModuleLoader__.load({
       }, h(SeatIcon), h('span', null, t('entryLabel')));
     }
 
-    const NAV = [
-      ['M1', 'm1'], ['M2', 'm2'], ['M3', 'm3'], ['M4', 'm4'], ['M5', 'm5'], ['M6', 'm6'],
-      ['M7', 'm7'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['M11', 'm11'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['comic', 'comicTab'], ['art', 'artTab'], ['board', 'tabBoard'],
-      ['draft', 'tabDraft'],
-      ['library', 'tabLibrary'],
-      ['chat', 'tabChat'],
+    // 工作台 IA：分组导航（纯渲染层，view id 不变）。创作主线置顶默认展开；作品与资产/流水线与治理默认折叠；系统设置收顶栏下拉。
+    const NAV_GROUPS = [
+      { id: 'create', labelKey: 'grpCreate', open: true, items: [['chat', 'tabChat'], ['M4', 'm4'], ['M8', 'm8'], ['M9', 'm9'], ['M10', 'm10'], ['board', 'tabBoard'], ['draft', 'tabDraft']] },
+      { id: 'assets', labelKey: 'grpAssets', open: false, items: [['M1', 'm1'], ['library', 'tabLibrary'], ['art', 'artTab'], ['comic', 'comicTab']] },
+      { id: 'gov', labelKey: 'grpGov', open: false, items: [['M2', 'm2'], ['M5', 'm5'], ['progress', 'progressTab'], ['costs', 'costsTab'], ['gates', 'gatesTab'], ['M6', 'm6']] },
     ];
+    const NAV_SYS = [['M7', 'm7'], ['M3', 'm3'], ['M11', 'm11']];
+
+    // 群聊专家：按内容线分三行（小说／漫画／动漫、视频）。id = 席位 slug（GET /seats 契约 {seats:[{id,name,persona}]}）；labelKey 为显示名。
+    const CC_EXPERT_GROUPS = [
+      { id: 'novel', labelKey: 'expGrpNovel', experts: [
+        { id: 'screen-writer', labelKey: 'expWriter' },
+        { id: 'editor-in-chief', labelKey: 'expProducer' },
+      ] },
+      { id: 'video', labelKey: 'expGrpVideo', experts: [
+        { id: 'dop', labelKey: 'expDirector' },
+        { id: 'art-director', labelKey: 'expArtist' },
+        { id: 'storyboard-artist', labelKey: 'expStoryboard' },
+        { id: 'post-editor', labelKey: 'expPostEditor' },
+        { id: 'sound-designer', labelKey: 'expSoundDesigner' },
+        { id: 'generation-operator', labelKey: 'expGenOp' },
+      ] },
+      { id: 'comic', labelKey: 'expGrpComic', experts: [
+        { id: 'panel-artist', labelKey: 'expPanelArtist' },
+        { id: 'illustrator', labelKey: 'expIllustrator' },
+        { id: 'letterer', labelKey: 'expLetterer' },
+        { id: 'cover-designer', labelKey: 'expCoverDesigner' },
+      ] },
+      { id: 'shared', labelKey: 'expGrpShared', experts: [
+        { id: 'trend-scout', labelKey: 'expSentinel' },
+        { id: 'market-researcher', labelKey: 'expMarket' },
+        { id: 'research-librarian', labelKey: 'expLibrarian' },
+        { id: 'benchmark-analyst', labelKey: 'expAnalyst' },
+      ] },
+    ];
+    const CC_EXPERTS = CC_EXPERT_GROUPS.flatMap((g) => g.experts);
+    const ccExpertSel = new Set(['screen-writer', 'dop', 'editor-in-chief']);
+    const ccExpertListeners = new Set();
+    function ccExpertToggle(id) {
+      if (ccExpertSel.has(id)) ccExpertSel.delete(id); else ccExpertSel.add(id);
+      ccExpertListeners.forEach((fn) => { try { fn(); } catch (e) { /* ignore */ } });
+    }
+    function ccExpertName(e) { return lang.t(e.labelKey); }
+    function useExpertSel() {
+      const [ver, bump] = React.useReducer((x) => (x + 1) % 1000000, 0);
+      React.useEffect(() => {
+        ccExpertListeners.add(bump);
+        return () => { ccExpertListeners.delete(bump); };
+      }, []);
+      return { sel: ccExpertSel, ver };
+    }
 
     function ShellView() {
       const t = lang.t;
@@ -668,6 +738,13 @@ window.__ModuleLoader__.load({
       const [operator, setOperator] = React.useState(loadOperator());
       const [tick, setTick] = React.useState(0);
       const [notes, setNotes] = React.useState([]);
+      const [openGroups, setOpenGroups] = React.useState(() => {
+        const m = {};
+        for (const g of NAV_GROUPS) m[g.id] = !!g.open;
+        return m;
+      });
+      const [sysOpen, setSysOpen] = React.useState(false);
+      const { sel: expertSel } = useExpertSel();
       const everOpen = React.useRef(false);
 
       React.useEffect(() => shellBus.subscribe(setOpen), []);
@@ -716,12 +793,43 @@ window.__ModuleLoader__.load({
               onChange: (e) => { setOperator(e.target.value); saveOperator(e.target.value); },
             })),
           h(SwitchBarView, { compact: true, t, work, refresh, active: open }),
+          h('div', { className: `${NS}-syswrap` },
+            h('button', { className: `${NS}-sysbtn${sysOpen ? ' is-open' : ''}`, onClick: () => setSysOpen((v) => !v), 'aria-expanded': sysOpen ? 'true' : 'false' }, `${t('settingsBtn')} ▾`),
+            sysOpen
+              ? h('div', { className: `${NS}-sysmenu` }, NAV_SYS.map(([id, key]) => h('button', {
+                  key: id, className: `${NS}-nav-item${view === id ? ' is-now' : ''}`,
+                  onClick: () => { setView(id); setSysOpen(false); },
+                }, t(key))))
+              : null),
           h('button', { className: `${NS}-close`, onClick: () => shellBus.setOpen(false) }, t('close'))),
+        h('div', { className: `${NS}-expertstrip`, id: 'expertStrip' },
+          h('span', { className: `${NS}-expertstrip-label` }, t('expertStripLabel')),
+          CC_EXPERT_GROUPS.map((g) => h('div', { key: g.id, className: `${NS}-exprow` },
+            h('span', { className: `${NS}-exprow-label` }, t(g.labelKey)),
+            g.experts.map((e) => {
+              const on = expertSel.has(e.id);
+              return h('button', {
+                key: e.id, className: `${NS}-expchip${on ? ' is-on' : ''}`,
+                onClick: () => ccExpertToggle(e.id),
+                'aria-pressed': on ? 'true' : 'false',
+              }, ccExpertName(e));
+            })))),
         h('div', { className: `${NS}-body` },
-          h('nav', { className: `${NS}-nav` }, NAV.map(([id, key]) => h('button', {
-            key: id, className: `${NS}-nav-item${view === id ? ' is-now' : ''}`,
-            onClick: () => setView(id),
-          }, t(key)))),
+          h('nav', { className: `${NS}-nav` }, NAV_GROUPS.map((g) => {
+            const isOpen = openGroups[g.id] || g.items.some(([id]) => id === view); // 活动视图所在组自动展开
+            return h('div', { key: g.id, className: `${NS}-navgroup` },
+              h('button', {
+                className: `${NS}-navgroup-head`,
+                onClick: () => setOpenGroups((m) => ({ ...m, [g.id]: !m[g.id] })),
+                'aria-expanded': isOpen ? 'true' : 'false',
+              }, `${isOpen ? '▾' : '▸'} ${t(g.labelKey)}`),
+              isOpen
+                ? h('div', { className: `${NS}-navgroup-items` }, g.items.map(([id, key]) => h('button', {
+                    key: id, className: `${NS}-nav-item${view === id ? ' is-now' : ''}`,
+                    onClick: () => setView(id),
+                  }, t(key))))
+                : null);
+          })),
           h('main', { className: `${NS}-content` },
             notes.length
               ? h('ul', { className: `${NS}-notes` }, notes.map((n) => h('li', { key: n.key, className: `${NS}-note is-${n.kind}` }, n.message)))
@@ -927,7 +1035,6 @@ window.__ModuleLoader__.load({
           h('button', { className: `${NS}-primary`, disabled: busy, onClick: add }, t('addTopic'))));
     }
 
-    // ─────────────────────────────────────────────────────────────────────
     // M4 专家招募（recruits* + /api/roleflow/overview 取 fills；库缺失优雅降级）
     // ─────────────────────────────────────────────────────────────────────
 
@@ -938,17 +1045,31 @@ window.__ModuleLoader__.load({
       const [err, setErr] = React.useState(null);
       const [q, setQ] = React.useState('');
       const [occ, setOcc] = React.useState('');
+      const [cat, setCat] = React.useState('');
       const [form, setForm] = React.useState({ expertId: '', seatId: '', fillId: '' });
       const [busy, setBusy] = React.useState(false);
+      const [intros, setIntros] = React.useState({});
+      const [introOpen, setIntroOpen] = React.useState('');
 
       React.useEffect(() => {
         let alive = true;
-        call('recruits', { work }).then((v) => { if (alive) { setData(v); setErr(null); } })
-          .catch((e) => { if (alive) { setErr(e.message); report('recruits:fail', e.message); } });
         callRoleflow('overview', {}).then((v) => { if (alive) setFills(v.fills || []); })
           .catch(() => { /* roleflow 未上线不阻塞招募视图 */ });
         return () => { alive = false; };
       }, [work, props.tick]);
+
+      // q/occ/cat 全交服务端过滤（searchExperts 全量命中后再钳 limit），客户端不再对
+      // 截断结果做二次过滤——否则岗位/分类下拉计数与卡片列表对不上、部分种类点开为空。
+      React.useEffect(() => {
+        let alive = true;
+        const debounce = (q.trim() || occ || cat) ? 250 : 0;
+        const timer = setTimeout(() => {
+          call('recruits', { work, q, occupation: occ, line: cat, limit: 200 })
+            .then((v) => { if (alive) { setData(v); setErr(null); } })
+            .catch((e) => { if (alive) { setErr(e.message); report('recruits:fail', e.message); } });
+        }, debounce);
+        return () => { alive = false; clearTimeout(timer); };
+      }, [work, props.tick, q, occ, cat]);
 
       function recruit() {
         if (busy) return;
@@ -957,9 +1078,23 @@ window.__ModuleLoader__.load({
         call('recruits/add', {
           work, expertId: form.expertId.trim(),
           seatId: form.seatId.trim() || undefined, fillId: form.fillId.trim() || undefined,
-        }).then(() => { toast(`${t('recruit')}: ${form.expertId.trim()}`, 'ok'); setForm({ expertId: '', seatId: '', fillId: '' }); refresh(); })
+        }).then((v) => {
+          const who = (v && v.recruit && (v.recruit.name || v.recruit.expertId)) || form.expertId.trim();
+          toast(`${t('recruit')}: ${who} → ${work}`, 'ok');
+          setForm({ expertId: '', seatId: '', fillId: '' }); refresh();
+        })
           .catch((e) => { toast(`recruits/add · ${e.message}`, 'error'); report('recruits/add:fail', e.message); })
           .finally(() => setBusy(false));
+      }
+
+      function toggleIntro(id) {
+        if (introOpen === id) { setIntroOpen(''); return; }
+        setIntroOpen(id);
+        if (intros[id] === undefined) {
+          call('experts/intro', { id })
+            .then((v) => setIntros((m) => ({ ...m, [id]: v.intro || '' })))
+            .catch((e) => { setIntros((m) => ({ ...m, [id]: '' })); report('intro:fail', e.message); });
+        }
       }
 
       if (err) return h('div', { className: `${NS}-view` }, h('h3', null, t('recruitTitle')), h('p', { className: `${NS}-error` }, `${t('error')}: ${err}`));
@@ -969,13 +1104,10 @@ window.__ModuleLoader__.load({
       const team = data.team || [];
       const entries = experts.available === false ? [] : (experts.entries || []);
       const occupations = experts.available === false ? [] : (experts.occupations || []);
-      const needle = q.trim().toLowerCase();
-      const shown = entries.filter((e) => {
-        if (occ && e.occupation !== occ) return false;
-        if (!needle) return true;
-        return [e.name, e.title, e.titleEn, e.occupationZh, e.occupationEn, e.role, e.roleZh, e.id]
-          .some((f) => f && String(f).toLowerCase().includes(needle));
-      }).slice(0, 50);
+      // q/occ/cat 已由服务端过滤（searchExperts 全量命中后再钳 limit），客户端不再二次过滤。
+      const shown = entries;
+      const lc = (experts && experts.lineCounts) || {};
+      const lcTotal = (lc.novel || 0) + (lc.film || 0) + (lc.comic || 0) + (lc.shared || 0);
 
       return h('div', { className: `${NS}-view` },
         h('h3', null, t('recruitTitle')),
@@ -985,18 +1117,29 @@ window.__ModuleLoader__.load({
         experts.available !== false
           ? h('div', { className: `${NS}-form` },
             h('input', { className: `${NS}-input`, placeholder: t('searchPh'), value: q, onChange: (e) => setQ(e.target.value) }),
+            h('select', { className: `${NS}-input`, value: cat, onChange: (e) => setCat(e.target.value) },
+              h('option', { value: '' }, `${t('allLines')} (${lcTotal})`),
+              h('option', { value: 'novel' }, `${t('lineNovel')} (${lc.novel || 0})`),
+              h('option', { value: 'film' }, `${t('lineFilm')} (${lc.film || 0})`),
+              h('option', { value: 'comic' }, `${t('lineComic')} (${lc.comic || 0})`),
+              h('option', { value: 'shared' }, `${t('lineShared')} (${lc.shared || 0})`)),
             h('select', { className: `${NS}-input`, value: occ, onChange: (e) => setOcc(e.target.value) },
               h('option', { value: '' }, t('allOccupations')),
-              occupations.map((o) => h('option', { key: o.occupation, value: o.occupation }, `${o.occupation} (${o.count})`))))
+              occupations.map((o) => h('option', { key: o.occupation, value: o.occupation }, `${o.zh || o.occupation} (${o.count})`))))
           : null,
         experts.available !== false
           ? h('div', { className: `${NS}-card-grid` }, shown.map((e) => h('article', { key: e.id, className: `${NS}-card` },
             h('div', { className: `${NS}-card-head` },
-              h('b', null, `${e.name || e.id}`),
+              h('b', null, `${e.nameZh || e.title || e.name || e.id}`),
               e.enriched || e.hasPersona ? h('span', { className: `${NS}-badge` }, 'persona') : null),
-            h('span', { className: `${NS}-muted` }, `${dash(e.title)} · ${dash(e.occupationZh || e.occupation)}`),
+            h('span', { className: `${NS}-muted` }, `${dash(e.titleEn)} · ${dash(e.occupationZh || e.occupation)}`),
             h('button', { disabled: busy, onClick: () => setForm({ ...form, expertId: e.id }) },
-              form.expertId === e.id ? `✓ ${e.id}` : t('recruit')))))
+              form.expertId === e.id ? `✓ ${e.id}` : t('recruit')),
+            h('button', { onClick: () => toggleIntro(e.id) },
+              introOpen === e.id ? t('introHide') : t('introBtn')),
+            introOpen === e.id
+              ? h('p', { className: `${NS}-muted` }, intros[e.id] || t('introLoading'))
+              : null)))
           : null,
         h('div', { className: `${NS}-form` },
           h('input', { className: `${NS}-input`, placeholder: 'expertId', value: form.expertId, onChange: (e) => setForm({ ...form, expertId: e.target.value }) }),
@@ -1005,11 +1148,20 @@ window.__ModuleLoader__.load({
             h('option', { value: '' }, t('fillIdPh')),
             fills.map((f) => h('option', { key: f.id, value: f.id }, `${f.id}${f.humanId ? ` · ${f.humanId}` : ''}`))),
           h('button', { className: `${NS}-primary`, disabled: busy, onClick: recruit }, t('recruit'))),
-        h('h4', null, `${t('team')} (${team.length})`),
+        experts.available !== false
+          ? h('p', { className: `${NS}-muted` },
+            `${t('libTotal')}: ${experts.total || 0} · ${t('libShown')}: ${shown.length}${t('libHintOcc') ? `（${t('libHintOcc')}）` : ''}`)
+          : null,
+        h('h4', null, `${t('team')} (${team.length}) · ${work}`),
         team.length === 0
           ? h('p', { className: `${NS}-empty` }, t('noTasks'))
           : h('ul', { className: `${NS}-list` }, team.map((r) => h('li', { key: r.id },
-            `${dash(r.name || r.expertId)} · ${dash(r.seatId)} · ${dash(r.fillId)} · ${dash(r.status)}`))));
+            `${dash(r.name || r.expertId)} · ${dash(r.seatId)} · ${dash(r.fillId)} · ${dash(r.status)}`))),
+        h('h4', null, t('placementsTitle')),
+        (data.placements || []).length === 0
+          ? h('p', { className: `${NS}-empty` }, t('noPlacements'))
+          : h('ul', { className: `${NS}-list` }, (data.placements || []).map((p) => h('li', { key: p.expertId || p.name },
+            `${dash(p.name || p.expertId)} → ${p.works.map((w) => `${w.work}${w.status && w.status !== 'recruited' ? `(${w.status})` : ''}`).join(' · ')}`))));
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -3518,18 +3670,133 @@ window.__ModuleLoader__.load({
     // 优先从会话列表发现真实 cwd，兜底本机路径。
     const CC_CWD_FALLBACK = '/Users/wingzb/deepseek-harness/content-company';
 
+    // ── 群聊专家讨论编排（理想版）：席位专属会话缓存＋persona 拉取＋steer＋assistant 轮询 ──
+    // seatId → 专属会话 id（懒建并缓存；cwd 沿用聊天作用域，避免绑到 desktop 宿主会话）。
+    const ccSeatSessions = new Map();
+    // persona 缓存：null=未拉取；{}=已拉取（可能为空）。拉取失败降级为不带 persona。
+    let ccSeatPersonas = null;
+
+    // GET /api/content-company/seats（契约 {seats:[{id,name,persona}]}）；失败降级空 persona。
+    async function ccFetchSeatPersonas() {
+      if (ccSeatPersonas) return ccSeatPersonas;
+      const map = {};
+      try {
+        const v = await callGet('seats');
+        const seats = (v && v.seats) || (Array.isArray(v) ? v : []);
+        for (const s of seats) {
+          if (s && s.id != null) map[String(s.id)] = String(s.persona || '');
+        }
+      } catch (e) { report('seats:fail', (e && e.message) || String(e)); }
+      ccSeatPersonas = map;
+      return map;
+    }
+
+    // 懒建席位专属会话（cwd 沿用治本作用域）。
+    async function ccEnsureSeatSession(seatId, cwd) {
+      const cached = ccSeatSessions.get(seatId);
+      if (cached) return cached;
+      if (!SESSIONS || !SESSIONS.create) throw new Error('sessions unavailable');
+      const sid = await SESSIONS.create({ cwd: cwd || CC_CWD_FALLBACK });
+      if (sid) ccSeatSessions.set(seatId, sid);
+      return sid;
+    }
+
+    // 讨论提示词：persona＋角色＋议题＋迄今转录＋指令。persona 缺失时自动省略（降级）。
+    function ccBuildDiscussionPrompt(seatName, topicText, transcript, persona) {
+      const lines = [];
+      if (persona) lines.push(`【你的角色设定】\n${persona}\n`);
+      lines.push(`你正在参加一场专家讨论，你是「${seatName}」。`);
+      lines.push(`议题：${topicText}\n`);
+      if (transcript.length) {
+        lines.push('迄今转录：');
+        for (const item of transcript) lines.push(`【${item.name}】${item.text}`);
+        lines.push('');
+      }
+      lines.push('请基于你的专业视角给出你的意见（简洁、直接、可执行）。');
+      return lines.join('\n');
+    }
+
+    // 轮询会话事件流：等待 seq>baseline 的首个非空持久化 assistant/message（本轮最终应答）。单轮超时显式报。
+    function ccWaitAssistant(eventSource, baselineSeq, timeoutMs, timeoutMsg) {
+      return new Promise((resolve, reject) => {
+        const start = Date.now();
+        let stopped = false;
+        const tick = () => {
+          if (stopped) return;
+          let text = '';
+          try {
+            const snap = eventSource.getSnapshot();
+            const entries = (snap && snap.entries) || [];
+            for (let i = entries.length - 1; i >= 0; i--) {
+              const e = entries[i];
+              if (e && e.type === 'event' && e.event && e.event.type === 'assistant/message'
+                  && typeof e.event.seq === 'number' && e.event.seq > baselineSeq && e.event.interrupted !== true) {
+                const t = chatBlocksToText(e.event.data && e.event.data.message && e.event.data.message.content);
+                if (t) { text = t; break; }
+              }
+            }
+          } catch (e) { /* 轮询错误忽略，下轮再试 */ }
+          if (text) { stopped = true; resolve(text); return; }
+          if (Date.now() - start > timeoutMs) { stopped = true; reject(new Error(timeoutMsg)); return; }
+          setTimeout(tick, 400);
+        };
+        tick();
+      });
+    }
+
+    // steer 进席位专属会话并等待应答：retain→baseline seq→prompt→轮询→release。返回 {seatId,seatName,text}。
+    async function ccSteerSeat(seat, topicText, transcript, persona, cwd, timeoutMsg) {
+      const seatName = ccExpertName(seat);
+      const sid = await ccEnsureSeatSession(seat.id, cwd);
+      const ref = SESSIONS.retain(sid, { source: 'content-company' });
+      try {
+        const binding = await ref.ready;
+        const es = binding.eventSource;
+        let baseline = 0; // baseline 之后的事件即本轮应答
+        try {
+          const snap = es.getSnapshot();
+          for (const e of ((snap && snap.entries) || [])) {
+            if (e && e.type === 'event' && e.event && typeof e.event.seq === 'number' && e.event.seq > baseline) baseline = e.event.seq;
+          }
+        } catch (e) { /* ignore */ }
+        const promptText = ccBuildDiscussionPrompt(seatName, topicText, transcript, persona);
+        await binding.session.prompt([{ type: 'text', text: promptText }], 'queue');
+        const text = await ccWaitAssistant(es, baseline, 120000, timeoutMsg);
+        return { seatId: seat.id, seatName, text };
+      } finally {
+        try { ref.release(); } catch (e) { /* ignore */ }
+      }
+    }
+
+    // 专家讨论转录：议题气泡＋逐专家气泡（思考中/应答/错误）。
+    function DiscTranscript(props) {
+      const disc = props.disc;
+      const t = props.t;
+      return h('div', { className: `${NS}-disc-log` }, (disc.items || []).map((it, i) => {
+        if (it.kind === 'topic') return h('div', { key: `d-${i}`, className: `${NS}-chat-msg is-user` }, it.text);
+        if (it.kind === 'thinking') return h('div', { key: `d-${i}`, className: `${NS}-disc-bubble is-thinking` }, h('b', null, it.name), ' ', t('thinking'));
+        if (it.kind === 'expert') return h('div', { key: `d-${i}`, className: `${NS}-disc-bubble` }, h('b', { className: `${NS}-disc-seat` }, it.name), h('div', null, it.text));
+        if (it.kind === 'error') return h('div', { key: `d-${i}`, className: `${NS}-disc-bubble is-err` }, h('b', null, it.name), ' ', it.text);
+        return null;
+      }));
+    }
+
+    // ChatView：专家驱动（群聊＋专家互答讨论）。单选→专属会话；多选→讨论编排。
+    // 受保护机制不动：cwd 作用域绑定（ccCwdRef）、chatIsInjection 白名单、流式去重（chatBuildRows/ChatMessageList）、SESSIONS null 处理。
     function ChatView(props) {
       const t = props.t;
-      const [sessions, setSessions] = React.useState([]);
+      const work = props.work;
+      const { sel: expertSel, ver: expertVer } = useExpertSel();
       const [sessionId, setSessionId] = React.useState('');
       const [binding, setBinding] = React.useState(null);
       const [draft, setDraft] = React.useState('');
       const [busy, setBusy] = React.useState(false);
       const [err, setErr] = React.useState('');
+      const [disc, setDisc] = React.useState(null); // 专家讨论转录：null=空闲
       const refRef = React.useRef(null);
       const ccCwdRef = React.useRef('');
 
-      // 会话列表：title 是客户端富化字段，必须经 ctx.sessions.list（非原始 remote）
+      // 会话列表：仅用于发现 content-company cwd（治本作用域）；title 是客户端富化字段，必须经 ctx.sessions.list。
       React.useEffect(() => {
         if (!SESSIONS || !SESSIONS.list) return undefined;
         let alive = true;
@@ -3538,19 +3805,9 @@ window.__ModuleLoader__.load({
           try {
             const snap = SESSIONS.list.getSnapshot();
             const byId = snap.byId || {};
-            const list = (snap.ids || []).map((id) => {
-              const s = byId[id] || {};
-              const title = s.title || (s.cwd ? String(s.cwd).split('/').filter(Boolean).pop() : '') || id;
-              return { id, title, running: !!s.running, cwd: s.cwd || '', blank: !!s.blank };
-            });
-            const cc = list.filter((s) => /(^|\/)content-company$/.test(s.cwd));
+            const list = (snap.ids || []).map((id) => byId[id] || {});
+            const cc = list.filter((s) => /(^|\/)content-company$/.test(String(s.cwd || '')));
             ccCwdRef.current = (cc[0] && cc[0].cwd) || CC_CWD_FALLBACK;
-            setSessions(list);
-            setSessionId((cur) => {
-              if (cur) return cur;
-              const prefer = cc.find((s) => s.blank) || cc[0];
-              return (prefer && prefer.id) || (list[0] && list[0].id) || '';
-            });
           } catch (e) { report('chat:list', e.message); }
         };
         update();
@@ -3559,7 +3816,25 @@ window.__ModuleLoader__.load({
         return () => { alive = false; if (typeof unsub === 'function') { try { unsub(); } catch (e) { /* ignore */ } } };
       }, []);
 
-      // 选中会话 → retain → binding（retain 自动开流；切换/卸载 release）
+      // 单选专家 → 懒建并绑定该专家专属会话（cwd 沿用治本作用域）；退出讨论模式。
+      React.useEffect(() => {
+        const experts = CC_EXPERTS.filter((e) => expertSel.has(e.id));
+        if (experts.length !== 1) return undefined;
+        let alive = true;
+        const seat = experts[0];
+        ccEnsureSeatSession(seat.id, ccCwdRef.current)
+          .then((sid) => { if (alive && sid) { setSessionId(sid); setDisc(null); } })
+          .catch((e) => { if (alive) setErr(String((e && e.message) || e)); });
+        return () => { alive = false; };
+      }, [expertVer]);
+
+      // 多选专家 → 退出单会话模式（清 binding）；讨论由发送/▶按钮触发。
+      React.useEffect(() => {
+        const experts = CC_EXPERTS.filter((e) => expertSel.has(e.id));
+        if (experts.length >= 2) { setSessionId(''); setBinding(null); }
+      }, [expertVer]);
+
+      // 选中会话 → retain → binding（retain 自动开流；切换/卸载 release）。
       React.useEffect(() => {
         if (!SESSIONS || !sessionId) { setBinding(null); return undefined; }
         let alive = true;
@@ -3580,56 +3855,109 @@ window.__ModuleLoader__.load({
         if (refRef.current) { try { refRef.current.release(); } catch (e) { /* ignore */ } refRef.current = null; }
       }, []);
 
-      const current = sessions.find((s) => s.id === sessionId);
-      const running = !!(current && current.running);
-
-      const send = () => {
-        const text = draft.trim();
-        if (!text || !binding || busy) return;
-        setBusy(true); setErr('');
-        Promise.resolve()
-          .then(() => binding.session.prompt([{ type: 'text', text }], running ? 'steer' : 'queue'))
-          .then((res) => {
-            if (res && res.ok === false) {
-              const e = res.error || {};
-              setErr(String(e.message || e.reason || e.name || 'prompt rejected'));
-            } else { setDraft(''); }
-          })
-          .catch((e) => setErr(String((e && e.message) || e)))
-          .then(() => setBusy(false));
+      // 讨论编排循环（理想版）：议题 → discussions/create（best-effort，需 work）→ 逐席 ccSteerSeat（persona＋议题＋转录）→ 追加转录 → discussions/reply 落库。
+      const runDiscussion = (topicText) => {
+        const seats = CC_EXPERTS.filter((e) => expertSel.has(e.id));
+        if (seats.length < 2 || !topicText || busy) return;
+        setBusy(true); setErr(''); setDraft('');
+        setDisc({ items: [{ kind: 'topic', text: topicText }], running: true });
+        (async () => {
+          let discussionId = null;
+          if (work) {
+            try {
+              const v = await call('discussions/create', { work, topic: topicText, seats: seats.map((s) => s.id) });
+              discussionId = (v && v.discussion && v.discussion.id) || null;
+            } catch (e) { report('discussions/create:fail', (e && e.message) || String(e)); }
+          }
+          const personas = await ccFetchSeatPersonas();
+          const transcript = [];
+          for (const seat of seats) {
+            const seatName = ccExpertName(seat);
+            setDisc((d) => (d ? { ...d, items: [...d.items, { kind: 'thinking', seatId: seat.id, name: seatName }] } : d));
+            try {
+              const res = await ccSteerSeat(seat, topicText, transcript, personas[seat.id] || '', ccCwdRef.current, t('discRoundTimeout'));
+              transcript.push({ name: res.seatName, text: res.text });
+              setDisc((d) => (d ? {
+                ...d,
+                items: [...d.items.filter((it) => !(it.kind === 'thinking' && it.seatId === seat.id)), { kind: 'expert', seatId: seat.id, name: res.seatName, text: res.text }],
+              } : d));
+              if (discussionId) {
+                try { await call('discussions/reply', { work, id: discussionId, seat: seat.id, text: res.text }); }
+                catch (e) { report('discussions/reply:fail', (e && e.message) || String(e)); }
+              }
+            } catch (e) {
+              const msg = String((e && e.message) || e);
+              setDisc((d) => (d ? {
+                ...d,
+                items: [...d.items.filter((it) => !(it.kind === 'thinking' && it.seatId === seat.id)), { kind: 'error', seatId: seat.id, name: seatName, text: msg }],
+              } : d));
+            }
+          }
+          setDisc((d) => (d ? { ...d, running: false } : d));
+          setBusy(false);
+        })();
       };
 
-      const newSession = () => {
-        if (!SESSIONS || busy) return;
-        setBusy(true); setErr('');
-        Promise.resolve()
-          .then(() => SESSIONS.create({ cwd: ccCwdRef.current || CC_CWD_FALLBACK }))
-          .then((id) => { if (id) { setSessionId(id); setDraft(''); } })
-          .catch((e) => setErr(String((e && e.message) || e)))
-          .then(() => setBusy(false));
+      // 发送：多选→讨论；单选→专属会话；无选→提示。
+      const send = () => {
+        const text = draft.trim();
+        if (!text || busy) return;
+        const n = CC_EXPERTS.filter((e) => expertSel.has(e.id)).length;
+        if (n >= 2) { runDiscussion(text); return; }
+        if (n === 1) {
+          if (!binding) return;
+          setBusy(true); setErr('');
+          Promise.resolve()
+            .then(() => binding.session.prompt([{ type: 'text', text }], 'queue'))
+            .then((res) => {
+              if (res && res.ok === false) {
+                const e = res.error || {};
+                setErr(String(e.message || e.reason || e.name || 'prompt rejected'));
+              } else { setDraft(''); }
+            })
+            .catch((e) => setErr(String((e && e.message) || e)))
+            .then(() => setBusy(false));
+          return;
+        }
+        setErr(t('chatPickExpert'));
       };
 
       if (!SESSIONS) return h('div', { className: `${NS}-chat-empty` }, t('chatNoSvc'));
 
+      const selExperts = CC_EXPERTS.filter((e) => expertSel.has(e.id));
+      const names = selExperts.map((e) => ccExpertName(e));
+      const header = names.length === 0
+        ? t('chatPickExpert')
+        : names.length === 1
+          ? t('chatSolo').replace('{name}', names[0])
+          : t('chatGroupTpl').replace('{n}', String(names.length)).replace('{names}', names.join('、'));
+      const discRunning = !!(disc && disc.running);
+      const sendDisabled = busy || discRunning || !draft.trim() || selExperts.length === 0 || (selExperts.length === 1 && !binding);
+
       return h('div', { className: `${NS}-chat` },
         h('div', { className: `${NS}-chat-bar` },
-          h('select', { className: `${NS}-chat-select`, value: sessionId, onChange: (e) => setSessionId(e.target.value) },
-            sessions.length
-              ? sessions.map((s) => h('option', { key: s.id, value: s.id }, s.title + (s.running ? ' ●' : '')))
-              : h('option', { value: '' }, t('chatEmpty'))),
-          h('button', { className: `${NS}-chat-new`, onClick: newSession, disabled: busy }, t('chatNew'))),
+          h('span', { className: `${NS}-chat-header` }, header),
+          selExperts.length >= 2
+            ? h('button', { className: `${NS}-disc-start`, onClick: () => runDiscussion(draft.trim()), disabled: busy || !draft.trim() }, t('startDiscussion'))
+            : null),
         err ? h('div', { className: `${NS}-chat-err` }, err) : null,
         h('div', { className: `${NS}-chat-main` },
-          binding
-            ? h(ChatMessageList, { binding, t })
-            : h('div', { className: `${NS}-chat-empty` }, sessionId ? t('chatConnecting') : t('chatEmpty'))),
+          disc && selExperts.length >= 2
+            ? h(DiscTranscript, { disc, t })
+            : selExperts.length === 1
+              ? (binding
+                  ? h(ChatMessageList, { binding, t })
+                  : h('div', { className: `${NS}-chat-empty` }, sessionId ? t('chatConnecting') : t('chatEmpty')))
+              : selExperts.length >= 2
+                ? h('div', { className: `${NS}-chat-empty` }, t('discPrompt'))
+                : h('div', { className: `${NS}-chat-empty` }, t('chatPickExpert'))),
         h('div', { className: `${NS}-chat-input` },
           h('textarea', {
             className: `${NS}-chat-textarea`, value: draft, placeholder: t('chatPh'), rows: 2,
             onChange: (e) => setDraft(e.target.value),
             onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } },
           }),
-          h('button', { className: `${NS}-chat-send`, onClick: send, disabled: busy || !binding || !draft.trim() }, busy ? '…' : t('chatSend'))));
+          h('button', { className: `${NS}-chat-send`, onClick: send, disabled: sendDisabled }, busy || discRunning ? '…' : t('chatSend'))));
     }
 
     const VIEW_COMPONENTS = {
@@ -3795,6 +4123,30 @@ window.__ModuleLoader__.load({
 .${NS}-chat-textarea{flex:1;background:#fffdf8;border:1px solid #d8cfbf;border-radius:6px;color:#2a2620;font:inherit;padding:6px 8px;resize:vertical}
 .${NS}-chat-send{background:#0a6cc2;border:none;border-radius:6px;color:#fff;cursor:pointer;font:inherit;padding:6px 16px}
 .${NS}-chat-send:disabled{opacity:.5;cursor:default}
+.${NS}-navgroup{display:flex;flex-direction:column}
+.${NS}-navgroup-head{background:none;border:none;border-bottom:1px solid #e8e0d2;color:#5a5348;cursor:pointer;font:inherit;font-size:12px;font-weight:600;padding:8px 10px;text-align:left;width:100%}
+.${NS}-navgroup-head:hover{color:#0a6cc2}
+.${NS}-navgroup-items{display:flex;flex-direction:column}
+.${NS}-syswrap{position:relative}
+.${NS}-sysbtn{background:#efe6d5;border:1px solid #d8cfbf;border-radius:6px;color:#2a2620;cursor:pointer;font:inherit;padding:5px 12px}
+.${NS}-sysbtn.is-open,.${NS}-sysbtn:hover{border-color:#0a6cc2;color:#0a6cc2}
+.${NS}-sysmenu{background:#fffdf8;border:1px solid #d8cfbf;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.12);display:flex;flex-direction:column;max-height:280px;min-width:120px;overflow-y:auto;position:absolute;right:0;top:calc(100% + 4px);z-index:20}
+.${NS}-expertstrip{align-items:flex-start;background:#f7f1e5;border-bottom:1px solid #e8e0d2;display:flex;flex-direction:column;gap:4px;padding:6px 10px}
+.${NS}-expertstrip-label{color:#8a8177;font-size:12px;margin-right:2px}
+.${NS}-exprow{align-items:center;display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.${NS}-exprow-label{color:#8a8177;font-size:11px;font-weight:600;min-width:72px}
+.${NS}-expchip{background:#fffdf8;border:1px solid #d8cfbf;border-radius:999px;color:#5a5348;cursor:pointer;font:inherit;font-size:12px;padding:3px 10px}
+.${NS}-expchip:hover{border-color:#0a6cc2;color:#0a6cc2}
+.${NS}-expchip.is-on{background:#0a6cc2;border-color:#0a6cc2;color:#fff}
+.${NS}-chat-header{color:#5a5348;flex:1;font-size:12px;line-height:1.4}
+.${NS}-disc-start{background:#efe6d5;border:1px solid #d8cfbf;border-radius:6px;color:#2a2620;cursor:pointer;font:inherit;padding:5px 12px;white-space:nowrap}
+.${NS}-disc-start:hover:not(:disabled){border-color:#0a6cc2;color:#0a6cc2}
+.${NS}-disc-start:disabled{opacity:.5;cursor:default}
+.${NS}-disc-log{display:flex;flex-direction:column;gap:8px}
+.${NS}-disc-bubble{background:#f1e9db;border-radius:8px;font-size:13px;line-height:1.5;max-width:88%;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
+.${NS}-disc-bubble.is-thinking{background:#fffdf8;border:1px dashed #0a6cc2;color:#8a8177}
+.${NS}-disc-bubble.is-err{background:#fbeae8;color:#b03a2e}
+.${NS}-disc-seat{color:#0a6cc2;display:block;margin-bottom:2px}
 `;
 
     function injectCss() {

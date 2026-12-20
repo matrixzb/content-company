@@ -31,6 +31,7 @@ const NOVEL_ROUTES = [
   '/api/content-company/discussions/conclude',
   '/api/content-company/recruits',
   '/api/content-company/recruits/add',
+  '/api/content-company/experts/intro',
   '/api/content-company/board',
   '/api/content-company/board/claim',
   '/api/content-company/board/assign',
@@ -57,14 +58,14 @@ await ctx.ready();
 
 const val = (res) => res.body.value;
 
-test('23 条工作台路由全部注册（POST + buffered），总数 42', () => {
+test('24 条工作台路由全部注册（POST + buffered），总数 44（含 seats 注册表＋expert intro）', () => {
   for (const p of NOVEL_ROUTES) {
     const route = ctx.routes.get(p);
     assert.ok(route, `路由未注册：${p}`);
     assert.deepEqual(route.methods, ['POST'], p);
     assert.equal(route.requestBody, 'buffered', p);
   }
-  assert.equal(ctx.routes.size, 42, `路由总数应为 42（15 旧 + 22 工作台 + 1 novel P2 + 4 analytics），实得 ${ctx.routes.size}`);
+  assert.equal(ctx.routes.size, 44, `路由总数应为 44（15 旧 + 22 工作台 + 1 novel P2 + 4 analytics + 1 seats 注册表 + 1 expert intro），实得 ${ctx.routes.size}`);
 });
 
 test('works 列表：带 stage/pendingCount/settings；works/create 校验 name/保留词/重名', async () => {
@@ -356,6 +357,16 @@ test('recruits：add 校验 + 名册缺失不抛错；seats-detail 形状', asyn
   assert.ok(Array.isArray(val(res).experts.occupations));
   assert.ok(Array.isArray(val(res).team));
   assert.ok(val(res).team.some((r) => r.name === '某编辑'));
+  assert.ok(Number.isFinite(val(res).experts.total), 'experts.total 必须返回（面板显示库内专家数）');
+
+  // 同项目重复招募被拒（用户反馈：专家可以被招募很多次）
+  const dup = await ctx.post('/api/content-company/recruits/add', { work: 'demo', name: '某编辑', note: '再招' });
+  assert.equal(val(dup).ok, false);
+  assert.match(val(dup).error, /已在/);
+
+  // 专家去向（跨项目聚合）：招募行要能在 placements 里看到去了哪个项目
+  assert.ok(Array.isArray(val(res).placements));
+  assert.ok(val(res).placements.some((p) => p.name === '某编辑' && p.works.some((w) => w.work === 'demo')));
 
   const seats = await ctx.post('/api/content-company/seats-detail', { work: 'demo' });
   assert.equal(val(seats).ok, true);

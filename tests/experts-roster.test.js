@@ -57,6 +57,22 @@ test('①b 正常读取：无 id 条目被过滤，occupations 按 count 降序'
   assert.deepEqual(counts, [...counts].sort((a, b) => b - a), 'occupations 必须按 count 降序');
 });
 
+test('①c shadowed 重复条目不计入 live 名册（面板总数对齐库 live 口径）', async () => {
+  const dir = tmpRoster({
+    entries: [
+      { id: 'a', name: 'A', title_zh: '甲', occupation: 'writer' },
+      { id: 'b', name: 'B', occupation: 'writer', shadowed: true },
+      { id: 'c', name: 'C', occupation: 'editor', shadowed: true },
+    ],
+  });
+  const roster = await loadRoster(dir);
+  rmSync(dir, { recursive: true, force: true });
+  assert.equal(roster.total, 1, 'shadowed 必须被排除（900 进 642 出口的同款口径）');
+  assert.deepEqual(roster.entries.map((e) => e.id), ['a']);
+  assert.equal(roster.occupations.length, 1);
+  assert.equal(roster.occupations[0].count, 1);
+});
+
 test('② searchExperts：enriched 优先排前；null roster 回空态', () => {
   const dir = tmpRoster(ROSTER);
   // 同步检索用内存 roster（loadRoster 已核过），这里直接构造

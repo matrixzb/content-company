@@ -6,7 +6,7 @@
  * 页签全部 missing-view）。r2 把 M0–M11 + costs 共 13 个视图内联进 panel.js 并自注册（12-16 增 'progress' 进度看板 → 14、增 'gates' 闸门批准 → 15、12-17 增 'comic' 漫画工作台 → 16），
  * 挂载改为两段式 slot（AC-15：inject 参数与 register.name 逐字同名）。本测试在模拟浏览器
  * 环境里跑 factory，钉住七件事：
- *   V1 factory 跑完不抛、19 个视图全部注册进 __DSH_CC_VIEWS__（宿主注入版优先）；
+ *   V1 factory 跑完不抛、21 个视图全部注册进 __DSH_CC_VIEWS__（宿主注入版优先）；
  *   V2 模块形状：name/inject/apply/BUILD_TAG，且 BUILD_TAG 与 index.js 导出同值（AC-19）；
  *   V3 源码不再保留任何相对路径动态装载（import( / views/${ 均不得出现）；
  *   V4 两段式 slot 逐字同名（运行时 apply 实调，源码级双保险）；
@@ -20,8 +20,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const VIEW_IDS = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'progress', 'costs', 'gates', 'comic', 'art', 'board', 'draft', 'library'];
-const BUILD_TAG = 'cc-workbench-20261217b';
+// 2026-12-20：chat-shell 提交（0b62e42）新增 chat: ChatView ⇒ VIEW_IDS 20→21；BUILD_TAG 随 panel.js 同步。
+const VIEW_IDS = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'progress', 'costs', 'gates', 'comic', 'art', 'board', 'draft', 'library', 'chat'];
+const BUILD_TAG = 'cc-workbench-20261220c-recruit-fix';
 const PANEL_PATH = new URL('../client/panel.js', import.meta.url);
 const INDEX_PATH = new URL('../index.js', import.meta.url);
 
@@ -55,7 +56,7 @@ function loadPanel({ preseed } = {}) {
   return { win, mod, ReactStub, panelSrc };
 }
 
-test('V1 factory 跑完不抛，20 个视图（M0–M11+progress+costs+gates+comic+art+board+draft+library）全部注册进 __DSH_CC_VIEWS__', () => {
+test('V1 factory 跑完不抛，21 个视图（M0–M11+progress+costs+gates+comic+art+board+draft+library+chat）全部注册进 __DSH_CC_VIEWS__', () => {
   const { win } = loadPanel();
   const reg = win.__DSH_CC_VIEWS__;
   assert.ok(reg, 'factory 执行后应自注册 __DSH_CC_VIEWS__');
@@ -77,7 +78,7 @@ test('V1b 宿主注入版优先：预置的 M2 不被内联版覆盖', () => {
 test('V2 模块形状：name/inject/apply/BUILD_TAG，BUILD_TAG 与 index.js 导出同值（AC-19）', () => {
   const { mod } = loadPanel();
   assert.equal(mod.name, 'content-company');
-  assert.deepEqual(mod.inject, ['slots', 'locale'], '两段式 slot 需要 slots；文案需要 locale');
+  assert.deepEqual(mod.inject, ['slots', 'locale', 'sessions'], '两段式 slot 需要 slots；文案需要 locale；聊天壳需要 ctx.sessions（宿主 dsh.client.inject 注入 session-controller）');
   assert.equal(typeof mod.apply, 'function');
   assert.equal(mod.BUILD_TAG, BUILD_TAG);
   const indexSrc = readFileSync(INDEX_PATH, 'utf8');

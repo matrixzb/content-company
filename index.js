@@ -44,7 +44,7 @@ import { artifactEvidence } from './lib/gate-evidence.js';
 
 // ── 小说工作台数据底座（TECHNICAL D-蓝图：纯函数模块，路由只是薄胶水）──────────
 import { NOVEL_PIPELINE, stageStatusOf, isLocked, productionStagesOf, deriveFocus } from './lib/pipeline.js';
-import { findLibraryDir, loadRoster, searchExperts } from './lib/experts.js';
+import { findLibraryDir, loadRoster, searchExperts, ccLine } from './lib/experts.js';
 import { defaultWorkSettings, mergeWorkSettings, normalizeSwitches, fadeEvidence, conductorEvidence } from './lib/workbench.js';
 
 // P2 内收：dsh-novel-workbench 数据底座（lib/novel/**，单端点 /novel/api 按 body.a 分发）。
@@ -56,8 +56,12 @@ const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 export const inject = ['tools', 'storage', 'storage.backend.json', 'connection'];
 
-/** 构建特征串（AC-13~20 契约判据：client/contract-check 都 grep 它）。 */
-export const BUILD_TAG = 'cc-workbench-20261217b';
+/** 构建特征串（AC-13~20 契约判据：client/contract-check 都 grep 它）。
+ *  ★ 与 client/panel.js 内 BUILD_TAG 必须同值（AC-19 同文件口径；tests/client-views-inline.test.js V2 钉住）。
+ *  2026-12-20：随 chat-shell 提交（0b62e42）同步到 cc-workbench-20261220a-chat；
+ *  2026-12-20b：招募视图修复（shadowed 计数/岗位空类/重复招募/去向可见）⇒ cc-workbench-20261220b-recruit-fix。
+ *  2026-12-20c：线分类服务端唯一口径＋下拉带计数＋卡片中英双语名＋介绍读取（三 bug 收口）。 */
+export const BUILD_TAG = 'cc-workbench-20261220c-recruit-fix';
 
 /** 派单/配置里绝不允许出现的闸意图（fail closed，运行期第二道闸）。 */
 const GATED_MARKERS = ['confirmText', 'mode:"publish"', 'mode: "publish"', 'awaiting_author', '批准令牌'];
@@ -830,10 +834,11 @@ export function apply(ctx, config = {}) {
 
   // ── 看板数据接口（形态借 dsh-company 的 connection.fetch）─────────────────
 
-  const route = (routePath, handler) => {
+  // methods 默认 ['POST']（全部既有路由）；需要 GET 的路由显式传（如 /seats 注册表面向浏览器直读）。
+  const route = (routePath, handler, methods = ['POST']) => {
     ctx.effect(() => ctx.connection.fetch.register({
       path: routePath,
-      methods: ['POST'],
+      methods,
       requestBody: 'buffered',
       async fetch(request) {
         let body = {};
@@ -1728,19 +1733,43 @@ export function apply(ctx, config = {}) {
     if (!workId) throw new Error('work is required');
     const dir = await findLibraryDir({ packageDir: PKG_DIR });
     const roster = await loadRoster(dir);
-    const search = searchExperts(roster, { q: body.q, occupation: body.occupation, limit: body.limit });
+    const search = searchExperts(roster, { q: body.q, occupation: body.occupation, line: body.line, limit: body.limit });
+    // 分类下拉计数：全量 live 名册按 ccLine 归组（非截断后），点开分类所见即计数。
+    const lineCounts = { novel: 0, film: 0, comic: 0, shared: 0 };
+    for (const e of (roster ? roster.entries : [])) { const k = ccLine(e); lineCounts[k] = (lineCounts[k] || 0) + 1; }
     const snap = await loadAll(store);
     const team = snap.recruits.filter((r) => r.work === workId).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
-    // TECHNICAL §2.1：{experts:{available,entries[],occupations[]}, team:[recruit行]}。
+    // 专家去向：跨项目按专家聚合 recruit 行——回答「招募完以后去哪里了」（用户反馈：点完招募看不到去向）。
+    const placementsMap = new Map();
+    for (const r of snap.recruits) {
+      if (r.status === 'removed') continue;
+      const key = r.expertId ? `id:${r.expertId}` : `name:${r.name}`;
+      if (!placementsMap.has(key)) {
+        placementsMap.set(key, {
+          expertId: r.expertId || '', name: r.name || '',
+          expertTitle: r.expertTitle || '', works: [],
+        });
+      }
+      placementsMap.get(key).works.push({
+        work: r.work, seatId: r.seatId || null, fillId: r.fillId || null,
+        status: r.status || 'recruited', createdAt: r.createdAt || null,
+      });
+    }
+    const placements = [...placementsMap.values()].sort((a, b) => String(a.name || a.expertId).localeCompare(String(b.name || b.expertId)));
+    // TECHNICAL §2.1：{experts:{available,entries[],occupations[],total}, team:[recruit行], placements:[专家去向]}。
     return {
       ok: true, work: workId,
       experts: {
         available: Boolean(roster),
+        total: roster ? roster.total : 0,
+        shown: (search.results || []).length,
         entries: search.results || [],
         occupations: roster ? roster.occupations : [],
+        lineCounts,
       },
       libraryMissing: !roster,
       team,
+      placements,
     };
   });
 
@@ -1753,10 +1782,25 @@ export function apply(ctx, config = {}) {
     const name = String(body.name || '').trim();
     if (!expertId && !name) throw new Error('expertId or name is required');
     const snap = await loadAll(store);
+    // 同项目去重：同一专家（同 expertId，或无 id 时同 name）不得在同一项目重复入册。
+    const dup = snap.recruits.find((r) => r.work === workId && r.status !== 'removed' && (
+      expertId ? r.expertId === expertId : String(r.name || '') === name));
+    if (dup) {
+      return { ok: false, error: `该专家已在「${workId}」团队中（${dup.id} · ${dup.createdAt || ''}）——同项目不重复招募` };
+    }
+    // 只传 expertId 时从名册回填可读姓名/头衔（团队列表与去向视图不显示裸 id）。
+    let expertTitle = '';
+    let resolvedName = name;
+    if (expertId) {
+      const dir = await findLibraryDir({ packageDir: PKG_DIR });
+      const roster = await loadRoster(dir);
+      const hit = roster && roster.entries.find((e) => e.id === expertId);
+      if (hit) { expertTitle = hit.title || ''; resolvedName = name || hit.title || hit.name; }
+    }
     const seq = nextSeq(snap.recruits);
     const id = `${workId}-recruit-${seq}`;
     const row = {
-      id, work: workId, seq, name, expertId,
+      id, work: workId, seq, name: resolvedName, expertId, expertTitle,
       seatId: body.seatId ? String(body.seatId) : null,
       fillId: body.fillId ? String(body.fillId) : null,
       role: body.role ? String(body.role) : '',
@@ -1766,6 +1810,20 @@ export function apply(ctx, config = {}) {
     };
     await put(store, TABLE_RECRUITS, id, row);
     return { ok: true, recruit: row };
+  });
+
+  /** M4 专家介绍：读 curated 人设稿（enriched md）开头；库缺失/无人设 ⇒ intro 空串，不抛错。 */
+  route('/api/content-company/experts/intro', async (body) => {
+    const id = String(body.id || '');
+    if (!id) throw new Error('id is required');
+    const dir = await findLibraryDir({ packageDir: PKG_DIR });
+    const roster = await loadRoster(dir);
+    const hit = roster && roster.entries.find((e) => e.id === id);
+    if (!hit || !hit.enriched) return { ok: true, id, intro: '' };
+    try {
+      const text = fs.readFileSync(path.join(dir, hit.enriched), 'utf8');
+      return { ok: true, id, intro: text.slice(0, 1500) };
+    } catch { return { ok: true, id, intro: '' }; }
   });
 
   /** M5 任务看板：任务卡清单（tasks 表；可按 unit 过滤）+ 在办派工摘要。 */
@@ -1922,6 +1980,25 @@ export function apply(ctx, config = {}) {
     }));
     return { ok: true, work: workId, seats, seatLoadErrors: loadSeats(seatsRoot).errors };
   });
+
+  /** 席位注册表（只读清单，GET/POST）：聊天壳/岗位选择器只要 {id,name,persona}。
+   *  纯磁盘读——每次 fresh loadSeats（不走 boot 缓存，磁盘改动即时可见）；
+   *  persona 取席位 notes（职责描述，seats/*.json 无 system_prompt/persona 字段），>500 字截断加省略号。
+   *  降级口径：seats 目录缺失 → loadSeats 自给空表；目录运行期不可读（readdirSync 抛）→ 此处 catch 成空表。
+   *  一律 200 {ok:true, seats:[]}，绝不 500。注意：apply 时目录就不可读则 boot 拒、全路由 400（既有房规，非本路由能兜）。 */
+  route('/api/content-company/seats', () => {
+    let loaded;
+    try {
+      loaded = loadSeats(seatsRoot);
+    } catch {
+      loaded = { seats: [], errors: [`seats dir unreadable: ${seatsRoot}`] };
+    }
+    const seats = loaded.seats.map((s) => {
+      const notes = String(s.notes || '');
+      return { id: s.slug, name: s.name, persona: notes.length > 500 ? `${notes.slice(0, 500)}…` : notes };
+    });
+    return { ok: true, seats, total: seats.length, seatLoadErrors: loaded.errors };
+  }, ['GET', 'POST']);
 
   /** M4 流程设定：读当前覆盖表 + 五段→制作阶段映射 + 闸清单（供 UI 摆闸）。 */
   route('/api/content-company/flow', async (body) => {
