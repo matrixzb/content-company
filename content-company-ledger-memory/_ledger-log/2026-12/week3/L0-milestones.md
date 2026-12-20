@@ -507,3 +507,9 @@
 - 2026-12-20 19:29:01 (turn/end) 回合结束（completed）
 - 2026-12-20 20:10:41 (deliverables/presented) 交付 1 个文件
 - 2026-12-20 20:12:00 (deliverables/presented) 交付 1 个文件
+- 2026-12-20 20:12:15 (workspace/changes) 工作区有变更
+- 2026-12-20 20:15:26 (workspace/changes) 工作区有变更
+- 2026-12-20 20:15:52 (workspace/changes) 工作区有变更
+- 2026-12-20 20:15:52 (turn/end) 回合结束（completed）
+- 2026-12-20 21:11:58 (turn/end) 回合结束（completed）
+- 2026-12-20 21:21:52 (turn/end) 回合结束（completed）

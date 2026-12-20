@@ -49,20 +49,37 @@ rev688–695 均为「无实质更新」记号（已逐字并入本轮归档）�
 
 ## 2026-12-20 20:12 交接文档修正＋入 git：指南 §1/§4/§5 补 .gitignore:54 事实（台账目录被 ignore，362 已跟踪文件随 git；新 _handoff 单须 git add -f，e834d91 已全量 force-add）；_handoff/ 全量入 git；工作树 0 未提交，origin/main=e834d91＋docs 修正 commit。rev707。
 
+## 2026-12-20 20:12 rev707 台账已 commit＋push（6037399），工作树 0 未提交；交接文档交付完毕（present）。本轮无其他实质更新。
+
+## 2026-12-20 20:13 本轮无实质更新（收尾闸补记：rev708 后仅完成台账自身 commit/push 6037399 与 present 交付，无新工作）。
+
+## 2026-12-20 20:15 Orca 迁移落地：orca repo add --path …/content-company --kind git 成功（repoId dafeb61f-8dc1-41c0-b24f-2250812c5e67，remote 自动识别）；orca open --new-window --project content-company 已开新窗口。⚠ Orca 内旧占位项目「数字内容生产工厂」＝空 repo（c752d4a Initial commit），防混淆建议 hide/删；指南 §5 已补实测命令。
+
+## 2026-12-20 20:16 本轮无实质更新（收尾闸补记：rev710 后仅完成 Orca 答复与收尾，无新代码/文档变更）。
+
+## 2026-12-20 20:16 收尾闸重复唤醒补记：rev711 后无新工作（空转记号，不再循环补）。
+
+## 插件安装验证会话（只读）：echo acp-verify-ok 通过；工具清单核查＝ledger_* 22 个工具可用，company_/roleflow_/canvas_ 三族未安装。未改任何项目文件，项目侧无实质更新。
+
+## [verify2] 2026-12-20 插件安装验证会话（第二次，只读）：四族工具清点实测——company_ 6 个 / roleflow_ 27 个 / canvas_ 5 个 / ledger_ 22 个，全部已安装可调。与第一次验证记录不同：当时 company_/roleflow_/canvas_ 三族未安装，本轮均已就位。任务只读，未改任何项目文件；本条为台账记号（回合末实检补记）。
+
+## 2026-12-20 21:45 [c9c1] Orca 迁移收口（用户拍板）：①台账主写侧＝Orca（acp 会话），DSH 桌面端让位（只读或少开，防撞 revision）。②acp profile 插件族落地（机器级、不入本仓）：~/.dsh/profiles/acp 装 content-company/roleflow/roleflow-identity（link 本仓）＋dsh-ledger-memory@1.7.0＋dsh-workflow-canvas@1.8.0（1.7.2 的 engines.dsh <0.3.0-0 与运行时 0.3.0-rc.4 不兼容，故升）＋@openviking/dsh-memory-plugin@0.5.44；ACP 宿主无 connection 服务，加 no-op shim dsh-acp-connection-shim（profile 目录内）放行三个面板向插件激活。③实测：company_* 6／roleflow_* 27／canvas_* 5／ledger_* 22 全可用（两次验证会话）；OpenViking 运行时已激活、首次真实读写待验；UI 半身（panel/画布）ACP 不可见，验收仍走 DSH Web GUI。④备份＝acp profile 内 package.json.bak-20261220-acp-plugins＋cordis.patch.yml.bak-20261220-acp-plugins。本轮无代码改动，测试基线 423/423（20:5x 实测）。
+
 ## 变更登记（插件自动维护）
 
 > 这张表由插件**自动**维护：每次写台账 / 归档追加一行，只留最近 12 条（条数可在设置里调，项目清单里的 `changeRegisterMax` 优先）。
 > 完整历史在活动日志的 `L0-ledger-changes.md`（用 `ledger_log({view:"audit"})` 查）。
 
+- 2026-12-20 21:46:22 (append) [c9c1] +2 行 → 66 行 · revision→715
+- 2026-12-20 21:21:48 (append) [e888] +2 行 → 64 行 · revision→714
+- 2026-12-20 21:11:55 (append) [3f06] +2 行 → 62 行 · revision→713
+- 2026-12-20 20:15:41 (append) [c144] +2 行 → 60 行 · revision→712
+- 2026-12-20 20:15:31 (append) [c144] +2 行 → 58 行 · revision→711
+- 2026-12-20 20:15:09 (append) [c144] +2 行 → 56 行 · revision→710
+- 2026-12-20 20:12:30 (append) [c144] +2 行 → 54 行 · revision→709
+- 2026-12-20 20:12:20 (append) [c144] +2 行 → 52 行 · revision→708
 - 2026-12-20 20:12:00 (append) [c144] +2 行 → 50 行 · revision→707
 - 2026-12-20 20:10:26 (append) [c144] +2 行 → 48 行 · revision→706
 - 2026-12-20 19:28:51 (append) [c144] +2 行 → 46 行 · revision→705
 - 2026-12-20 19:24:34 (append) [c144] +2 行 → 44 行 · revision→704
 - 2026-12-20 19:23:45 (append) [c144] +2 行 → 42 行 · revision→703
-- 2026-12-20 19:22:16 (append) [c144] +2 行 → 40 行 · revision→702
-- 2026-12-20 18:17:52 (append) [c144] +2 行 → 38 行 · revision→701
-- 2026-12-20 18:17:41 (append) [c144] +2 行 → 36 行 · revision→700
-- 2026-12-20 18:17:08 (append) [c144] +2 行 → 34 行 · revision→699
-- 2026-12-20 18:12:38 (append) [c144] +2 行 → 32 行 · revision→698
-- 2026-12-20 18:10:22 (append) [c144] +2 行 → 30 行 · revision→697
-- 2026-12-20 15:48:06 (archive) [c144] -12 行 → 28 行 · revision→696

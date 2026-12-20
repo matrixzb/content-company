@@ -400,3 +400,11 @@
 - 2026-12-20 19:28:51 (ledger-write) [c144] active append → `LEDGER.md` 64 行 · revision→705 · `session-c144e8d4-b897-4e01-8fa6-3fbf22433ce8`
 - 2026-12-20 20:10:26 (ledger-write) [c144] active append → `LEDGER.md` 66 行 · revision→706 · `session-c144e8d4-b897-4e01-8fa6-3fbf22433ce8`
 - 2026-12-20 20:12:00 (ledger-write) [c144] active append → `LEDGER.md` 68 行 · revision→707 · `session-c144e8d4-b897-4e01-8fa6-3fbf22433ce8`
+- 2026-12-20 20:12:20 (ledger-write) [c144] active append → `LEDGER.md` 70 行 · revision→708 · `session-c144e8d4-b897-4e01-8fa6-3fbf22433ce8`
+- 2026-12-20 20:12:30 (ledger-write) [c144] active append → `LEDGER.md` 72 行 · revision→709 · `session-c144e8d4-b897-4e01-8fa6-3fbf22433ce8`
+- 2026-12-20 20:15:09 (ledger-write) [c144] active append → `LEDGER.md` 74 行 · revision→710 · `session-c144e8d4-b897-4e01-8fa6-3fbf22433ce8`
+- 2026-12-20 20:15:31 (ledger-write) [c144] active append → `LEDGER.md` 76 行 · revision→711 · `session-c144e8d4-b897-4e01-8fa6-3fbf22433ce8`
+- 2026-12-20 20:15:41 (ledger-write) [c144] active append → `LEDGER.md` 78 行 · revision→712 · `session-c144e8d4-b897-4e01-8fa6-3fbf22433ce8`
+- 2026-12-20 21:11:55 (ledger-write) [3f06] active append → `LEDGER.md` 80 行 · revision→713 · `3f06b767-2f63-402b-9830-72127aaec18d`
+- 2026-12-20 21:21:48 (ledger-write) [e888] active append → `LEDGER.md` 82 行 · revision→714 · `e888efd4-af65-4950-93aa-27136e6c54e4`
+- 2026-12-20 21:46:22 (ledger-write) [c9c1] active append → `LEDGER.md` 85 行 · revision→715 · `c9c159a7-ec81-4a16-accb-8a10b39e4656`（手记：本会话无 ledger_* 工具，按插件口径手工 append＋revision 递增；主写侧裁定＝Orca）
